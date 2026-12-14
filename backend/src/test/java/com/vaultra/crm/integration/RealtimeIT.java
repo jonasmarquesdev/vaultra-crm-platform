@@ -1,0 +1,130 @@
+package com.vaultra.crm.integration;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.vaultra.crm.integration.support.IntegrationTest;
+import com.vaultra.crm.integration.support.Session;
+import org.junit.jupiter.api.Test;
+
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.BlockingQueue;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.TimeUnit;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+/**
+ * Stream SSE: o cliente conectado recebe em tempo real as mensagens da própria empresa, e só delas.
+ */
+class RealtimeIT extends IntegrationTest {
+
+    @Test
+    void streamSemTokenRetorna401() {
+        assertThat(api.get("/api/realtime/stream", null).status()).isEqualTo(401);
+    }
+
+    @Test
+    void mensagemRecebidaEhEntregueSomenteAosClientesDaEmpresa() throws Exception {
+        Session admin = registerActiveTenant();
+        Session otherTenant = registerActiveTenant();
+        String phoneNumberId = uniqueId("pn");
+        api.put("/api/settings/whatsapp", Map.of("phoneNumberId", phoneNumberId, "accessToken", "EAAG-sse"),
+                admin.accessToken());
+
+        try (SseConnection own = SseConnection.open(this, admin); SseConnection other = SseConnection.open(this, otherTenant)) {
+            assertThat(own.nextEvent(Duration.ofSeconds(5))).isEqualTo(new SseEvent("ready", "ok"));
+            assertThat(other.nextEvent(Duration.ofSeconds(5))).isEqualTo(new SseEvent("ready", "ok"));
+
+            String waId = uniquePhone();
+            sendWhatsAppWebhook(toJson(Map.of("object", "whatsapp_business_account", "entry", List.of(Map.of(
+                    "id", "WABA", "changes", List.of(Map.of("field", "messages", "value", Map.of(
+                            "messaging_product", "whatsapp",
+                            "metadata", Map.of("display_phone_number", "5511", "phone_number_id", phoneNumberId),
+                            "messages", List.of(Map.of("from", waId, "id", uniqueId("wamid."),
+                                    "timestamp", String.valueOf(Instant.now().getEpochSecond()),
+                                    "type", "text", "text", Map.of("body", "Mensagem em tempo real")))))))))));
+
+            SseEvent created = own.nextEvent(Duration.ofSeconds(5));
+            assertThat(created).isNotNull();
+            assertThat(created.name()).isEqualTo("message.created");
+            JsonNode message = mapper.readTree(created.data());
+            assertThat(message.path("body").asText()).isEqualTo("Mensagem em tempo real");
+            assertThat(message.path("direction").asText()).isEqualTo("INBOUND");
+
+            SseEvent conversation = own.nextEvent(Duration.ofSeconds(5));
+            assertThat(conversation.name()).isEqualTo("conversation.updated");
+            assertThat(mapper.readTree(conversation.data()).path("contactPhone").asText()).isEqualTo(waId);
+
+            assertThat(other.nextEvent(Duration.ofMillis(800))).as("evento vazou para outra empresa").isNull();
+        }
+    }
+
+    record SseEvent(String name, String data) {
+    }
+
+    /** Leitor mínimo de SSE sobre o HttpClient do JDK. */
+    static final class SseConnection implements AutoCloseable {
+
+        private final BlockingQueue<SseEvent> events = new LinkedBlockingQueue<>();
+        private final InputStream body;
+        private final Thread reader;
+
+        private SseConnection(InputStream body) {
+            this.body = body;
+            this.reader = Thread.ofVirtual().start(this::readLoop);
+        }
+
+        static SseConnection open(RealtimeIT test, Session session) throws IOException, InterruptedException {
+            HttpRequest request = HttpRequest.newBuilder(test.api.uri("/api/realtime/stream"))
+                    .header("Authorization", "Bearer " + session.accessToken())
+                    .header("Accept", "text/event-stream")
+                    .GET()
+                    .build();
+            HttpResponse<InputStream> response = test.api.httpClient().send(request, HttpResponse.BodyHandlers.ofInputStream());
+            assertThat(response.statusCode()).isEqualTo(200);
+            return new SseConnection(response.body());
+        }
+
+        SseEvent nextEvent(Duration timeout) throws InterruptedException {
+            return events.poll(timeout.toMillis(), TimeUnit.MILLISECONDS);
+        }
+
+        private void readLoop() {
+            try (BufferedReader lines = new BufferedReader(new InputStreamReader(body, StandardCharsets.UTF_8))) {
+                String name = null;
+                StringBuilder data = new StringBuilder();
+                String line;
+                while ((line = lines.readLine()) != null) {
+                    if (line.isEmpty()) {
+                        if (name != null) {
+                            events.add(new SseEvent(name, data.toString()));
+                        }
+                        name = null;
+                        data.setLength(0);
+                    } else if (line.startsWith("event:")) {
+                        name = line.substring("event:".length()).trim();
+                    } else if (line.startsWith("data:")) {
+                        data.append(line.substring("data:".length()));
+                    }
+                }
+            } catch (IOException ignored) {
+                // conexão encerrada no close()
+            }
+        }
+
+        @Override
+        public void close() throws IOException {
+            body.close();
+            reader.interrupt();
+        }
+    }
+}

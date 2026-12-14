@@ -1,0 +1,314 @@
+package com.vaultra.crm.integration;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.vaultra.crm.integration.support.Api.Response;
+import com.vaultra.crm.integration.support.FakeWhatsAppCloudApi;
+import com.vaultra.crm.integration.support.FakeWhatsAppCloudApi.RecordedRequest;
+import com.vaultra.crm.integration.support.IntegrationTest;
+import com.vaultra.crm.integration.support.Session;
+import com.vaultra.crm.user.Role;
+import org.junit.jupiter.api.Test;
+
+import java.time.Instant;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+/**
+ * Integração com a WhatsApp Cloud API: configuração do canal, webhooks recebidos e envio de mensagens
+ * (a Cloud API é simulada por {@link FakeWhatsAppCloudApi}).
+ */
+class WhatsAppIT extends IntegrationTest {
+
+    private static final String ACCESS_TOKEN = "EAAG-token-de-integracao";
+
+    @Test
+    void configuracaoGuardaTokenCifradoENaoOExpoe() {
+        Session admin = registerActiveTenant();
+        String phoneNumberId = uniqueId("pn");
+
+        Response saved = configureChannel(admin, phoneNumberId);
+
+        assertThat(saved.status()).isEqualTo(200);
+        assertThat(saved.body().path("hasAccessToken").asBoolean()).isTrue();
+        assertThat(saved.body().has("accessToken")).isFalse();
+        String stored = jdbc.sql("select access_token_encrypted from whatsapp_channels where tenant_id = :tenant")
+                .param("tenant", admin.tenantId()).query(String.class).single();
+        assertThat(stored).doesNotContain("EAAG").isNotBlank();
+
+        // Edição sem token mantém o token atual.
+        Response edited = api.put("/api/settings/whatsapp", Map.of("phoneNumberId", phoneNumberId,
+                "displayPhoneNumber", "+55 11 4000-0001"), admin.accessToken());
+        assertThat(edited.status()).isEqualTo(200);
+        assertThat(api.get("/api/settings/whatsapp", admin.accessToken()).text("displayPhoneNumber"))
+                .isEqualTo("+55 11 4000-0001");
+    }
+
+    @Test
+    void mesmoNumeroNaoPodeSerVinculadoADuasEmpresas() {
+        Session tenantA = registerActiveTenant();
+        Session tenantB = registerActiveTenant();
+        String phoneNumberId = uniqueId("pn");
+        configureChannel(tenantA, phoneNumberId);
+
+        Response response = configureChannel(tenantB, phoneNumberId);
+
+        assertThat(response.status()).isEqualTo(409);
+        assertThat(response.text("code")).isEqualTo("PHONE_NUMBER_IN_USE");
+    }
+
+    @Test
+    void verificacaoDoWebhookPelaMeta() {
+        Response ok = api.get("/api/webhooks/whatsapp?hub.mode=subscribe&hub.verify_token=" + WHATSAPP_VERIFY_TOKEN
+                + "&hub.challenge=1158201444", null);
+        assertThat(ok.status()).isEqualTo(200);
+        assertThat(ok.body().asText()).isEqualTo("1158201444");
+
+        Response wrongToken = api.get("/api/webhooks/whatsapp?hub.mode=subscribe&hub.verify_token=errado"
+                + "&hub.challenge=1", null);
+        assertThat(wrongToken.status()).isEqualTo(403);
+    }
+
+    @Test
+    void mensagemRecebidaCriaConversaELeadSemDuplicar() {
+        Session admin = registerActiveTenant();
+        Session seller = createMember(admin, Role.VENDEDOR);
+        String phoneNumberId = uniqueId("pn");
+        configureChannel(admin, phoneNumberId);
+        String waId = uniquePhone();
+        String payload = inboundPayload(phoneNumberId, waId, "Carlos Novo", uniqueId("wamid."), "Olá, quero uma consultoria");
+
+        assertThat(sendWhatsAppWebhook(payload).status()).isEqualTo(200);
+        assertThat(sendWhatsAppWebhook(payload).status()).isEqualTo(200); // a Meta reenvia webhooks
+
+        JsonNode inbox = api.get("/api/conversations", admin.accessToken()).body();
+        assertThat(inbox.path("totalElements").asLong()).isEqualTo(1);
+        JsonNode conversation = inbox.path("content").get(0);
+        assertThat(conversation.path("contactPhone").asText()).isEqualTo(waId);
+        assertThat(conversation.path("unreadCount").asInt()).isEqualTo(1);
+        assertThat(conversation.path("canSendFreeText").asBoolean()).isTrue();
+        assertThat(conversation.path("lastMessagePreview").asText()).isEqualTo("Olá, quero uma consultoria");
+
+        JsonNode messages = api.get("/api/conversations/" + conversation.path("id").asText() + "/messages",
+                admin.accessToken()).body();
+        assertThat(messages.size()).isEqualTo(1);
+        assertThat(messages.get(0).path("direction").asText()).isEqualTo("INBOUND");
+        assertThat(messages.get(0).path("status").asText()).isEqualTo("RECEIVED");
+
+        // O contato virou um lead de origem WHATSAPP, sem responsável, visível para toda a equipe.
+        Response lead = api.get("/api/leads/" + conversation.path("lead").path("id").asText(), seller.accessToken());
+        assertThat(lead.status()).isEqualTo(200);
+        assertThat(lead.text("name")).isEqualTo("Carlos Novo");
+        assertThat(lead.text("source")).isEqualTo("WHATSAPP");
+        assertThat(lead.body().path("owner").isNull()).isTrue();
+    }
+
+    @Test
+    void mensagemDeContatoJaCadastradoVinculaAoLeadExistente() {
+        Session admin = registerActiveTenant();
+        String phoneNumberId = uniqueId("pn");
+        configureChannel(admin, phoneNumberId);
+        String waId = uniquePhone();
+        UUID existingLead = createLead(admin, "Cliente Antigo", "+" + waId);
+
+        sendWhatsAppWebhook(inboundPayload(phoneNumberId, waId, "Nome no WhatsApp", uniqueId("wamid."), "Oi"));
+
+        JsonNode conversation = api.get("/api/conversations", admin.accessToken()).body().path("content").get(0);
+        assertThat(conversation.path("lead").path("id").asText()).isEqualTo(existingLead.toString());
+        assertThat(api.get("/api/leads", admin.accessToken()).body().path("totalElements").asLong()).isEqualTo(1);
+    }
+
+    @Test
+    void webhookComAssinaturaInvalidaEhRecusado() {
+        Session admin = registerActiveTenant();
+        String phoneNumberId = uniqueId("pn");
+        configureChannel(admin, phoneNumberId);
+        String payload = inboundPayload(phoneNumberId, uniquePhone(), "Intruso", uniqueId("wamid."), "teste");
+
+        Response response = api.postRaw("/api/webhooks/whatsapp", payload, Map.of(
+                "Content-Type", "application/json", "X-Hub-Signature-256", "sha256=" + "0".repeat(64)));
+
+        assertThat(response.status()).isEqualTo(401);
+        assertThat(api.get("/api/conversations", admin.accessToken()).body().path("totalElements").asLong()).isZero();
+    }
+
+    @Test
+    void numeroSemEmpresaVinculadaEhIgnorado() {
+        String payload = inboundPayload(uniqueId("pn"), uniquePhone(), "Ninguém", uniqueId("wamid."), "teste");
+
+        assertThat(sendWhatsAppWebhook(payload).status()).isEqualTo(200);
+    }
+
+    @Test
+    void envioDeTextoUsaACloudApiEStatusEvoluiPeloWebhook() {
+        Session admin = registerActiveTenant();
+        String phoneNumberId = uniqueId("pn");
+        configureChannel(admin, phoneNumberId);
+        String waId = uniquePhone();
+        String conversationId = receiveMessage(admin, phoneNumberId, waId);
+
+        Response sent = api.post("/api/conversations/" + conversationId + "/messages",
+                Map.of("type", "TEXT", "body", "Olá! Podemos agendar uma conversa?"), admin.accessToken());
+
+        assertThat(sent.status()).isEqualTo(201);
+        assertThat(sent.text("status")).isEqualTo("SENT");
+        assertThat(sent.text("direction")).isEqualTo("OUTBOUND");
+        assertThat(sent.body().path("sentBy").path("id").asText()).isEqualTo(admin.userId().toString());
+
+        List<RecordedRequest> requests = FakeWhatsAppCloudApi.requestsFor(phoneNumberId);
+        assertThat(requests).hasSize(1);
+        assertThat(requests.getFirst().path()).isEqualTo("/v23.0/" + phoneNumberId + "/messages");
+        assertThat(requests.getFirst().authorization()).isEqualTo("Bearer " + ACCESS_TOKEN);
+        JsonNode requestBody = readJson(requests.getFirst().body());
+        assertThat(requestBody.path("messaging_product").asText()).isEqualTo("whatsapp");
+        assertThat(requestBody.path("to").asText()).isEqualTo(waId);
+        assertThat(requestBody.path("type").asText()).isEqualTo("text");
+        assertThat(requestBody.path("text").path("body").asText()).isEqualTo("Olá! Podemos agendar uma conversa?");
+
+        String wamid = jdbc.sql("select external_id from messages where id = :id")
+                .param("id", UUID.fromString(sent.text("id"))).query(String.class).single();
+        assertThat(wamid).startsWith("wamid.FAKE-");
+
+        sendWhatsAppWebhook(statusPayload(phoneNumberId, wamid, "delivered", waId));
+        assertThat(messageStatus(sent.text("id"))).isEqualTo("DELIVERED");
+        sendWhatsAppWebhook(statusPayload(phoneNumberId, wamid, "read", waId));
+        assertThat(messageStatus(sent.text("id"))).isEqualTo("READ");
+        // Status fora de ordem não faz a mensagem regredir.
+        sendWhatsAppWebhook(statusPayload(phoneNumberId, wamid, "delivered", waId));
+        assertThat(messageStatus(sent.text("id"))).isEqualTo("READ");
+    }
+
+    @Test
+    void falhaNaCloudApiRegistraMensagemComoFalha() {
+        Session admin = registerActiveTenant();
+        String phoneNumberId = uniqueId(FakeWhatsAppCloudApi.FAILING_PREFIX);
+        configureChannel(admin, phoneNumberId);
+        String conversationId = receiveMessage(admin, phoneNumberId, uniquePhone());
+
+        Response sent = api.post("/api/conversations/" + conversationId + "/messages",
+                Map.of("type", "TEXT", "body", "Vai falhar"), admin.accessToken());
+
+        assertThat(sent.status()).isEqualTo(201);
+        assertThat(sent.text("status")).isEqualTo("FAILED");
+        assertThat(sent.text("errorMessage")).contains("401");
+    }
+
+    @Test
+    void foraDaJanelaDe24hSomenteTemplateEhPermitido() {
+        Session admin = registerActiveTenant();
+        String phoneNumberId = uniqueId("pn");
+        configureChannel(admin, phoneNumberId);
+        String waId = uniquePhone();
+        UUID leadId = createLead(admin, "Lead para prospecção", waId);
+
+        Response started = api.post("/api/conversations", Map.of("leadId", leadId), admin.accessToken());
+        assertThat(started.status()).isEqualTo(201);
+        assertThat(started.body().path("canSendFreeText").asBoolean()).isFalse();
+        String conversationId = started.text("id");
+
+        Response text = api.post("/api/conversations/" + conversationId + "/messages",
+                Map.of("type", "TEXT", "body", "Oi!"), admin.accessToken());
+        assertThat(text.status()).isEqualTo(422);
+        assertThat(text.text("code")).isEqualTo("OUTSIDE_SERVICE_WINDOW");
+
+        Response template = api.post("/api/conversations/" + conversationId + "/messages",
+                Map.of("type", "TEMPLATE", "templateName", "boas_vindas", "languageCode", "pt_BR"), admin.accessToken());
+        assertThat(template.status()).isEqualTo(201);
+        assertThat(template.text("status")).isEqualTo("SENT");
+        JsonNode requestBody = readJson(FakeWhatsAppCloudApi.requestsFor(phoneNumberId).getFirst().body());
+        assertThat(requestBody.path("type").asText()).isEqualTo("template");
+        assertThat(requestBody.path("template").path("name").asText()).isEqualTo("boas_vindas");
+        assertThat(requestBody.path("template").path("language").path("code").asText()).isEqualTo("pt_BR");
+    }
+
+    @Test
+    void envioSemTextoOuTemplateEhRejeitado() {
+        Session admin = registerActiveTenant();
+        String phoneNumberId = uniqueId("pn");
+        configureChannel(admin, phoneNumberId);
+        String conversationId = receiveMessage(admin, phoneNumberId, uniquePhone());
+
+        Response response = api.post("/api/conversations/" + conversationId + "/messages",
+                Map.of("type", "TEXT", "body", " "), admin.accessToken());
+
+        assertThat(response.status()).isEqualTo(400);
+    }
+
+    @Test
+    void iniciarConversaSemWhatsAppConfiguradoRetornaErro() {
+        Session admin = registerActiveTenant();
+        UUID leadId = createLead(admin, "Lead", uniquePhone());
+
+        Response response = api.post("/api/conversations", Map.of("leadId", leadId), admin.accessToken());
+
+        assertThat(response.status()).isEqualTo(422);
+        assertThat(response.text("code")).isEqualTo("WHATSAPP_NOT_CONFIGURED");
+    }
+
+    @Test
+    void marcarComoLidaZeraContador() {
+        Session admin = registerActiveTenant();
+        String phoneNumberId = uniqueId("pn");
+        configureChannel(admin, phoneNumberId);
+        String conversationId = receiveMessage(admin, phoneNumberId, uniquePhone());
+
+        assertThat(api.post("/api/conversations/" + conversationId + "/read", null, admin.accessToken()).status())
+                .isEqualTo(204);
+
+        assertThat(api.get("/api/conversations/" + conversationId, admin.accessToken()).body().path("unreadCount")
+                .asInt()).isZero();
+    }
+
+    // ---------------------------------------------------------------- auxiliares
+
+    private Response configureChannel(Session admin, String phoneNumberId) {
+        return api.put("/api/settings/whatsapp", Map.of("phoneNumberId", phoneNumberId,
+                "displayPhoneNumber", "+55 11 4000-0000", "accessToken", ACCESS_TOKEN), admin.accessToken());
+    }
+
+    /** Simula uma mensagem do cliente (abre a janela de 24h) e devolve o id da conversa. */
+    private String receiveMessage(Session admin, String phoneNumberId, String waId) {
+        sendWhatsAppWebhook(inboundPayload(phoneNumberId, waId, "Cliente", uniqueId("wamid."), "Olá"));
+        return api.get("/api/conversations", admin.accessToken()).body().path("content").get(0).path("id").asText();
+    }
+
+    private String messageStatus(String messageId) {
+        return jdbc.sql("select status from messages where id = :id")
+                .param("id", UUID.fromString(messageId)).query(String.class).single();
+    }
+
+    private String inboundPayload(String phoneNumberId, String waId, String name, String wamid, String text) {
+        return webhook(phoneNumberId, Map.of(
+                "contacts", List.of(Map.of("wa_id", waId, "profile", Map.of("name", name))),
+                "messages", List.of(Map.of(
+                        "from", waId, "id", wamid, "timestamp", String.valueOf(Instant.now().getEpochSecond()),
+                        "type", "text", "text", Map.of("body", text)))));
+    }
+
+    private String statusPayload(String phoneNumberId, String wamid, String status, String recipient) {
+        return webhook(phoneNumberId, Map.of("statuses", List.of(Map.of(
+                "id", wamid, "status", status, "recipient_id", recipient,
+                "timestamp", String.valueOf(Instant.now().getEpochSecond())))));
+    }
+
+    private String webhook(String phoneNumberId, Map<String, Object> content) {
+        Map<String, Object> value = new HashMap<>(content);
+        value.put("messaging_product", "whatsapp");
+        value.put("metadata", Map.of("display_phone_number", "551140000000", "phone_number_id", phoneNumberId));
+        return toJson(Map.of(
+                "object", "whatsapp_business_account",
+                "entry", List.of(Map.of("id", "WABA_ID", "changes", List.of(Map.of("field", "messages", "value", value))))));
+    }
+
+    private JsonNode readJson(String json) {
+        try {
+            return mapper.readTree(json);
+        } catch (JsonProcessingException e) {
+            throw new IllegalArgumentException(e);
+        }
+    }
+}
