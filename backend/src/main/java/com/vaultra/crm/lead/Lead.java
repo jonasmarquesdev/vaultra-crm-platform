@@ -1,0 +1,111 @@
+package com.vaultra.crm.lead;
+
+import com.vaultra.crm.common.domain.TenantScopedEntity;
+import com.vaultra.crm.user.User;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
+
+import java.util.UUID;
+
+@Entity
+@Table(name = "leads")
+public class Lead extends TenantScopedEntity {
+
+    @Column(nullable = false, length = 160)
+    private String name;
+
+    /** Somente dígitos, formato E.164 sem "+" (ver {@code PhoneNumbers}). */
+    @Column(length = 32)
+    private String phone;
+
+    @Column(length = 254)
+    private String email;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private LeadSource source;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private LeadStatus status;
+
+    @Column(columnDefinition = "text")
+    private String notes;
+
+    /** Responsável. Leads sem responsável (ex.: recém-chegados pelo WhatsApp) ficam visíveis para toda a equipe. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "owner_id")
+    private User owner;
+
+    protected Lead() {
+    }
+
+    public Lead(UUID tenantId, String name, LeadSource source) {
+        super(tenantId);
+        this.name = name;
+        this.source = source;
+        this.status = LeadStatus.NEW;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public void setName(String name) {
+        this.name = name;
+    }
+
+    public String getPhone() {
+        return phone;
+    }
+
+    public void setPhone(String phone) {
+        this.phone = phone;
+    }
+
+    public String getEmail() {
+        return email;
+    }
+
+    public void setEmail(String email) {
+        this.email = email;
+    }
+
+    public LeadSource getSource() {
+        return source;
+    }
+
+    public void setSource(LeadSource source) {
+        this.source = source;
+    }
+
+    public LeadStatus getStatus() {
+        return status;
+    }
+
+    public void setStatus(LeadStatus status) {
+        this.status = status;
+    }
+
+    public String getNotes() {
+        return notes;
+    }
+
+    public void setNotes(String notes) {
+        this.notes = notes;
+    }
+
+    public User getOwner() {
+        return owner;
+    }
+
+    public void setOwner(User owner) {
+        this.owner = owner;
+    }
+}

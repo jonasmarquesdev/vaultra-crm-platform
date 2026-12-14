@@ -1,0 +1,54 @@
+package com.vaultra.crm.lead;
+
+import com.vaultra.crm.common.web.UserRef;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
+
+import java.time.Instant;
+import java.util.UUID;
+
+public final class LeadDtos {
+
+    private LeadDtos() {
+    }
+
+    public record LeadRequest(
+            @NotBlank @Size(max = 160) String name,
+            @Size(max = 32) String phone,
+            @Email @Size(max = 254) String email,
+            @NotNull LeadSource source,
+            LeadStatus status,
+            @Size(max = 5000) String notes,
+            UUID ownerId
+    ) {
+    }
+
+    public record LeadResponse(
+            UUID id,
+            String name,
+            String phone,
+            String email,
+            LeadSource source,
+            LeadStatus status,
+            String notes,
+            UserRef owner,
+            Instant createdAt,
+            Instant updatedAt
+    ) {
+
+        public static LeadResponse of(Lead lead) {
+            return new LeadResponse(lead.getId(), lead.getName(), lead.getPhone(), lead.getEmail(),
+                    lead.getSource(), lead.getStatus(), lead.getNotes(), UserRef.of(lead.getOwner()),
+                    lead.getCreatedAt(), lead.getUpdatedAt());
+        }
+    }
+
+    public record LeadRef(UUID id, String name) {
+
+        public static LeadRef of(Lead lead) {
+            return lead == null ? null : new LeadRef(lead.getId(), lead.getName());
+        }
+    }
+}

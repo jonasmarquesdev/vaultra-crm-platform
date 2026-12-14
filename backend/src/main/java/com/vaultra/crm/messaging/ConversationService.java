@@ -1,0 +1,182 @@
+package com.vaultra.crm.messaging;
+
+import com.vaultra.crm.common.exception.BusinessException;
+import com.vaultra.crm.common.exception.NotFoundException;
+import com.vaultra.crm.common.web.PageResponse;
+import com.vaultra.crm.lead.Lead;
+import com.vaultra.crm.lead.LeadService;
+import com.vaultra.crm.messaging.ConversationDtos.ConversationSummary;
+import com.vaultra.crm.messaging.ConversationDtos.MessageResponse;
+import com.vaultra.crm.messaging.ConversationDtos.SendMessageRequest;
+import com.vaultra.crm.messaging.MessageEnums.MessageType;
+import com.vaultra.crm.messaging.whatsapp.WhatsAppChannel;
+import com.vaultra.crm.messaging.whatsapp.WhatsAppChannelRepository;
+import com.vaultra.crm.messaging.whatsapp.WhatsAppGateway;
+import com.vaultra.crm.messaging.whatsapp.WhatsAppGateway.ChannelCredentials;
+import com.vaultra.crm.messaging.whatsapp.WhatsAppSendException;
+import com.vaultra.crm.realtime.RealtimeEvent;
+import com.vaultra.crm.security.AuthenticatedUser;
+import com.vaultra.crm.security.SecretCipher;
+import com.vaultra.crm.user.UserRepository;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * Caixa de atendimento. As conversas são compartilhadas pela equipe da empresa (inbox comum).
+ */
+@Service
+public class ConversationService {
+
+    private static final int MAX_HISTORY_PAGE = 100;
+
+    private final ConversationRepository conversationRepository;
+    private final MessageRepository messageRepository;
+    private final WhatsAppChannelRepository channelRepository;
+    private final UserRepository userRepository;
+    private final LeadService leadService;
+    private final WhatsAppGateway whatsAppGateway;
+    private final SecretCipher secretCipher;
+    private final ApplicationEventPublisher events;
+    private final TransactionTemplate transactionTemplate;
+
+    public ConversationService(ConversationRepository conversationRepository, MessageRepository messageRepository,
+                               WhatsAppChannelRepository channelRepository, UserRepository userRepository,
+                               LeadService leadService, WhatsAppGateway whatsAppGateway, SecretCipher secretCipher,
+                               ApplicationEventPublisher events, TransactionTemplate transactionTemplate) {
+        this.conversationRepository = conversationRepository;
+        this.messageRepository = messageRepository;
+        this.channelRepository = channelRepository;
+        this.userRepository = userRepository;
+        this.leadService = leadService;
+        this.whatsAppGateway = whatsAppGateway;
+        this.secretCipher = secretCipher;
+        this.events = events;
+        this.transactionTemplate = transactionTemplate;
+    }
+
+    @Transactional(readOnly = true)
+    public PageResponse<ConversationSummary> inbox(AuthenticatedUser user, String search, Pageable pageable) {
+        String term = search == null || search.isBlank() ? "" : "%" + search.trim().toLowerCase() + "%";
+        Instant now = Instant.now();
+        return PageResponse.of(conversationRepository.findInbox(user.tenantId(), term, pageable),
+                conversation -> ConversationSummary.of(conversation, now));
+    }
+
+    @Transactional(readOnly = true)
+    public ConversationSummary get(AuthenticatedUser user, UUID conversationId) {
+        return ConversationSummary.of(load(user, conversationId), Instant.now());
+    }
+
+    /** Histórico em ordem cronológica. Para páginas anteriores, envie {@code before} = occurredAt mais antigo. */
+    @Transactional(readOnly = true)
+    public List<MessageResponse> history(AuthenticatedUser user, UUID conversationId, Instant before, int limit) {
+        load(user, conversationId);
+        int size = Math.min(Math.max(limit, 1), MAX_HISTORY_PAGE);
+        List<Message> page = messageRepository.findHistory(user.tenantId(), conversationId,
+                before == null ? Instant.now().plusSeconds(60) : before, PageRequest.of(0, size));
+        return page.reversed().stream().map(MessageResponse::of).toList();
+    }
+
+    @Transactional
+    public void markAsRead(AuthenticatedUser user, UUID conversationId) {
+        Conversation conversation = load(user, conversationId);
+        conversation.markAsRead();
+        events.publishEvent(new RealtimeEvent(user.tenantId(), RealtimeEvent.CONVERSATION_UPDATED,
+                ConversationSummary.of(conversation, Instant.now())));
+    }
+
+    /** Abre (ou reaproveita) a conversa com o telefone de um lead para iniciar o atendimento pelo CRM. */
+    @Transactional
+    public ConversationSummary startWithLead(AuthenticatedUser user, UUID leadId) {
+        Lead lead = leadService.loadAccessible(user, leadId);
+        if (lead.getPhone() == null) {
+            throw new BusinessException("LEAD_WITHOUT_PHONE", "O lead não possui telefone cadastrado");
+        }
+        WhatsAppChannel channel = activeChannel(user.tenantId());
+        Conversation conversation = conversationRepository.findByTenantIdAndContactWaId(user.tenantId(), lead.getPhone())
+                .orElseGet(() -> conversationRepository.save(
+                        new Conversation(user.tenantId(), channel, lead.getPhone(), lead.getName(), lead)));
+        return ConversationSummary.of(conversation, Instant.now());
+    }
+
+    /**
+     * Envio em três passos para não segurar conexão do banco durante a chamada HTTP à Meta:
+     * grava a mensagem como PENDING, chama a Cloud API e então marca SENT ou FAILED.
+     */
+    public MessageResponse send(AuthenticatedUser user, UUID conversationId, SendMessageRequest request) {
+        PreparedSend prepared = transactionTemplate.execute(status -> prepare(user, conversationId, request));
+
+        String externalId = null;
+        String error = null;
+        try {
+            externalId = request.type() == MessageType.TEMPLATE
+                    ? whatsAppGateway.sendTemplate(prepared.credentials(), prepared.to(), request.templateName(),
+                    request.languageCode() == null ? "pt_BR" : request.languageCode())
+                    : whatsAppGateway.sendText(prepared.credentials(), prepared.to(), request.body());
+        } catch (WhatsAppSendException e) {
+            error = e.getMessage();
+        }
+
+        String sentId = externalId;
+        String failure = error;
+        return transactionTemplate.execute(status -> {
+            Message message = messageRepository.findById(prepared.messageId()).orElseThrow();
+            if (sentId != null) {
+                message.markSent(sentId);
+            } else {
+                message.markFailed(failure);
+            }
+            MessageResponse response = MessageResponse.of(message);
+            events.publishEvent(new RealtimeEvent(user.tenantId(), RealtimeEvent.MESSAGE_STATUS, response));
+            return response;
+        });
+    }
+
+    private PreparedSend prepare(AuthenticatedUser user, UUID conversationId, SendMessageRequest request) {
+        Conversation conversation = load(user, conversationId);
+        Instant now = Instant.now();
+        if (request.type() == MessageType.TEXT && !conversation.isWithinCustomerServiceWindow(now)) {
+            throw new BusinessException("OUTSIDE_SERVICE_WINDOW",
+                    "Fora da janela de 24h do WhatsApp: envie um template aprovado para retomar a conversa");
+        }
+        WhatsAppChannel channel = conversation.getChannel() != null && conversation.getChannel().isActive()
+                ? conversation.getChannel()
+                : activeChannel(user.tenantId());
+
+        String body = request.type() == MessageType.TEMPLATE ? "[template] " + request.templateName() : request.body();
+        Message message = messageRepository.save(Message.outbound(conversation, request.type(), body,
+                userRepository.getReferenceById(user.userId())));
+        conversation.registerOutbound(body, now);
+
+        events.publishEvent(new RealtimeEvent(user.tenantId(), RealtimeEvent.MESSAGE_CREATED, MessageResponse.of(message)));
+        events.publishEvent(new RealtimeEvent(user.tenantId(), RealtimeEvent.CONVERSATION_UPDATED,
+                ConversationSummary.of(conversation, now)));
+
+        ChannelCredentials credentials = new ChannelCredentials(channel.getPhoneNumberId(),
+                secretCipher.decrypt(channel.getAccessTokenEncrypted()));
+        return new PreparedSend(message.getId(), conversation.getContactWaId(), credentials);
+    }
+
+    private Conversation load(AuthenticatedUser user, UUID conversationId) {
+        return conversationRepository.findByIdAndTenantId(conversationId, user.tenantId())
+                .orElseThrow(() -> new NotFoundException("Conversa"));
+    }
+
+    private WhatsAppChannel activeChannel(UUID tenantId) {
+        return channelRepository.findByTenantId(tenantId)
+                .filter(WhatsAppChannel::isActive)
+                .orElseThrow(() -> new BusinessException("WHATSAPP_NOT_CONFIGURED",
+                        "Nenhum número de WhatsApp configurado para a empresa"));
+    }
+
+    private record PreparedSend(UUID messageId, String to, ChannelCredentials credentials) {
+    }
+}

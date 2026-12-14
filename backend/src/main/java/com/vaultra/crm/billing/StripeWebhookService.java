@@ -1,0 +1,140 @@
+package com.vaultra.crm.billing;
+
+import com.stripe.exception.EventDataObjectDeserializationException;
+import com.stripe.model.Event;
+import com.stripe.model.EventDataObjectDeserializer;
+import com.stripe.model.Invoice;
+import com.stripe.model.StripeObject;
+import com.stripe.model.Subscription;
+import com.stripe.model.SubscriptionItem;
+import com.stripe.model.checkout.Session;
+import com.vaultra.crm.tenant.SubscriptionStatus;
+import com.vaultra.crm.tenant.Tenant;
+import com.vaultra.crm.tenant.TenantRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.Instant;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.UUID;
+
+/**
+ * Mantém o status da assinatura de cada empresa sincronizado com o Stripe.
+ * <p>
+ * O Stripe não garante a ordem de entrega. Por isso o estado da assinatura (status, assentos, fim do período)
+ * vem sempre do objeto {@link Subscription}; eventos de fatura só ajustam o status quando isso é seguro.
+ */
+@Service
+public class StripeWebhookService {
+
+    private static final Logger log = LoggerFactory.getLogger(StripeWebhookService.class);
+
+    private final TenantRepository tenantRepository;
+    private final ProcessedStripeEventRepository processedEventRepository;
+    private final StripeGateway stripeGateway;
+
+    public StripeWebhookService(TenantRepository tenantRepository,
+                                ProcessedStripeEventRepository processedEventRepository, StripeGateway stripeGateway) {
+        this.tenantRepository = tenantRepository;
+        this.processedEventRepository = processedEventRepository;
+        this.stripeGateway = stripeGateway;
+    }
+
+    @Transactional
+    public void handle(Event event) {
+        if (processedEventRepository.existsById(event.getId())) {
+            log.debug("Evento Stripe {} já processado", event.getId());
+            return;
+        }
+        switch (event.getType()) {
+            case "checkout.session.completed" -> onCheckoutCompleted((Session) dataObject(event));
+            case "customer.subscription.created", "customer.subscription.updated" ->
+                    onSubscriptionChanged((Subscription) dataObject(event));
+            case "customer.subscription.deleted" -> onSubscriptionDeleted((Subscription) dataObject(event));
+            case "invoice.paid" -> onInvoicePaid((Invoice) dataObject(event));
+            case "invoice.payment_failed" -> onInvoicePaymentFailed((Invoice) dataObject(event));
+            default -> log.debug("Evento Stripe ignorado: {}", event.getType());
+        }
+        processedEventRepository.save(new ProcessedStripeEvent(event.getId(), event.getType()));
+    }
+
+    private void onCheckoutCompleted(Session session) {
+        if (session.getClientReferenceId() == null || session.getSubscription() == null) {
+            return;
+        }
+        tenantRepository.findById(UUID.fromString(session.getClientReferenceId())).ifPresentOrElse(tenant -> {
+            if (tenant.getStripeCustomerId() == null) {
+                tenant.setStripeCustomerId(session.getCustomer());
+            }
+            apply(tenant, stripeGateway.retrieveSubscription(session.getSubscription()));
+        }, () -> log.warn("Checkout concluído para empresa inexistente: {}", session.getClientReferenceId()));
+    }
+
+    private void onSubscriptionChanged(Subscription subscription) {
+        findTenant(subscription.getCustomer()).ifPresent(tenant -> {
+            // Ignora assinaturas antigas da mesma empresa (ex.: recriada após cancelamento).
+            if (tenant.getStripeSubscriptionId() == null
+                    || tenant.getStripeSubscriptionId().equals(subscription.getId())
+                    || !"canceled".equals(subscription.getStatus())) {
+                apply(tenant, subscription);
+            }
+        });
+    }
+
+    private void onSubscriptionDeleted(Subscription subscription) {
+        findTenant(subscription.getCustomer())
+                .filter(tenant -> Objects.equals(tenant.getStripeSubscriptionId(), subscription.getId()))
+                .ifPresent(tenant -> tenant.setSubscriptionStatus(SubscriptionStatus.CANCELED));
+    }
+
+    private void onInvoicePaid(Invoice invoice) {
+        findTenant(invoice.getCustomer())
+                .filter(tenant -> tenant.getSubscriptionStatus() == SubscriptionStatus.PAST_DUE)
+                .ifPresent(tenant -> tenant.setSubscriptionStatus(SubscriptionStatus.ACTIVE));
+    }
+
+    private void onInvoicePaymentFailed(Invoice invoice) {
+        findTenant(invoice.getCustomer())
+                .filter(tenant -> tenant.getSubscriptionStatus() == SubscriptionStatus.ACTIVE)
+                .ifPresent(tenant -> tenant.setSubscriptionStatus(SubscriptionStatus.PAST_DUE));
+    }
+
+    private void apply(Tenant tenant, Subscription subscription) {
+        long seats = 0;
+        Long periodEnd = null;
+        for (SubscriptionItem item : subscription.getItems().getData()) {
+            seats += item.getQuantity() == null ? 0 : item.getQuantity();
+            periodEnd = item.getCurrentPeriodEnd() != null ? item.getCurrentPeriodEnd() : periodEnd;
+        }
+        tenant.applySubscription(subscription.getId(), StripeSubscriptionMapper.toStatus(subscription.getStatus()),
+                (int) Math.max(seats, 1), periodEnd == null ? null : Instant.ofEpochSecond(periodEnd));
+        log.info("Assinatura da empresa {} atualizada: status={}, assentos={}", tenant.getId(),
+                tenant.getSubscriptionStatus(), tenant.getSeatLimit());
+    }
+
+    private Optional<Tenant> findTenant(String customerId) {
+        Optional<Tenant> tenant = customerId == null ? Optional.empty() : tenantRepository.findByStripeCustomerId(customerId);
+        if (tenant.isEmpty()) {
+            log.warn("Evento Stripe para customer sem empresa vinculada: {}", customerId);
+        }
+        return tenant;
+    }
+
+    /**
+     * Desserializa o objeto do evento. Se a versão da API do endpoint for diferente da versão da biblioteca,
+     * o deserializador "seguro" retorna vazio; nesse caso tentamos a desserialização tolerante.
+     */
+    private static StripeObject dataObject(Event event) {
+        EventDataObjectDeserializer deserializer = event.getDataObjectDeserializer();
+        return deserializer.getObject().orElseGet(() -> {
+            try {
+                return deserializer.deserializeUnsafe();
+            } catch (EventDataObjectDeserializationException e) {
+                throw new IllegalStateException("Não foi possível ler o evento Stripe " + event.getId(), e);
+            }
+        });
+    }
+}
