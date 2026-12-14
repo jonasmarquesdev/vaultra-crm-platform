@@ -215,6 +215,8 @@ um Postgres gerenciado com instância sempre ligada elimina o *cold start*.
 - Mensagens de mídia (imagem, áudio, documento) são registradas, mas o conteúdo não é baixado.
 - O dashboard faz as agregações a cada requisição. Com volume alto, vale usar cache ou visões materializadas.
 
+Bugs e ajustes encontrados nos testes e ainda não resolvidos estão em [pendencias.md](pendencias.md).
+
 ## Próximos passos
 
 1. **Rodar localmente**: siga o [README](../README.md) com `BILLING_ENFORCE_SUBSCRIPTION=false`.
