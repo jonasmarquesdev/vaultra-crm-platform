@@ -2,6 +2,8 @@ package com.vaultra.crm.realtime;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.event.ContextClosedEvent;
+import org.springframework.context.event.EventListener;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionPhase;
@@ -63,6 +65,16 @@ public class RealtimeHub {
                 log.debug("Conexão SSE encerrada pelo cliente: {}", e.getMessage());
             }
         }
+    }
+
+    /**
+     * Encerra os streams no desligamento. Sem isso o shutdown gracioso do servidor espera as conexões SSE
+     * (que ficam abertas por até 30 min) até estourar o timeout. Os clientes reconectam na nova instância.
+     */
+    @EventListener(ContextClosedEvent.class)
+    public void completeAll() {
+        emittersByTenant.values().forEach(emitters -> emitters.forEach(SseEmitter::complete));
+        emittersByTenant.clear();
     }
 
     /** Comentário periódico para manter a conexão viva através de proxies e balanceadores. */
