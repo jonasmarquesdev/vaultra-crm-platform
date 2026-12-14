@@ -8,7 +8,7 @@ import {
 } from "lucide-react";
 
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { formatCurrency, formatNumber, formatPercent } from "@/lib/format";
+import { formatCount, formatCurrency, formatNumber, formatPercent } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { DashboardResponse } from "@/types/api";
 
@@ -25,32 +25,32 @@ function buildKpis(data: DashboardResponse): Kpi[] {
     {
       label: "Leads",
       value: formatNumber(data.totalLeads),
-      hint: `${formatNumber(data.newLeadsLast30Days)} novos nos últimos 30 dias`,
+      hint: `${formatCount(data.newLeadsLast30Days, "novo", "novos")} nos últimos 30 dias`,
       icon: UserRoundSearchIcon,
     },
     {
       label: "Valor em pipeline",
       value: formatCurrency(data.pipelineValue),
-      hint: `${formatNumber(data.openDeals)} oportunidades em aberto`,
+      hint: `${formatCount(data.openDeals, "oportunidade", "oportunidades")} em aberto`,
       icon: CircleDollarSignIcon,
     },
     {
       label: "Ganhos",
       value: formatCurrency(data.wonValue),
-      hint: `${formatNumber(data.wonDeals)} negócios fechados`,
+      hint: formatCount(data.wonDeals, "negócio fechado", "negócios fechados"),
       icon: TrophyIcon,
     },
     {
       label: "Taxa de conversão",
       value: formatPercent(data.conversionRate),
-      hint: `${formatNumber(data.wonDeals)} ganhos × ${formatNumber(data.lostDeals)} perdidos`,
+      hint: `${formatCount(data.wonDeals, "ganho", "ganhos")} × ${formatCount(data.lostDeals, "perdido", "perdidos")}`,
       icon: PercentIcon,
     },
     {
       label: "Follow-ups hoje",
       value: formatNumber(data.followUpsToday),
       hint:
-        data.followUpsOverdue > 0 ? `${formatNumber(data.followUpsOverdue)} atrasados` : "Nenhum atrasado",
+        data.followUpsOverdue > 0 ? formatCount(data.followUpsOverdue, "atrasado", "atrasados") : "Nenhum atrasado",
       icon: CalendarClockIcon,
       tone: data.followUpsOverdue > 0 ? "warning" : "default",
     },

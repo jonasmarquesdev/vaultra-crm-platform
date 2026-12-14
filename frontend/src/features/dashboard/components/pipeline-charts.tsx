@@ -11,7 +11,7 @@ import {
   ChartTooltipContent,
   type ChartConfig,
 } from "@/components/ui/chart";
-import { formatCompactCurrency, formatCurrency, formatNumber, formatPercent } from "@/lib/format";
+import { formatCompactCurrency, formatCount, formatCurrency, formatPercent } from "@/lib/format";
 import type { DashboardResponse, StageType } from "@/types/api";
 
 // Séries fixas da identidade: em aberto = chart-1, ganhos = chart-2 (ouro), perdidos = chart-3 (perda não é erro).
@@ -55,7 +55,7 @@ export function StageCharts({ data }: { data: DashboardResponse }) {
               <ChartTooltip
                 cursor={false}
                 content={
-                  <ChartTooltipContent formatter={(value) => `${formatNumber(Number(value))} oportunidades`} />
+                  <ChartTooltipContent formatter={(value) => formatCount(Number(value), "oportunidade", "oportunidades")} />
                 }
               />
               <Bar dataKey="count" radius={6}>

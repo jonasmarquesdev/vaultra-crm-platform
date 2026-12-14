@@ -30,6 +30,12 @@ export function formatNumber(value: number | null | undefined): string {
   return integer.format(value ?? 0);
 }
 
+/** Quantidade com o substantivo concordando: "1 atrasado", "0 atrasados", "2 atrasados". */
+export function formatCount(value: number | null | undefined, singular: string, plural: string): string {
+  const count = value ?? 0;
+  return `${integer.format(count)} ${count === 1 ? singular : plural}`;
+}
+
 export function formatPercent(ratio: number | null | undefined): string {
   return percent.format(ratio ?? 0);
 }

@@ -1,7 +1,7 @@
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { formatCurrency, formatNumber } from "@/lib/format";
+import { formatCount, formatCurrency, formatNumber } from "@/lib/format";
 import { roleLabels } from "@/lib/labels";
 import type { TeamMemberMetric } from "@/types/api";
 
@@ -40,7 +40,7 @@ export function TeamPerformance({ team }: { team: TeamMemberMetric[] }) {
                   <span className="inline-flex items-center gap-1.5 tabular-nums">
                     {formatNumber(member.pendingFollowUps)}
                     {member.overdueFollowUps > 0 && (
-                      <Badge variant="warning">{formatNumber(member.overdueFollowUps)} atrasados</Badge>
+                      <Badge variant="warning">{formatCount(member.overdueFollowUps, "atrasado", "atrasados")}</Badge>
                     )}
                   </span>
                 </TableCell>
