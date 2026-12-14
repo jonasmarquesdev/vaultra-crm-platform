@@ -13,6 +13,8 @@ Cada empresa cliente tem dados isolados, equipe própria com perfis de acesso e 
 
 Arquitetura, modelo de dados e decisões técnicas: [.doc/arquitetura.md](.doc/arquitetura.md).
 
+Identidade visual (logo, cores, tipografia e tom de voz): [.doc/identidade-visual.md](.doc/identidade-visual.md).
+
 ## Estrutura
 
 ```

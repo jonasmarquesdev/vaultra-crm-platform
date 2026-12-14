@@ -186,11 +186,13 @@ backend/src/main/resources/
 
 frontend/src/
 ├── app/           rotas (App Router): (auth) login/cadastro, (app) telas internas, api/ (BFF)
-├── components/    ui/ (shadcn) e componentes de layout
+├── components/    ui/ (shadcn), brand/ (logo) e componentes de layout
 ├── features/      um diretório por funcionalidade (api, componentes, schemas Zod)
 ├── lib/           cliente HTTP, sessão, formatação
 └── types/         tipos do contrato da API
 ```
+
+Cores, logo, tipografia e tom de voz da interface: [identidade-visual.md](identidade-visual.md).
 
 ## 8. NeonDB: pontos de atenção (plano gratuito)
 
