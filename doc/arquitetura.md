@@ -1,0 +1,241 @@
+# Arquitetura — Vaultra CRM
+
+## 1. Visão geral
+
+```mermaid
+flowchart LR
+    subgraph Navegador
+        UI[Next.js - React]
+    end
+    subgraph Web["Next.js (servidor)"]
+        BFF["Route Handlers / BFF<br/>cookies httpOnly"]
+    end
+    subgraph API["Spring Boot API"]
+        SEC[Spring Security<br/>JWT + RBAC + bloqueio por assinatura]
+        MOD[Módulos: auth, team, leads, pipeline,<br/>deals, follow-ups, conversations, dashboard, billing]
+        SSE[RealtimeHub - SSE]
+    end
+    DB[(PostgreSQL<br/>NeonDB)]
+    STRIPE[Stripe]
+    META[WhatsApp Cloud API]
+
+    UI -- fetch /api/... --> BFF
+    BFF -- Bearer JWT --> SEC --> MOD
+    MOD --> DB
+    MOD -- Checkout / Portal --> STRIPE
+    STRIPE -- webhooks assinados --> API
+    MOD -- envio de mensagens --> META
+    META -- webhooks assinados --> API
+    SSE -- eventos em tempo real --> BFF --> UI
+```
+
+- **Backend**: monólito modular. Cada pacote em `com.vaultra.crm` é uma funcionalidade com entidade,
+  repositório, serviço, controller e DTOs. É simples de operar no MVP e pode ser dividido depois, se precisar.
+- **Frontend**: o Next.js também funciona como BFF (*backend for frontend*). O navegador nunca vê os tokens:
+  eles ficam em cookies httpOnly, e um proxy (`/api/backend/*`) repassa as chamadas para a API com o
+  `Authorization: Bearer`.
+- **Tempo real**: SSE (Server-Sent Events), e não WebSocket. O fluxo é unidirecional (servidor → cliente),
+  atravessa proxies HTTP comuns e reconecta sozinho. Os envios continuam por REST.
+
+## 2. Multi-tenancy
+
+Modelo **banco compartilhado, schema compartilhado, coluna `tenant_id`**.
+
+| Decisão | Motivo |
+|---|---|
+| `tenant_id` em toda tabela de negócio, sempre o primeiro campo dos índices compostos | Isola as consultas e mantém os índices eficientes por empresa |
+| `tenant_id` vem **do JWT** (`AuthenticatedUser`) e nunca do corpo ou da URL | O cliente não consegue trocar de empresa manipulando a requisição |
+| Repositórios expõem `findByIdAndTenantId` e Specifications com o tenant | Um id de outra empresa retorna 404, igual a um id inexistente |
+| Webhooks descobrem o tenant por um identificador externo (`stripe_customer_id`, `phone_number_id`) | Chamadas sem usuário autenticado também ficam isoladas |
+
+Filtros automáticos do Hibernate (`@TenantId`/`@Filter`) foram dispensados de propósito. O filtro explícito
+deixa claro em cada consulta de onde vem o tenant e funciona igual em JPA, JPQL e SQL nativo (dashboard).
+**Evolução recomendada**: ativar Row-Level Security no PostgreSQL (`SET app.tenant_id` por transação) como
+segunda camada de defesa.
+
+## 3. Autenticação e perfis (RBAC)
+
+- **Login** com e-mail e senha (BCrypt). O e-mail é único na plataforma, então o login não pede a empresa.
+- **Access token** JWT HS256 de 15 min com os claims `sub` (usuário), `tenant_id` e `role`.
+- **Refresh token** opaco de 30 dias. O banco guarda só o hash SHA-256. A cada uso, o token é revogado e outro
+  é emitido (rotação). Se um token revogado for reapresentado depois da janela de tolerância de 30 s, todas
+  as sessões do usuário são encerradas (indício de vazamento).
+- **Assinatura**: o `SubscriptionAccessFilter` responde **402** (`SUBSCRIPTION_INACTIVE`) quando a assinatura
+  está em `INCOMPLETE` ou `CANCELED`. Continuam liberados `/api/auth`, `/api/billing` e os webhooks, para que a
+  empresa consiga regularizar. `PAST_DUE` mantém o acesso enquanto o Stripe tenta cobrar de novo.
+
+| Recurso | ADMIN_EMPRESA | VENDEDOR / ATENDENTE |
+|---|---|---|
+| Leads | todos | os próprios + os sem responsável (fila vinda do WhatsApp) |
+| Oportunidades (funil) | todas, com filtro por responsável | as próprias |
+| Follow-ups | todos | os atribuídos a si |
+| Conversas (WhatsApp) | inbox compartilhada da empresa | inbox compartilhada da empresa |
+| Dashboard | empresa inteira + desempenho por membro | só os próprios números |
+| Equipe, assinatura, config. WhatsApp | sim | não (403) |
+
+## 4. Cobrança (Stripe)
+
+Plano **por assento**: o preço (`STRIPE_PRICE_ID`) é recorrente e a quantidade é o número de usuários.
+
+```mermaid
+sequenceDiagram
+    participant A as Admin
+    participant API
+    participant S as Stripe
+    A->>API: POST /api/billing/checkout
+    API->>S: cria Customer (1x) + Checkout Session (client_reference_id = tenant)
+    API-->>A: url do Checkout
+    A->>S: paga
+    S->>API: checkout.session.completed
+    API->>S: busca a Subscription
+    API->>API: tenant ACTIVE, seat_limit = quantidade
+    S->>API: invoice.payment_failed → PAST_DUE / invoice.paid → ACTIVE
+    S->>API: customer.subscription.updated|deleted → status e assentos
+```
+
+- Webhooks: assinatura `Stripe-Signature` validada e idempotência pela tabela `stripe_events`.
+- O Stripe não garante a ordem dos eventos. Status, assentos e fim do período vêm sempre do objeto
+  `Subscription`; os eventos de fatura só fazem as transições seguras (ACTIVE ⇄ PAST_DUE).
+- O **limite de assentos** vale ao criar ou reativar usuários (`SEAT_LIMIT_REACHED`). Mais assentos são
+  contratados pelo Customer Portal.
+
+**Alternativas avaliadas**: Mercado Pago e Asaas têm Pix e boleto nativos e taxas menores para o mercado
+brasileiro. O Asaas é bem simples para cobrança recorrente de PJ. O Stripe foi mantido como base porque tem
+Checkout e Portal prontos, webhooks maduros e assinatura por assento nativa. Como a integração está isolada em
+`StripeGateway` e `StripeWebhookService`, dá para incluir um segundo provedor depois sem mexer no domínio.
+
+## 5. WhatsApp Business (Cloud API)
+
+- Um único app da Meta e um único webhook (`/api/webhooks/whatsapp`) atendem todas as empresas. A empresa é
+  identificada pelo `phone_number_id` da tabela `whatsapp_channels`.
+- Cada empresa cadastra o próprio número e token em **Configurações > WhatsApp**. O token é guardado com
+  **AES-256-GCM** (`SecretCipher`, chave em `APP_ENCRYPTION_KEY`) e nunca é devolvido pela API.
+- Recebimento: o HMAC `X-Hub-Signature-256` é validado; a mensagem é idempotente pelo `wamid`; a conversa
+  (uma por contato) é criada; o contato é vinculado a um lead pelo telefone ou vira um lead novo com origem
+  `WHATSAPP` e sem responsável.
+- Envio: `WhatsAppGateway` (porta) → `WhatsAppCloudApiGateway` (implementação). A mensagem é gravada como
+  `PENDING`, enviada fora da transação e marcada como `SENT` ou `FAILED`. Os status `delivered` e `read`
+  chegam pelo webhook e nunca fazem o status regredir.
+- **Janela de 24 h**: texto livre só é aceito até 24 h após a última mensagem do cliente. Fora dela a API
+  responde `OUTSIDE_SERVICE_WINDOW`, e é preciso enviar um template aprovado.
+- **Atenção (Brasil)**: o `wa_id` de celulares brasileiros pode vir **sem o nono dígito**. O vínculo com o lead
+  é feito por igualdade exata, então o próximo passo é tratar as duas variantes.
+
+## 6. Modelo de dados
+
+```mermaid
+erDiagram
+    tenants ||--o{ users : possui
+    tenants ||--o{ pipeline_stages : configura
+    tenants ||--o{ leads : possui
+    tenants ||--o| whatsapp_channels : vincula
+    users ||--o{ refresh_tokens : sessoes
+    users |o--o{ leads : responsavel
+    leads ||--o{ deals : origina
+    pipeline_stages ||--o{ deals : contem
+    users |o--o{ deals : responsavel
+    users ||--o{ follow_ups : executa
+    leads |o--o{ follow_ups : referencia
+    deals |o--o{ follow_ups : referencia
+    whatsapp_channels |o--o{ conversations : recebe
+    leads |o--o{ conversations : contato
+    conversations ||--o{ messages : historico
+    users |o--o{ messages : enviou
+```
+
+| Tabela | Campos principais |
+|---|---|
+| `tenants` | name, timezone, subscription_status, seat_limit, stripe_customer_id, stripe_subscription_id, current_period_end |
+| `users` | tenant_id, name, email (único global), password_hash, role, active, last_login_at |
+| `refresh_tokens` | user_id, token_hash, expires_at, revoked_at |
+| `pipeline_stages` | tenant_id, name, position, type (`OPEN`/`WON`/`LOST`) |
+| `leads` | tenant_id, owner_id, name, phone (somente dígitos), email, source, status, notes |
+| `deals` | tenant_id, lead_id, stage_id, owner_id, title, value, expected_close_date, closed_at |
+| `follow_ups` | tenant_id, assignee_id, lead_id, deal_id, title, description, due_at, status, completed_at |
+| `whatsapp_channels` | tenant_id (único), phone_number_id (único), access_token_encrypted, active |
+| `conversations` | tenant_id, channel_id, lead_id, contact_wa_id (único por tenant), last_message_at, last_inbound_at, unread_count |
+| `messages` | tenant_id, conversation_id, direction, type, body, external_id (`wamid`, único), status, sent_by_id, occurred_at |
+| `stripe_events` | id do evento (PK), type, processed_at |
+
+Fonte da verdade: [`V1__schema_inicial.sql`](../backend/src/main/resources/db/migration/V1__schema_inicial.sql).
+Toda alteração de schema entra como uma nova migration (`V2__...`). O Hibernate roda com `ddl-auto: validate`.
+
+## 7. Estrutura de pastas
+
+```
+backend/src/main/java/com/vaultra/crm/
+├── auth/          cadastro da empresa, login, refresh token, /me
+├── billing/       Stripe: checkout, portal, webhooks
+├── common/        entidades base, erros (ProblemDetail), paginação, utilitários
+├── config/        AppProperties (app.*), configuração MVC
+├── dashboard/     indicadores agregados (SQL via JdbcClient)
+├── deal/          oportunidades e movimentação no funil
+├── followup/      tarefas e lembretes (hoje/atrasados/próximos)
+├── lead/          CRUD e busca de leads
+├── messaging/     conversas e mensagens
+│   └── whatsapp/  canal por empresa, gateway da Cloud API, webhook, assinatura HMAC
+├── pipeline/      etapas do funil
+├── realtime/      hub SSE por empresa
+├── security/      JWT, RBAC, bloqueio por assinatura, cifra de segredos
+├── tenant/        empresa e status da assinatura
+└── user/          usuários e gestão da equipe
+
+backend/src/main/resources/
+├── application.yml
+└── db/migration/  migrations Flyway
+
+frontend/src/
+├── app/           rotas (App Router): (auth) login/cadastro, (app) telas internas, api/ (BFF)
+├── components/    ui/ (shadcn) e componentes de layout
+├── features/      um diretório por funcionalidade (api, componentes, schemas Zod)
+├── lib/           cliente HTTP, sessão, formatação
+└── types/         tipos do contrato da API
+```
+
+## 8. NeonDB: pontos de atenção (plano gratuito)
+
+| Ponto | Impacto | Como foi tratado |
+|---|---|---|
+| **Scale to zero**: o compute suspende após ~5 min ocioso | A primeira requisição depois da pausa tem *cold start* (centenas de ms a poucos segundos) | `connection-timeout` de 30 s; `minimum-idle: 0` e `idle-timeout` curto deixam o pool esvaziar e o compute suspender |
+| **Limite de conexões** | Pools grandes esgotam o limite | Usar a URL **pooled** (`-pooler`, PgBouncer) e `maximum-pool-size` 5 |
+| **PgBouncer em modo transação** | Locks de sessão e alguns comandos não funcionam pelo pooler | Flyway usa a URL **direta** (`FLYWAY_URL`) |
+| **Armazenamento e horas de compute limitados** | Histórico de mensagens cresce rápido | Monitorar; arquivar mensagens antigas ou migrar para plano pago |
+
+Alternativas gratuitas compatíveis (PostgreSQL puro, sem mudar código): **Supabase** (sem *scale to zero*,
+mas pausa projetos inativos por uma semana), **Aiven for PostgreSQL** (free tier sempre ligado, pequeno) e
+**Railway/Render** (créditos e limites de tempo). Para produção com clientes pagantes, o plano pago do Neon ou
+um Postgres gerenciado com instância sempre ligada elimina o *cold start*.
+
+## 9. Limitações conhecidas do MVP
+
+- O `RealtimeHub` mantém conexões **em memória**, então só funciona com uma instância da API. Para escalar,
+  use Postgres `LISTEN/NOTIFY` ou Redis Pub/Sub.
+- O papel do usuário fica no JWT. Mudanças de perfil ou desativação valem a partir do próximo refresh (≤ 15 min).
+- As etapas do funil são criadas com o padrão do MVP. Ainda não há endpoint para renomear ou reordenar.
+- Mensagens de mídia (imagem, áudio, documento) são registradas, mas o conteúdo não é baixado.
+- O dashboard faz as agregações a cada requisição. Com volume alto, vale usar cache ou visões materializadas.
+
+## Próximos passos
+
+1. **Rodar localmente**: siga o [README](../README.md) com `BILLING_ENFORCE_SUBSCRIPTION=false`.
+2. **NeonDB**: crie o projeto (região `aws-sa-east-1`) e copie as duas connection strings. Use a *pooled* em
+   `DATABASE_URL` (`jdbc:postgresql://ep-...-pooler.../vaultra?sslmode=require`) e a *direta* em `FLYWAY_URL`.
+   Suba a API e confira as migrations.
+3. **Stripe (modo teste)**:
+   1. Crie um produto com preço recorrente **por unidade** (assento) e coloque o `price_...` em `STRIPE_PRICE_ID`.
+   2. Ative o Customer Portal em *Settings > Billing > Customer portal*, permitindo alterar a quantidade.
+   3. Rode `stripe listen --forward-to localhost:8080/api/webhooks/stripe` e copie o `whsec_...`.
+   4. Ative `BILLING_ENFORCE_SUBSCRIPTION=true`, crie uma empresa, faça o checkout com o cartão `4242 4242 4242 4242`
+      e confira o status `ACTIVE` em Configurações > Assinatura.
+   5. Teste a inadimplência com `stripe trigger invoice.payment_failed` (o cliente precisa ser o da empresa).
+4. **WhatsApp Cloud API**:
+   1. Crie um app *Business* em developers.facebook.com e adicione o produto WhatsApp. Anote o `phone_number_id`
+      do número de teste e gere um token (em produção, use um *System User* com token permanente).
+   2. Defina `WHATSAPP_APP_SECRET` (App Settings > Basic) e um `WHATSAPP_VERIFY_TOKEN` qualquer.
+   3. Exponha a API com HTTPS (túnel) e cadastre o webhook `/api/webhooks/whatsapp`, assinando o campo `messages`.
+   4. No CRM, configure o número em Configurações > WhatsApp, mande uma mensagem do seu celular para o número de
+      teste e acompanhe a conversa aparecer em tempo real em Atendimento.
+   5. Depois disso: templates aprovados (listar e enviar com variáveis), download de mídia, tratamento do nono
+      dígito e Embedded Signup para cada empresa conectar o próprio número sem copiar token.
+5. **Endurecimento para produção**: RLS no Postgres, rate limiting no login, observabilidade (logs
+   estruturados e métricas), o broadcast do SSE entre instâncias e um pipeline de CI rodando `./mvnw verify`.
