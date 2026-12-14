@@ -41,7 +41,7 @@ import { FollowUpFormDialog } from "./follow-up-form-dialog";
 
 const TABS: { value: FollowUpFilter; label: string; empty: string }[] = [
   { value: "TODAY", label: "Hoje", empty: "Nenhum follow-up pendente para hoje." },
-  { value: "OVERDUE", label: "Atrasados", empty: "Nenhum follow-up atrasado. 👏" },
+  { value: "OVERDUE", label: "Atrasados", empty: "Nenhum follow-up atrasado." },
   { value: "UPCOMING", label: "Próximos", empty: "Nenhum follow-up agendado." },
   { value: "DONE", label: "Concluídos", empty: "Nenhum follow-up concluído ainda." },
 ];
@@ -154,7 +154,7 @@ export function FollowUpsView() {
                   <TableCell className="whitespace-nowrap">
                     <span className="flex items-center gap-2">
                       {formatDateTime(followUp.dueAt)}
-                      {followUp.overdue && <Badge variant="destructive">Atrasado</Badge>}
+                      {followUp.overdue && <Badge variant="warning">Atrasado</Badge>}
                     </span>
                   </TableCell>
                   <TableCell>

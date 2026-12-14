@@ -11,10 +11,11 @@ import type { Deal, Stage } from "@/types/api";
 
 import { DraggableDealCard } from "./deal-card";
 
+// Mesma ordem das séries dos gráficos: em aberto, ganhos (ouro), perdidos.
 const ACCENT: Record<Stage["type"], string> = {
-  OPEN: "bg-sky-500",
-  WON: "bg-emerald-500",
-  LOST: "bg-rose-500",
+  OPEN: "bg-chart-1",
+  WON: "bg-chart-2",
+  LOST: "bg-chart-3",
 };
 
 type PipelineColumnProps = {

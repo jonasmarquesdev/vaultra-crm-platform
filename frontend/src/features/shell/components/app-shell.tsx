@@ -20,10 +20,10 @@ import { SubscriptionBanner } from "./subscription-banner";
 function ShellSkeleton() {
   return (
     <div className="flex min-h-svh">
-      <div className="hidden w-64 border-r p-4 md:block">
-        <Skeleton className="mb-6 h-10 w-full" />
+      <div className="hidden w-64 border-r border-sidebar-border bg-sidebar p-4 md:block">
+        <Skeleton className="mb-6 h-10 w-full bg-sidebar-accent" />
         {Array.from({ length: 6 }, (_, index) => (
-          <Skeleton key={index} className="mb-2 h-8 w-full" />
+          <Skeleton key={index} className="mb-2 h-8 w-full bg-sidebar-accent" />
         ))}
       </div>
       <div className="flex-1 p-6">

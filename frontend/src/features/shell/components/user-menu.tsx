@@ -25,13 +25,15 @@ export function UserMenu({ me }: { me: MeResponse }) {
           <DropdownMenuTrigger asChild>
             <SidebarMenuButton size="lg" className="data-[state=open]:bg-sidebar-accent">
               <Avatar className="size-8 rounded-lg">
-                <AvatarFallback className="rounded-lg">{initials(me.name)}</AvatarFallback>
+                <AvatarFallback className="rounded-lg bg-sidebar-accent text-sidebar-accent-foreground">
+                  {initials(me.name)}
+                </AvatarFallback>
               </Avatar>
               <span className="grid flex-1 text-left text-sm leading-tight">
                 <span className="truncate font-medium">{me.name}</span>
-                <span className="truncate text-xs text-muted-foreground">{roleLabels[me.role]}</span>
+                <span className="truncate text-xs text-sidebar-muted-foreground">{roleLabels[me.role]}</span>
               </span>
-              <ChevronsUpDownIcon className="ml-auto size-4" />
+              <ChevronsUpDownIcon className="ml-auto size-4 text-sidebar-muted-foreground" />
             </SidebarMenuButton>
           </DropdownMenuTrigger>
           <DropdownMenuContent side="top" align="end" className="min-w-56">

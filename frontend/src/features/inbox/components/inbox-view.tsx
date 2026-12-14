@@ -50,7 +50,7 @@ export function InboxView() {
           <span
             className={cn(
               "size-2 rounded-full",
-              realtime === "open" ? "bg-emerald-500" : realtime === "connecting" ? "bg-amber-500" : "bg-destructive",
+              realtime === "open" ? "bg-success" : realtime === "connecting" ? "bg-warning" : "bg-destructive",
             )}
           />
           {STATUS_LABEL[realtime]}

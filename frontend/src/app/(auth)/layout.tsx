@@ -1,15 +1,11 @@
-import { BriefcaseBusinessIcon } from "lucide-react";
 import type { ReactNode } from "react";
+
+import { VaultraLogo } from "@/components/brand/vaultra-logo";
 
 export default function AuthLayout({ children }: { children: ReactNode }) {
   return (
-    <div className="flex min-h-svh flex-col items-center justify-center gap-6 bg-muted/40 p-6">
-      <div className="flex items-center gap-2 text-lg font-semibold">
-        <span className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-          <BriefcaseBusinessIcon className="size-4" />
-        </span>
-        Vaultra CRM
-      </div>
+    <div className="flex min-h-svh flex-col items-center justify-center gap-8 bg-brand p-6">
+      <VaultraLogo tone="negative" className="h-10" />
       <div className="w-full max-w-sm">{children}</div>
     </div>
   );

@@ -1,6 +1,5 @@
 "use client";
 
-import { BriefcaseBusinessIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -17,6 +16,7 @@ import {
   SidebarMenuItem,
   SidebarRail,
 } from "@/components/ui/sidebar";
+import { VaultraSymbol, VaultraWordmark } from "@/components/brand/vaultra-logo";
 import type { MeResponse } from "@/types/api";
 
 import { mainNavigation, settingsNavigation, type NavItem } from "../navigation";
@@ -29,7 +29,12 @@ function NavList({ items, pathname }: { items: NavItem[]; pathname: string }) {
         const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
         return (
           <SidebarMenuItem key={item.href}>
-            <SidebarMenuButton asChild isActive={active} tooltip={item.title}>
+            <SidebarMenuButton
+              asChild
+              isActive={active}
+              tooltip={item.title}
+              className="data-active:[&>svg]:text-sidebar-primary"
+            >
               <Link href={item.href}>
                 <item.icon />
                 <span>{item.title}</span>
@@ -54,13 +59,11 @@ export function AppSidebar({ me }: { me: MeResponse }) {
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton size="lg" asChild>
-              <Link href="/dashboard">
-                <span className="flex aspect-square size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-                  <BriefcaseBusinessIcon className="size-4" />
-                </span>
-                <span className="grid flex-1 text-left text-sm leading-tight">
-                  <span className="truncate font-semibold">Vaultra CRM</span>
-                  <span className="truncate text-xs text-muted-foreground">{me.tenant.name}</span>
+              <Link href="/dashboard" aria-label={`Vaultra, ${me.tenant.name}`}>
+                <VaultraSymbol variant="bare" className="size-8!" />
+                <span className="grid flex-1 gap-1 text-left leading-tight">
+                  <VaultraWordmark tone="negative" className="h-4! w-auto! justify-self-start" />
+                  <span className="truncate text-xs text-sidebar-muted-foreground">{me.tenant.name}</span>
                 </span>
               </Link>
             </SidebarMenuButton>
@@ -69,14 +72,14 @@ export function AppSidebar({ me }: { me: MeResponse }) {
       </SidebarHeader>
       <SidebarContent>
         <SidebarGroup>
-          <SidebarGroupLabel>Comercial</SidebarGroupLabel>
+          <SidebarGroupLabel className="text-sidebar-muted-foreground">Comercial</SidebarGroupLabel>
           <SidebarGroupContent>
             <NavList items={main} pathname={pathname} />
           </SidebarGroupContent>
         </SidebarGroup>
         {settings.length > 0 && (
           <SidebarGroup>
-            <SidebarGroupLabel>Configurações</SidebarGroupLabel>
+            <SidebarGroupLabel className="text-sidebar-muted-foreground">Configurações</SidebarGroupLabel>
             <SidebarGroupContent>
               <NavList items={settings} pathname={pathname} />
             </SidebarGroupContent>

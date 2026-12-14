@@ -21,10 +21,10 @@ import type { SubscriptionStatus } from "@/types/api";
 
 import { billingKeys, openBillingPortal, startCheckout, useSubscription } from "../api";
 
-const STATUS_VARIANT: Record<SubscriptionStatus, "default" | "secondary" | "destructive" | "outline"> = {
-  ACTIVE: "default",
-  PAST_DUE: "destructive",
-  INCOMPLETE: "secondary",
+const STATUS_VARIANT: Record<SubscriptionStatus, "success" | "warning" | "muted" | "destructive"> = {
+  ACTIVE: "success",
+  PAST_DUE: "warning",
+  INCOMPLETE: "muted",
   CANCELED: "destructive",
 };
 

@@ -40,7 +40,7 @@ export function TeamPerformance({ team }: { team: TeamMemberMetric[] }) {
                   <span className="inline-flex items-center gap-1.5 tabular-nums">
                     {formatNumber(member.pendingFollowUps)}
                     {member.overdueFollowUps > 0 && (
-                      <Badge variant="destructive">{formatNumber(member.overdueFollowUps)} atrasados</Badge>
+                      <Badge variant="warning">{formatNumber(member.overdueFollowUps)} atrasados</Badge>
                     )}
                   </span>
                 </TableCell>

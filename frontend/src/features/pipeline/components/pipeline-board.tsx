@@ -89,7 +89,7 @@ export function PipelineBoard() {
       );
       const stage = stages?.find((item) => item.id === updated.stageId);
       if (stage?.type === "WON") {
-        toast.success(`Negócio ganho: ${updated.title} 🎉`);
+        toast.success(`Negócio ganho: ${updated.title}`);
       }
     },
   });

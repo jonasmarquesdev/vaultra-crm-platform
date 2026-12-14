@@ -68,7 +68,7 @@ export function KpiCards({ data }: { data: DashboardResponse }) {
               <kpi.icon className="size-4 text-muted-foreground" />
             </div>
             <CardTitle className="text-2xl tabular-nums">{kpi.value}</CardTitle>
-            <p className={cn("text-xs text-muted-foreground", kpi.tone === "warning" && "text-destructive")}>
+            <p className={cn("text-xs text-muted-foreground", kpi.tone === "warning" && "text-warning")}>
               {kpi.hint}
             </p>
           </CardHeader>

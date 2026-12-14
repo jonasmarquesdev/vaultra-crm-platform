@@ -31,7 +31,7 @@ export function SubscriptionBanner({ me }: { me: MeResponse }) {
   const isAdmin = me.role === "ADMIN_EMPRESA";
 
   return (
-    <Alert variant={status === "PAST_DUE" ? "default" : "destructive"} className="mb-4">
+    <Alert variant={status === "PAST_DUE" ? "warning" : "destructive"} className="mb-4">
       <AlertTriangleIcon />
       <AlertTitle>{message.title}</AlertTitle>
       <AlertDescription className="flex flex-wrap items-center justify-between gap-2">

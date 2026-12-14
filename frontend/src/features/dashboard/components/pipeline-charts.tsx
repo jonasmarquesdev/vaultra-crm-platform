@@ -14,10 +14,11 @@ import {
 import { formatCompactCurrency, formatCurrency, formatNumber, formatPercent } from "@/lib/format";
 import type { DashboardResponse, StageType } from "@/types/api";
 
+// Séries fixas da identidade: em aberto = chart-1, ganhos = chart-2 (ouro), perdidos = chart-3 (perda não é erro).
 const STAGE_COLORS: Record<StageType, string> = {
-  OPEN: "oklch(0.62 0.17 255)",
-  WON: "oklch(0.66 0.16 155)",
-  LOST: "oklch(0.64 0.2 25)",
+  OPEN: "var(--chart-1)",
+  WON: "var(--chart-2)",
+  LOST: "var(--chart-3)",
 };
 
 const stagesConfig = {
