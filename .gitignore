@@ -4,6 +4,7 @@ doc/Overview.md
 .env
 .env.*
 !.env.example
+.claude
 
 # Backend (Maven/Java)
 backend/target/
