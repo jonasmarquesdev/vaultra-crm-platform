@@ -11,14 +11,14 @@ Cada empresa cliente tem dados isolados, equipe própria com perfis de acesso e 
 | Cobrança | Stripe (Checkout, Customer Portal, Webhooks) |
 | Mensageria | WhatsApp Business Cloud API |
 
-Arquitetura, modelo de dados e decisões técnicas: [doc/arquitetura.md](doc/arquitetura.md).
+Arquitetura, modelo de dados e decisões técnicas: [.doc/arquitetura.md](.doc/arquitetura.md).
 
 ## Estrutura
 
 ```
 backend/    API Spring Boot (módulos por funcionalidade em com.vaultra.crm.*)
 frontend/   Aplicação Next.js (BFF + interface)
-doc/        Documentação técnica
+.doc/       Documentação técnica
 docker-compose.yml   Postgres local
 ```
 
@@ -84,4 +84,4 @@ com HMAC como em produção. Eles cobrem:
   http://localhost:8080`) e cadastre `https://<túnel>/api/webhooks/whatsapp` no app da Meta, com o mesmo
   `WHATSAPP_VERIFY_TOKEN`.
 
-Passo a passo completo (NeonDB, Stripe e WhatsApp) em [doc/arquitetura.md#próximos-passos](doc/arquitetura.md#próximos-passos).
+Passo a passo completo (NeonDB, Stripe e WhatsApp) em [.doc/arquitetura.md#próximos-passos](.doc/arquitetura.md#próximos-passos).
