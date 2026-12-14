@@ -1,0 +1,263 @@
+// Contrato da API do backend (Spring Boot). Mantenha em sincronia com os DTOs Java.
+
+export type Role = "ADMIN_EMPRESA" | "VENDEDOR" | "ATENDENTE";
+export type SubscriptionStatus = "INCOMPLETE" | "ACTIVE" | "PAST_DUE" | "CANCELED";
+
+export type UserRef = { id: string; name: string };
+export type LeadRef = { id: string; name: string };
+export type DealRef = { id: string; title: string };
+
+export type TenantSummary = {
+  id: string;
+  name: string;
+  subscriptionStatus: SubscriptionStatus;
+  seatLimit: number;
+  timezone: string;
+};
+
+export type MeResponse = {
+  id: string;
+  name: string;
+  email: string;
+  role: Role;
+  tenant: TenantSummary;
+};
+
+export type TokenResponse = {
+  accessToken: string;
+  accessTokenExpiresAt: string;
+  refreshToken: string;
+  refreshTokenExpiresAt: string;
+  user: MeResponse;
+};
+
+/** Erro no formato RFC 9457 (Problem Details) devolvido pelo backend. */
+export type ProblemDetail = {
+  type?: string;
+  title?: string;
+  status: number;
+  detail?: string;
+  code?: string;
+  errors?: Record<string, string>;
+  subscriptionStatus?: SubscriptionStatus;
+};
+
+export type Page<T> = {
+  content: T[];
+  page: number;
+  size: number;
+  totalElements: number;
+  totalPages: number;
+};
+
+// Equipe
+export type Member = {
+  id: string;
+  name: string;
+  email: string;
+  role: Role;
+  active: boolean;
+  lastLoginAt: string | null;
+  createdAt: string;
+};
+
+export type CreateMemberRequest = {
+  name: string;
+  email: string;
+  password: string;
+  role: Role;
+};
+
+export type UpdateMemberRequest = {
+  name?: string;
+  role?: Role;
+  active?: boolean;
+};
+
+// Leads
+export type LeadStatus = "NEW" | "CONTACTED" | "QUALIFIED" | "UNQUALIFIED" | "CUSTOMER";
+export type LeadSource = "WHATSAPP" | "WEBSITE" | "REFERRAL" | "SOCIAL_MEDIA" | "EVENT" | "OTHER";
+
+export type Lead = {
+  id: string;
+  name: string;
+  phone: string | null;
+  email: string | null;
+  source: LeadSource;
+  status: LeadStatus;
+  notes: string | null;
+  owner: UserRef | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type LeadRequest = {
+  name: string;
+  phone?: string | null;
+  email?: string | null;
+  source: LeadSource;
+  status?: LeadStatus;
+  notes?: string | null;
+  ownerId?: string | null;
+};
+
+// Funil
+export type StageType = "OPEN" | "WON" | "LOST";
+
+export type Stage = {
+  id: string;
+  name: string;
+  position: number;
+  type: StageType;
+};
+
+export type Deal = {
+  id: string;
+  title: string;
+  value: number;
+  stageId: string;
+  lead: LeadRef;
+  owner: UserRef | null;
+  expectedCloseDate: string | null;
+  closedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type DealRequest = {
+  title: string;
+  leadId: string;
+  stageId?: string | null;
+  value: number;
+  expectedCloseDate?: string | null;
+  ownerId?: string | null;
+};
+
+// Follow-ups
+export type FollowUpFilter = "TODAY" | "OVERDUE" | "UPCOMING" | "PENDING" | "DONE" | "ALL";
+export type FollowUpStatus = "PENDING" | "DONE";
+
+export type FollowUp = {
+  id: string;
+  title: string;
+  description: string | null;
+  dueAt: string;
+  status: FollowUpStatus;
+  completedAt: string | null;
+  overdue: boolean;
+  assignee: UserRef;
+  lead: LeadRef | null;
+  deal: DealRef | null;
+  createdAt: string;
+};
+
+export type FollowUpRequest = {
+  title: string;
+  description?: string | null;
+  dueAt: string;
+  leadId?: string | null;
+  dealId?: string | null;
+  assigneeId?: string | null;
+};
+
+// Atendimento (WhatsApp)
+export type ConversationStatus = "OPEN" | "CLOSED";
+export type MessageDirection = "INBOUND" | "OUTBOUND";
+export type MessageType = "TEXT" | "TEMPLATE" | "IMAGE" | "AUDIO" | "VIDEO" | "DOCUMENT" | "OTHER";
+export type MessageStatus = "PENDING" | "SENT" | "DELIVERED" | "READ" | "FAILED" | "RECEIVED";
+
+export type ConversationSummary = {
+  id: string;
+  contactName: string | null;
+  contactPhone: string;
+  lead: LeadRef | null;
+  status: ConversationStatus;
+  lastMessagePreview: string | null;
+  lastMessageAt: string | null;
+  unreadCount: number;
+  canSendFreeText: boolean;
+};
+
+export type Message = {
+  id: string;
+  conversationId: string;
+  direction: MessageDirection;
+  type: MessageType;
+  body: string | null;
+  status: MessageStatus;
+  errorMessage: string | null;
+  sentBy: UserRef | null;
+  occurredAt: string;
+};
+
+export type SendMessageRequest = {
+  type: "TEXT" | "TEMPLATE";
+  body?: string;
+  templateName?: string;
+  languageCode?: string;
+};
+
+// Dashboard
+export type StageMetric = {
+  stageId: string;
+  stageName: string;
+  type: StageType;
+  position: number;
+  count: number;
+  value: number;
+};
+
+export type TeamMemberMetric = {
+  userId: string;
+  name: string;
+  role: Role;
+  leads: number;
+  openDeals: number;
+  wonDeals: number;
+  wonValue: number;
+  pendingFollowUps: number;
+  overdueFollowUps: number;
+};
+
+export type DashboardResponse = {
+  totalLeads: number;
+  newLeadsLast30Days: number;
+  openDeals: number;
+  pipelineValue: number;
+  wonDeals: number;
+  wonValue: number;
+  lostDeals: number;
+  conversionRate: number;
+  followUpsToday: number;
+  followUpsOverdue: number;
+  dealsByStage: StageMetric[];
+  team: TeamMemberMetric[];
+};
+
+// Cobrança
+export type SubscriptionResponse = {
+  status: SubscriptionStatus;
+  seatLimit: number;
+  seatsUsed: number;
+  currentPeriodEnd: string | null;
+  hasBillingAccount: boolean;
+};
+
+export type RedirectResponse = { url: string };
+
+// Configurações
+export type WhatsAppChannel = {
+  phoneNumberId: string;
+  displayPhoneNumber: string | null;
+  businessAccountId: string | null;
+  active: boolean;
+  hasAccessToken: boolean;
+};
+
+export type WhatsAppChannelRequest = {
+  phoneNumberId: string;
+  displayPhoneNumber?: string | null;
+  businessAccountId?: string | null;
+  accessToken?: string | null;
+  active?: boolean;
+};

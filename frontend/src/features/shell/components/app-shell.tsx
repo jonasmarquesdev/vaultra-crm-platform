@@ -1,0 +1,80 @@
+"use client";
+
+import { ServerCrashIcon } from "lucide-react";
+import { usePathname } from "next/navigation";
+import type { ReactNode } from "react";
+
+import { EmptyState } from "@/components/empty-state";
+import { Button } from "@/components/ui/button";
+import { Separator } from "@/components/ui/separator";
+import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useMe } from "@/features/auth/api";
+import { SessionProvider } from "@/features/auth/session-context";
+import { ApiError, errorMessage } from "@/lib/api-client";
+
+import { titleForPath } from "../navigation";
+import { AppSidebar } from "./app-sidebar";
+import { SubscriptionBanner } from "./subscription-banner";
+
+function ShellSkeleton() {
+  return (
+    <div className="flex min-h-svh">
+      <div className="hidden w-64 border-r p-4 md:block">
+        <Skeleton className="mb-6 h-10 w-full" />
+        {Array.from({ length: 6 }, (_, index) => (
+          <Skeleton key={index} className="mb-2 h-8 w-full" />
+        ))}
+      </div>
+      <div className="flex-1 p-6">
+        <Skeleton className="mb-6 h-8 w-48" />
+        <Skeleton className="h-64 w-full" />
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Estrutura autenticada: carrega o usuário atual (GET /auth/me) e monta sidebar, cabeçalho e banner de
+ * assinatura. Erros 401 são tratados globalmente (redireciona ao login).
+ */
+export function AppShell({ children }: { children: ReactNode }) {
+  const pathname = usePathname();
+  const { data: me, isPending, error, refetch } = useMe();
+
+  if (error && !(error instanceof ApiError && error.isUnauthorized)) {
+    return (
+      <div className="flex min-h-svh items-center justify-center p-6">
+        <EmptyState
+          icon={ServerCrashIcon}
+          title="Não foi possível carregar o CRM"
+          description={errorMessage(error)}
+          action={<Button onClick={() => void refetch()}>Tentar novamente</Button>}
+        />
+      </div>
+    );
+  }
+
+  if (isPending || !me) {
+    return <ShellSkeleton />;
+  }
+
+  return (
+    <SessionProvider me={me}>
+      <SidebarProvider>
+        <AppSidebar me={me} />
+        <SidebarInset>
+          <header className="sticky top-0 z-10 flex h-14 shrink-0 items-center gap-2 border-b bg-background/95 px-4 backdrop-blur">
+            <SidebarTrigger className="-ml-1" />
+            <Separator orientation="vertical" className="mr-2 data-[orientation=vertical]:h-4" />
+            <h1 className="text-sm font-medium">{titleForPath(pathname)}</h1>
+          </header>
+          <main className="flex flex-1 flex-col p-4 md:p-6">
+            <SubscriptionBanner me={me} />
+            {children}
+          </main>
+        </SidebarInset>
+      </SidebarProvider>
+    </SessionProvider>
+  );
+}

@@ -1,0 +1,180 @@
+"use client";
+
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { AlertCircleIcon, CheckCheckIcon, CheckIcon, ClockIcon, MessageSquareIcon, UserIcon } from "lucide-react";
+import Link from "next/link";
+import { useEffect, useRef } from "react";
+import { toast } from "sonner";
+
+import { EmptyState } from "@/components/empty-state";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { errorMessage } from "@/lib/api-client";
+import { formatDateTime, formatPhone, formatTime } from "@/lib/format";
+import { messageStatusLabels } from "@/lib/labels";
+import { cn } from "@/lib/utils";
+import type { ConversationSummary, Message } from "@/types/api";
+
+import {
+  HISTORY_PAGE_SIZE,
+  clearUnread,
+  fetchOlderMessages,
+  inboxKeys,
+  markConversationAsRead,
+  useMessages,
+} from "../api";
+import { MessageComposer } from "./message-composer";
+
+function StatusIcon({ message }: { message: Message }) {
+  const icon = {
+    PENDING: <ClockIcon className="size-3" />,
+    SENT: <CheckIcon className="size-3" />,
+    DELIVERED: <CheckCheckIcon className="size-3" />,
+    READ: <CheckCheckIcon className="size-3 text-sky-500" />,
+    FAILED: <AlertCircleIcon className="size-3 text-destructive" />,
+    RECEIVED: null,
+  }[message.status];
+  if (!icon) {
+    return null;
+  }
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <span className="inline-flex">{icon}</span>
+      </TooltipTrigger>
+      <TooltipContent>
+        {messageStatusLabels[message.status]}
+        {message.errorMessage ? `: ${message.errorMessage}` : ""}
+      </TooltipContent>
+    </Tooltip>
+  );
+}
+
+function MessageBubble({ message }: { message: Message }) {
+  const outbound = message.direction === "OUTBOUND";
+  return (
+    <div className={cn("flex", outbound ? "justify-end" : "justify-start")}>
+      <div
+        className={cn(
+          "max-w-[75%] rounded-2xl px-3 py-2 text-sm shadow-xs",
+          outbound ? "rounded-br-sm bg-primary text-primary-foreground" : "rounded-bl-sm bg-muted",
+          message.status === "FAILED" && "ring-2 ring-destructive/50",
+        )}
+      >
+        <p className="break-words whitespace-pre-wrap">{message.body}</p>
+        <div
+          className={cn(
+            "mt-1 flex items-center justify-end gap-1 text-[0.7rem]",
+            outbound ? "text-primary-foreground/70" : "text-muted-foreground",
+          )}
+          title={formatDateTime(message.occurredAt)}
+        >
+          {outbound && message.sentBy && <span>{message.sentBy.name} ·</span>}
+          <span>{formatTime(message.occurredAt)}</span>
+          {outbound && <StatusIcon message={message} />}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function ConversationPane({ conversation }: { conversation: ConversationSummary | null }) {
+  const queryClient = useQueryClient();
+  const conversationId = conversation?.id ?? null;
+  const { data: messages, isPending } = useMessages(conversationId);
+  const bottomRef = useRef<HTMLDivElement>(null);
+  const lastMessageId = messages?.at(-1)?.id;
+
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ block: "end" });
+  }, [conversationId, lastMessageId]);
+
+  const { mutate: markRead } = useMutation({
+    mutationFn: (id: string) => markConversationAsRead(id),
+    onSuccess: (_, id) => clearUnread(queryClient, id),
+  });
+  const unread = conversation?.unreadCount ?? 0;
+
+  // Marca como lida ao abrir e sempre que chegar mensagem nova com a conversa aberta.
+  useEffect(() => {
+    if (conversationId && unread > 0) {
+      markRead(conversationId);
+    }
+  }, [conversationId, unread, markRead]);
+
+  const olderMutation = useMutation({
+    mutationFn: ({ id, before }: { id: string; before: string }) => fetchOlderMessages(id, before),
+    onSuccess: (older, { id }) => {
+      if (older.length === 0) {
+        toast.info("Não há mensagens anteriores.");
+        return;
+      }
+      queryClient.setQueryData<Message[]>(inboxKeys.messages(id), (current) => {
+        const known = new Set((current ?? []).map((item) => item.id));
+        return [...older.filter((item) => !known.has(item.id)), ...(current ?? [])];
+      });
+    },
+    onError: (error) => toast.error(errorMessage(error)),
+  });
+
+  if (!conversation) {
+    return (
+      <div className="flex items-center justify-center p-6">
+        <EmptyState
+          className="border-none"
+          icon={MessageSquareIcon}
+          title="Selecione uma conversa"
+          description="Escolha um contato na lista para ver o histórico e responder."
+        />
+      </div>
+    );
+  }
+
+  const title = conversation.contactName ?? formatPhone(conversation.contactPhone);
+  const oldest = messages?.[0];
+
+  return (
+    <div className="flex min-h-0 flex-col">
+      <div className="flex items-center justify-between gap-2 border-b px-4 py-3">
+        <div className="min-w-0">
+          <p className="truncate font-medium">{title}</p>
+          <p className="text-xs text-muted-foreground">{formatPhone(conversation.contactPhone)}</p>
+        </div>
+        {conversation.lead && (
+          <Button asChild variant="outline" size="sm">
+            <Link href={`/leads?lead=${conversation.lead.id}`}>
+              <UserIcon />
+              Lead: {conversation.lead.name}
+            </Link>
+          </Button>
+        )}
+      </div>
+      <div className="min-h-0 flex-1 space-y-2 overflow-y-auto p-4">
+        {isPending ? (
+          Array.from({ length: 4 }, (_, index) => (
+            <Skeleton key={index} className={cn("h-12 w-2/3", index % 2 === 1 && "ml-auto")} />
+          ))
+        ) : (
+          <>
+            {messages && messages.length >= HISTORY_PAGE_SIZE && oldest && (
+              <div className="flex justify-center">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  disabled={olderMutation.isPending}
+                  onClick={() => olderMutation.mutate({ id: conversation.id, before: oldest.occurredAt })}
+                >
+                  Carregar mensagens anteriores
+                </Button>
+              </div>
+            )}
+            {messages?.map((message) => <MessageBubble key={message.id} message={message} />)}
+          </>
+        )}
+        <div ref={bottomRef} />
+      </div>
+      <MessageComposer conversation={conversation} />
+    </div>
+  );
+}

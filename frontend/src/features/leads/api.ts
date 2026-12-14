@@ -1,0 +1,60 @@
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
+
+import { api } from "@/lib/api-client";
+import type { Lead, LeadRequest, LeadSource, LeadStatus, Page } from "@/types/api";
+
+export type LeadQuery = {
+  search?: string;
+  status?: LeadStatus;
+  source?: LeadSource;
+  ownerId?: string;
+  page: number;
+  size: number;
+  /** Formato Spring: "campo,asc|desc". */
+  sort?: string;
+};
+
+export const leadKeys = {
+  all: ["leads"] as const,
+  list: (query: LeadQuery) => ["leads", "list", query] as const,
+  search: (term: string) => ["leads", "search", term] as const,
+};
+
+export function useLeads(query: LeadQuery) {
+  return useQuery({
+    queryKey: leadKeys.list(query),
+    queryFn: ({ signal }) => api<Page<Lead>>("/leads", { query, signal }),
+    placeholderData: keepPreviousData,
+  });
+}
+
+/** Busca curta usada em comboboxes (vincular lead a oportunidade/follow-up). */
+export function useLeadSearch(term: string, enabled = true) {
+  return useQuery({
+    queryKey: leadKeys.search(term),
+    queryFn: ({ signal }) =>
+      api<Page<Lead>>("/leads", { query: { search: term, size: 10, sort: "name,asc" }, signal }),
+    enabled,
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function useLead(id: string | null) {
+  return useQuery({
+    queryKey: ["leads", "detail", id] as const,
+    queryFn: ({ signal }) => api<Lead>(`/leads/${id}`, { signal }),
+    enabled: id !== null,
+  });
+}
+
+export function createLead(body: LeadRequest): Promise<Lead> {
+  return api<Lead>("/leads", { method: "POST", body });
+}
+
+export function updateLead(id: string, body: LeadRequest): Promise<Lead> {
+  return api<Lead>(`/leads/${id}`, { method: "PUT", body });
+}
+
+export function deleteLead(id: string): Promise<void> {
+  return api<void>(`/leads/${id}`, { method: "DELETE" });
+}

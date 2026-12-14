@@ -1,0 +1,60 @@
+"use client";
+
+import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { useState, type ReactNode } from "react";
+import { toast } from "sonner";
+
+import { Toaster } from "@/components/ui/sonner";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import { ApiError } from "@/lib/api-client";
+import { hardNavigate } from "@/lib/navigation";
+
+const SUBSCRIPTION_PAGE = "/configuracoes/assinatura";
+
+/**
+ * Tratamento global de erros da API:
+ * - 401: sessão expirada/inválida → recarrega em /login (limpa todo o estado do cliente);
+ * - 402: assinatura inativa → leva à tela de assinatura.
+ */
+function handleGlobalError(error: unknown) {
+  if (!(error instanceof ApiError) || typeof window === "undefined") {
+    return;
+  }
+  if (error.isUnauthorized) {
+    const next = encodeURIComponent(window.location.pathname + window.location.search);
+    hardNavigate(`/login?next=${next}`);
+    return;
+  }
+  if (error.isSubscriptionInactive && !window.location.pathname.startsWith(SUBSCRIPTION_PAGE)) {
+    toast.warning("A assinatura da empresa não está ativa.", { id: "subscription-inactive" });
+    hardNavigate(SUBSCRIPTION_PAGE);
+  }
+}
+
+function createQueryClient() {
+  return new QueryClient({
+    queryCache: new QueryCache({ onError: handleGlobalError }),
+    mutationCache: new MutationCache({ onError: handleGlobalError }),
+    defaultOptions: {
+      queries: {
+        staleTime: 30_000,
+        refetchOnWindowFocus: false,
+        retry: (failureCount, error) =>
+          !(error instanceof ApiError && error.status < 500) && failureCount < 2,
+      },
+    },
+  });
+}
+
+export function Providers({ children }: { children: ReactNode }) {
+  const [queryClient] = useState(createQueryClient);
+
+  return (
+    <QueryClientProvider client={queryClient}>
+      <TooltipProvider delayDuration={200}>
+        {children}
+        <Toaster richColors position="top-right" />
+      </TooltipProvider>
+    </QueryClientProvider>
+  );
+}

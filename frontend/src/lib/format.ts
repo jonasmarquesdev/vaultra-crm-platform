@@ -1,0 +1,105 @@
+const DISPLAY_TIME_ZONE = "America/Sao_Paulo";
+
+const currency = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+const compactCurrency = new Intl.NumberFormat("pt-BR", {
+  style: "currency",
+  currency: "BRL",
+  notation: "compact",
+  maximumFractionDigits: 1,
+});
+const integer = new Intl.NumberFormat("pt-BR");
+const percent = new Intl.NumberFormat("pt-BR", { style: "percent", maximumFractionDigits: 1 });
+const date = new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeZone: DISPLAY_TIME_ZONE });
+const dateTime = new Intl.DateTimeFormat("pt-BR", {
+  dateStyle: "short",
+  timeStyle: "short",
+  timeZone: DISPLAY_TIME_ZONE,
+});
+const time = new Intl.DateTimeFormat("pt-BR", { timeStyle: "short", timeZone: DISPLAY_TIME_ZONE });
+const relative = new Intl.RelativeTimeFormat("pt-BR", { numeric: "auto" });
+
+export function formatCurrency(value: number | null | undefined): string {
+  return currency.format(value ?? 0);
+}
+
+export function formatCompactCurrency(value: number | null | undefined): string {
+  return compactCurrency.format(value ?? 0);
+}
+
+export function formatNumber(value: number | null | undefined): string {
+  return integer.format(value ?? 0);
+}
+
+export function formatPercent(ratio: number | null | undefined): string {
+  return percent.format(ratio ?? 0);
+}
+
+/** Datas "puras" (yyyy-MM-dd) são exibidas sem conversão de fuso para não mudar o dia. */
+export function formatDate(value: string | null | undefined): string {
+  if (!value) {
+    return "—";
+  }
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    const [year, month, day] = value.split("-");
+    return `${day}/${month}/${year}`;
+  }
+  return date.format(new Date(value));
+}
+
+export function formatDateTime(value: string | null | undefined): string {
+  return value ? dateTime.format(new Date(value)) : "—";
+}
+
+export function formatTime(value: string | null | undefined): string {
+  return value ? time.format(new Date(value)) : "";
+}
+
+export function formatRelative(value: string | null | undefined): string {
+  if (!value) {
+    return "";
+  }
+  const diffSeconds = Math.round((new Date(value).getTime() - Date.now()) / 1000);
+  const abs = Math.abs(diffSeconds);
+  if (abs < 60) return relative.format(diffSeconds, "second");
+  if (abs < 3600) return relative.format(Math.round(diffSeconds / 60), "minute");
+  if (abs < 86_400) return relative.format(Math.round(diffSeconds / 3600), "hour");
+  if (abs < 604_800) return relative.format(Math.round(diffSeconds / 86_400), "day");
+  return formatDate(value);
+}
+
+/** Exibe telefones armazenados só com dígitos (E.164 sem "+"), com máscara para números do Brasil. */
+export function formatPhone(digits: string | null | undefined): string {
+  if (!digits) {
+    return "—";
+  }
+  const match = /^55(\d{2})(\d{4,5})(\d{4})$/.exec(digits);
+  if (match) {
+    return `+55 (${match[1]}) ${match[2]}-${match[3]}`;
+  }
+  return `+${digits}`;
+}
+
+export function initials(name: string | null | undefined): string {
+  if (!name) {
+    return "?";
+  }
+  const parts = name.trim().split(/\s+/);
+  const first = parts[0]?.[0] ?? "";
+  const last = parts.length > 1 ? (parts[parts.length - 1]?.[0] ?? "") : "";
+  return (first + last).toUpperCase() || "?";
+}
+
+/** Converte o valor de um input datetime-local (horário local do navegador) para ISO-8601 UTC. */
+export function localDateTimeToIso(value: string): string {
+  return new Date(value).toISOString();
+}
+
+/** Converte um instante ISO para o formato aceito por input datetime-local (horário local do navegador). */
+export function isoToLocalDateTime(value: string | null | undefined): string {
+  if (!value) {
+    return "";
+  }
+  const d = new Date(value);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}

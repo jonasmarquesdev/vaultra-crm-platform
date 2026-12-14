@@ -1,0 +1,206 @@
+"use client";
+
+import {
+  DndContext,
+  DragOverlay,
+  KeyboardSensor,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+  type DragStartEvent,
+} from "@dnd-kit/core";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { KanbanSquareIcon, PlusIcon } from "lucide-react";
+import { useMemo, useState } from "react";
+import { toast } from "sonner";
+
+import { ConfirmDialog } from "@/components/confirm-dialog";
+import { EmptyState } from "@/components/empty-state";
+import { PageHeader } from "@/components/page-header";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useSession } from "@/features/auth/session-context";
+import { UserSelect } from "@/features/team/components/user-select";
+import { NO_USER } from "@/features/team/constants";
+import { errorMessage } from "@/lib/api-client";
+import { formatCurrency } from "@/lib/format";
+import type { Deal } from "@/types/api";
+
+import { deleteDeal, moveDeal, pipelineKeys, useDeals, useStages } from "../api";
+import { DealCardContent } from "./deal-card";
+import { DealFormDialog } from "./deal-form-dialog";
+import { PipelineColumn } from "./pipeline-column";
+
+type MoveVariables = { deal: Deal; stageId: string };
+
+export function PipelineBoard() {
+  const { isAdmin } = useSession();
+  const queryClient = useQueryClient();
+  const [ownerFilter, setOwnerFilter] = useState(NO_USER);
+  const ownerId = ownerFilter === NO_USER ? null : ownerFilter;
+  const dealsKey = pipelineKeys.deals(ownerId);
+
+  const { data: stages, isPending: stagesPending } = useStages();
+  const { data: deals, isPending: dealsPending } = useDeals(ownerId);
+
+  const [activeDeal, setActiveDeal] = useState<Deal | null>(null);
+  const [dialog, setDialog] = useState<{ deal: Deal | null; stageId?: string } | null>(null);
+  const [deleting, setDeleting] = useState<Deal | null>(null);
+
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(KeyboardSensor),
+  );
+
+  const dealsByStage = useMemo(() => {
+    const grouped = new Map<string, Deal[]>();
+    for (const deal of deals ?? []) {
+      grouped.set(deal.stageId, [...(grouped.get(deal.stageId) ?? []), deal]);
+    }
+    return grouped;
+  }, [deals]);
+
+  const pipelineTotal = useMemo(() => {
+    const openStages = new Set((stages ?? []).filter((stage) => stage.type === "OPEN").map((stage) => stage.id));
+    return (deals ?? []).filter((deal) => openStages.has(deal.stageId)).reduce((sum, deal) => sum + deal.value, 0);
+  }, [deals, stages]);
+
+  /** Atualização otimista: move o card na hora e desfaz se a API recusar. */
+  const moveMutation = useMutation({
+    mutationFn: ({ deal, stageId }: MoveVariables) => moveDeal(deal.id, stageId),
+    onMutate: async ({ deal, stageId }) => {
+      await queryClient.cancelQueries({ queryKey: dealsKey });
+      const previous = queryClient.getQueryData<Deal[]>(dealsKey);
+      queryClient.setQueryData<Deal[]>(dealsKey, (current) =>
+        current?.map((item) => (item.id === deal.id ? { ...item, stageId } : item)),
+      );
+      return { previous };
+    },
+    onError: (error, _variables, context) => {
+      if (context?.previous) {
+        queryClient.setQueryData(dealsKey, context.previous);
+      }
+      toast.error(`Não foi possível mover: ${errorMessage(error)}`);
+    },
+    onSuccess: (updated) => {
+      queryClient.setQueryData<Deal[]>(dealsKey, (current) =>
+        current?.map((item) => (item.id === updated.id ? updated : item)),
+      );
+      const stage = stages?.find((item) => item.id === updated.stageId);
+      if (stage?.type === "WON") {
+        toast.success(`Negócio ganho: ${updated.title} 🎉`);
+      }
+    },
+  });
+
+  const removeMutation = useMutation({
+    mutationFn: (deal: Deal) => deleteDeal(deal.id),
+    onSuccess: async () => {
+      toast.success("Oportunidade excluída");
+      setDeleting(null);
+      setDialog(null);
+      await queryClient.invalidateQueries({ queryKey: pipelineKeys.allDeals });
+    },
+    onError: (error) => toast.error(errorMessage(error)),
+  });
+
+  function handleDragStart(event: DragStartEvent) {
+    setActiveDeal(deals?.find((deal) => deal.id === event.active.id) ?? null);
+  }
+
+  function handleDragEnd(event: DragEndEvent) {
+    setActiveDeal(null);
+    const deal = deals?.find((item) => item.id === event.active.id);
+    const targetStageId = event.over?.id;
+    if (!deal || typeof targetStageId !== "string" || targetStageId === deal.stageId) {
+      return;
+    }
+    moveMutation.mutate({ deal, stageId: targetStageId });
+  }
+
+  const loading = stagesPending || dealsPending;
+
+  return (
+    <>
+      <PageHeader
+        title="Funil de vendas"
+        description={`Pipeline em aberto: ${formatCurrency(pipelineTotal)}`}
+        actions={
+          <>
+            {isAdmin && (
+              <UserSelect
+                className="w-52"
+                value={ownerFilter}
+                onValueChange={setOwnerFilter}
+                emptyLabel="Toda a equipe"
+              />
+            )}
+            <Button onClick={() => setDialog({ deal: null })} disabled={!stages?.length}>
+              <PlusIcon />
+              Nova oportunidade
+            </Button>
+          </>
+        }
+      />
+
+      {loading ? (
+        <div className="flex gap-4 overflow-x-auto pb-4">
+          {Array.from({ length: 5 }, (_, index) => (
+            <Skeleton key={index} className="h-96 w-72 shrink-0 rounded-xl" />
+          ))}
+        </div>
+      ) : !stages?.length ? (
+        <EmptyState icon={KanbanSquareIcon} title="Funil sem etapas" description="Nenhuma etapa configurada." />
+      ) : (
+        <DndContext
+          sensors={sensors}
+          onDragStart={handleDragStart}
+          onDragEnd={handleDragEnd}
+          onDragCancel={() => setActiveDeal(null)}
+        >
+          <div className="flex min-h-[60svh] gap-4 overflow-x-auto pb-4">
+            {stages.map((stage) => (
+              <PipelineColumn
+                key={stage.id}
+                stage={stage}
+                deals={dealsByStage.get(stage.id) ?? []}
+                onCreate={(stageId) => setDialog({ deal: null, stageId })}
+                onOpen={(deal) => setDialog({ deal })}
+              />
+            ))}
+          </div>
+          <DragOverlay>{activeDeal ? <DealCardContent deal={activeDeal} overlay /> : null}</DragOverlay>
+        </DndContext>
+      )}
+
+      {stages && (
+        <DealFormDialog
+          open={dialog !== null}
+          onOpenChange={(open) => !open && setDialog(null)}
+          stages={stages}
+          deal={dialog?.deal}
+          defaultStageId={dialog?.stageId}
+          onDelete={setDeleting}
+        />
+      )}
+
+      <ConfirmDialog
+        open={deleting !== null}
+        onOpenChange={(open) => !open && setDeleting(null)}
+        title="Excluir oportunidade?"
+        description={
+          <>
+            A oportunidade <strong>{deleting?.title}</strong> será excluída. Esta ação não pode ser desfeita.
+          </>
+        }
+        pending={removeMutation.isPending}
+        onConfirm={() => deleting && removeMutation.mutate(deleting)}
+      />
+
+      <p className="mt-2 text-xs text-muted-foreground">
+        Dica: arraste os cards entre as colunas para mover a oportunidade de etapa; clique para editar.
+      </p>
+    </>
+  );
+}

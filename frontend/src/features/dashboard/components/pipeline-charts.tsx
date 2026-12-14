@@ -1,0 +1,154 @@
+"use client";
+
+import { Bar, BarChart, CartesianGrid, Cell, Label, Pie, PieChart, XAxis, YAxis } from "recharts";
+
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  ChartContainer,
+  ChartLegend,
+  ChartLegendContent,
+  ChartTooltip,
+  ChartTooltipContent,
+  type ChartConfig,
+} from "@/components/ui/chart";
+import { formatCompactCurrency, formatCurrency, formatNumber, formatPercent } from "@/lib/format";
+import type { DashboardResponse, StageType } from "@/types/api";
+
+const STAGE_COLORS: Record<StageType, string> = {
+  OPEN: "oklch(0.62 0.17 255)",
+  WON: "oklch(0.66 0.16 155)",
+  LOST: "oklch(0.64 0.2 25)",
+};
+
+const stagesConfig = {
+  count: { label: "Oportunidades" },
+  value: { label: "Valor" },
+} satisfies ChartConfig;
+
+const outcomeConfig = {
+  won: { label: "Ganhos", color: STAGE_COLORS.WON },
+  lost: { label: "Perdidos", color: STAGE_COLORS.LOST },
+} satisfies ChartConfig;
+
+export function StageCharts({ data }: { data: DashboardResponse }) {
+  const stages = data.dealsByStage.map((stage) => ({
+    name: stage.stageName,
+    type: stage.type,
+    count: stage.count,
+    value: stage.value,
+  }));
+
+  return (
+    <div className="grid gap-4 lg:grid-cols-2">
+      <Card>
+        <CardHeader>
+          <CardTitle>Oportunidades por etapa</CardTitle>
+          <CardDescription>Quantidade de oportunidades em cada etapa do funil.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <ChartContainer config={stagesConfig} className="aspect-auto h-72 w-full">
+            <BarChart data={stages} margin={{ left: -16, right: 8 }}>
+              <CartesianGrid vertical={false} />
+              <XAxis dataKey="name" tickLine={false} axisLine={false} tickMargin={8} interval={0} fontSize={11} />
+              <YAxis allowDecimals={false} tickLine={false} axisLine={false} />
+              <ChartTooltip
+                cursor={false}
+                content={
+                  <ChartTooltipContent formatter={(value) => `${formatNumber(Number(value))} oportunidades`} />
+                }
+              />
+              <Bar dataKey="count" radius={6}>
+                {stages.map((stage) => (
+                  <Cell key={stage.name} fill={STAGE_COLORS[stage.type]} />
+                ))}
+              </Bar>
+            </BarChart>
+          </ChartContainer>
+        </CardContent>
+      </Card>
+      <Card>
+        <CardHeader>
+          <CardTitle>Valor por etapa</CardTitle>
+          <CardDescription>Soma do valor estimado das oportunidades.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <ChartContainer config={stagesConfig} className="aspect-auto h-72 w-full">
+            <BarChart data={stages} margin={{ left: 8, right: 8 }}>
+              <CartesianGrid vertical={false} />
+              <XAxis dataKey="name" tickLine={false} axisLine={false} tickMargin={8} interval={0} fontSize={11} />
+              <YAxis
+                tickLine={false}
+                axisLine={false}
+                width={72}
+                tickFormatter={(value: number) => formatCompactCurrency(value)}
+              />
+              <ChartTooltip
+                cursor={false}
+                content={<ChartTooltipContent formatter={(value) => formatCurrency(Number(value))} />}
+              />
+              <Bar dataKey="value" radius={6}>
+                {stages.map((stage) => (
+                  <Cell key={stage.name} fill={STAGE_COLORS[stage.type]} />
+                ))}
+              </Bar>
+            </BarChart>
+          </ChartContainer>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+export function OutcomeChart({ data }: { data: DashboardResponse }) {
+  const closed = data.wonDeals + data.lostDeals;
+  const outcomes = [
+    { key: "won", label: "Ganhos", count: data.wonDeals, fill: "var(--color-won)" },
+    { key: "lost", label: "Perdidos", count: data.lostDeals, fill: "var(--color-lost)" },
+  ];
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Resultado dos fechamentos</CardTitle>
+        <CardDescription>Oportunidades encerradas: ganhas × perdidas.</CardDescription>
+      </CardHeader>
+      <CardContent>
+        {closed === 0 ? (
+          <p className="flex h-60 items-center justify-center text-sm text-muted-foreground">
+            Nenhuma oportunidade encerrada ainda.
+          </p>
+        ) : (
+          <ChartContainer config={outcomeConfig} className="mx-auto aspect-square h-60">
+            <PieChart>
+              <ChartTooltip cursor={false} content={<ChartTooltipContent nameKey="key" hideLabel />} />
+              <Pie data={outcomes} dataKey="count" nameKey="key" innerRadius={60} strokeWidth={4}>
+                <Label
+                  content={({ viewBox }) => {
+                    if (viewBox && "cx" in viewBox && "cy" in viewBox) {
+                      return (
+                        <text x={viewBox.cx} y={viewBox.cy} textAnchor="middle" dominantBaseline="middle">
+                          <tspan x={viewBox.cx} y={viewBox.cy} className="fill-foreground text-2xl font-semibold">
+                            {formatPercent(data.conversionRate)}
+                          </tspan>
+                          <tspan
+                            x={viewBox.cx}
+                            y={(viewBox.cy ?? 0) + 22}
+                            className="fill-muted-foreground text-xs"
+                          >
+                            conversão
+                          </tspan>
+                        </text>
+                      );
+                    }
+                    return null;
+                  }}
+                />
+              </Pie>
+              <ChartLegend content={<ChartLegendContent nameKey="key" />} />
+            </PieChart>
+          </ChartContainer>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
