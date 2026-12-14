@@ -74,7 +74,7 @@ export function ConversationList({
                     <Avatar className="size-9">
                       <AvatarFallback>{initials(name)}</AvatarFallback>
                     </Avatar>
-                    <span className="grid min-w-0 flex-1 gap-0.5">
+                    <span className="grid min-w-0 flex-1 grid-cols-1 gap-0.5">
                       <span className="flex items-center justify-between gap-2">
                         <span className="truncate text-sm font-medium">{name}</span>
                         <span className="shrink-0 text-xs text-muted-foreground">

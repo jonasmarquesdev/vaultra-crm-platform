@@ -77,7 +77,7 @@ export function TeamView() {
                 <TableHead>Nome</TableHead>
                 <TableHead>Perfil</TableHead>
                 <TableHead>Último acesso</TableHead>
-                <TableHead className="text-right">Ativo</TableHead>
+                <TableHead className="pr-4 text-right">Ativo</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -112,7 +112,7 @@ export function TeamView() {
                     <TableCell className="text-muted-foreground">
                       {member.lastLoginAt ? formatDateTime(member.lastLoginAt) : "Nunca acessou"}
                     </TableCell>
-                    <TableCell className="text-right">
+                    <TableCell className="pr-4 text-right">
                       <Switch
                         checked={member.active}
                         disabled={isSelf || updateMutation.isPending}

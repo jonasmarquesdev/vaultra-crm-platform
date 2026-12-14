@@ -38,13 +38,21 @@ const RETURN_MESSAGES: Record<string, { type: "success" | "info"; text: string }
 };
 
 export function SubscriptionView() {
-  const { isAdmin } = useSession();
+  const { me, isAdmin } = useSession();
   const queryClient = useQueryClient();
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const returnStatus = searchParams.get("status");
   const { data, isPending, isFetching, refetch } = useSubscription();
+
+  // O banner do shell lê o status de /auth/me (em cache); se a assinatura mudou, recarrega a sessão.
+  const sessionStatus = me.tenant.subscriptionStatus;
+  useEffect(() => {
+    if (data && data.status !== sessionStatus) {
+      void queryClient.invalidateQueries({ queryKey: meQueryKey });
+    }
+  }, [data, sessionStatus, queryClient]);
 
   // Mensagem ao voltar do Stripe Checkout; o status real chega por webhook, então recarregamos em seguida.
   useEffect(() => {

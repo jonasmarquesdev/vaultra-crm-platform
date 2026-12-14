@@ -42,6 +42,17 @@ type LeadFormSheetProps = {
   lead?: Lead | null;
 };
 
+/**
+ * Opção "vazia" do responsável conforme a regra do backend: sem responsável no cadastro vira o próprio
+ * usuário; na edição, enviar vazio mantém o atual (não há como desatribuir).
+ */
+function ownerEmptyLabel(lead?: Lead | null): string | undefined {
+  if (!lead) {
+    return "Eu mesmo";
+  }
+  return lead.owner ? undefined : "Sem responsável";
+}
+
 export function LeadFormSheet({ open, onOpenChange, lead }: LeadFormSheetProps) {
   const { isAdmin } = useSession();
   const queryClient = useQueryClient();
@@ -183,7 +194,7 @@ export function LeadFormSheet({ open, onOpenChange, lead }: LeadFormSheetProps) 
                       id="lead-owner"
                       value={field.value}
                       onValueChange={field.onChange}
-                      emptyLabel="Sem responsável"
+                      emptyLabel={ownerEmptyLabel(lead)}
                       invalid={fieldState.invalid}
                     />
                     <FieldError errors={[fieldState.error]} />
