@@ -62,7 +62,7 @@ function MessageBubble({ message }: { message: Message }) {
           message.status === "FAILED" && "ring-2 ring-destructive/50",
         )}
       >
-        <p className="break-words whitespace-pre-wrap">{message.body}</p>
+        <p className="wrap-break-word whitespace-pre-wrap">{message.body}</p>
         <div
           className={cn(
             "mt-1 flex items-center justify-end gap-1 text-[0.7rem]",
