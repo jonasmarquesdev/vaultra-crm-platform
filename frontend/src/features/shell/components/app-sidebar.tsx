@@ -16,7 +16,7 @@ import {
   SidebarMenuItem,
   SidebarRail,
 } from "@/components/ui/sidebar";
-import { VaultraSymbol, VaultraWordmark } from "@/components/brand/vaultra-logo";
+import { VaultraLogo, VaultraSymbol } from "@/components/brand/vaultra-logo";
 import type { MeResponse } from "@/types/api";
 
 import { mainNavigation, settingsNavigation, type NavItem } from "../navigation";
@@ -60,9 +60,10 @@ export function AppSidebar({ me }: { me: MeResponse }) {
           <SidebarMenuItem>
             <SidebarMenuButton size="lg" asChild>
               <Link href="/dashboard" aria-label={`Vaultra, ${me.tenant.name}`}>
-                <VaultraSymbol variant="bare" className="size-8!" />
-                <span className="grid flex-1 gap-1 text-left leading-tight">
-                  <VaultraWordmark tone="negative" className="h-4! w-auto! justify-self-start" />
+                {/* Recolhida, só o símbolo; aberta, a assinatura (o símbolo já é o V do nome). */}
+                <VaultraSymbol variant="bare" className="hidden size-8! group-data-[collapsible=icon]:block" />
+                <span className="grid flex-1 gap-1 text-left leading-tight group-data-[collapsible=icon]:hidden">
+                  <VaultraLogo tone="negative" className="h-6! w-auto! justify-self-start" />
                   <span className="truncate text-xs text-sidebar-muted-foreground">{me.tenant.name}</span>
                 </span>
               </Link>

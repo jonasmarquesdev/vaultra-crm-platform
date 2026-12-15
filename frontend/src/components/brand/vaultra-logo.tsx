@@ -31,61 +31,39 @@ export function VaultraSymbol({ variant = "container", className, ...props }: Sy
   );
 }
 
-type WordmarkProps = SVGProps<SVGSVGElement> & {
+type LogoProps = SVGProps<SVGSVGElement> & {
   /** `positive`: traço cofre-900 sobre fundos claros; `negative`: traço papel sobre fundos de marca. */
   tone?: Tone;
 };
 
-function WordmarkPaths({ tone }: { tone: Tone }) {
-  return (
-    <g
-      fill="none"
-      stroke={tone === "positive" ? COFRE_900 : PAPEL}
-      strokeWidth="4.5"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M2 16 10 36 18 16" />
-      <circle cx="37" cy="26" r="10" />
-      <path d="M47 16v20" />
-      <path d="M56 16v10a10 10 0 0 0 20 0" />
-      <path d="M76 16v20" />
-      <path d="M85 6v30" />
-      <path d="M99 8v28M94 16h10" />
-      <path d="M113 16v20M113 26a10 10 0 0 1 10-10h2" />
-      <circle cx="144" cy="26" r="10" />
-      <path d="M154 16v20" />
-    </g>
-  );
-}
-
-/** Wordmark "vaultra" sozinho, recortado nos traços (para ficar ao lado de um símbolo já presente). */
-export function VaultraWordmark({ tone = "positive", className, ...props }: WordmarkProps) {
-  return (
-    <svg viewBox="-0.5 3.5 157 35" aria-hidden="true" focusable="false" className={cn("shrink-0", className)} {...props}>
-      <WordmarkPaths tone={tone} />
-    </svg>
-  );
-}
-
 /**
- * Assinatura completa (símbolo + wordmark), idêntica a `vaultra-logo.svg` / `vaultra-logo-negativo.svg`:
- * positiva com container sobre fundos claros; negativa sem container sobre `brand` e `sidebar`.
+ * Assinatura Vaultra, idêntica a `vaultra-logo.svg` / `vaultra-logo-negativo.svg`: o símbolo é o V maiúsculo do nome
+ * (da altura das ascendentes à linha de base) e "aultra" segue no traço monolinear. Sem container: o quadrado cofre-900 fica só no
+ * símbolo isolado (`VaultraSymbol`).
  */
-export function VaultraLogo({ tone = "positive", className, ...props }: WordmarkProps) {
+export function VaultraLogo({ tone = "positive", className, ...props }: LogoProps) {
+  const ink = tone === "positive" ? COFRE_900 : PAPEL;
   return (
-    <svg viewBox="0 0 217 48" role="img" aria-label="Vaultra" className={cn("h-9 w-auto shrink-0", className)} {...props}>
-      {tone === "positive" && <rect width="48" height="48" rx="12" fill={COFRE_900} />}
-      <path
-        d="M12 11 20.1 27.4M36 11 27.9 27.4"
-        fill="none"
-        stroke={PAPEL}
-        strokeWidth="7.25"
-        strokeLinecap="round"
-      />
+    <svg viewBox="7.5 6.5 166 35.2" role="img" aria-label="Vaultra" className={cn("h-9 w-auto shrink-0", className)} {...props}>
+      <path d="M12 11 20.1 27.4M36 11 27.9 27.4" fill="none" stroke={ink} strokeWidth="7.25" strokeLinecap="round" />
       <circle cx="24" cy="36.6" r="4.4" fill={OURO_500} />
-      <g transform="translate(60 -2)">
-        <WordmarkPaths tone={tone} />
+      <g
+        transform="translate(20.5 3.75) scale(0.974)"
+        fill="none"
+        stroke={ink}
+        strokeWidth="4.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <circle cx="37" cy="26" r="10" />
+        <path d="M47 16v20" />
+        <path d="M56 16v10a10 10 0 0 0 20 0" />
+        <path d="M76 16v20" />
+        <path d="M85 6v30" />
+        <path d="M99 8v28M94 16h10" />
+        <path d="M113 16v20M113 26a10 10 0 0 1 10-10h2" />
+        <circle cx="144" cy="26" r="10" />
+        <path d="M154 16v20" />
       </g>
     </svg>
   );
