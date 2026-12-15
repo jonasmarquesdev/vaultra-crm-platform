@@ -1,3 +1,8 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".doc/identidade-visual/imagens/capa-dark.png">
+  <img src=".doc/identidade-visual/imagens/capa.png" alt="Vaultra: Relacionamentos que rendem.">
+</picture>
+
 # Vaultra CRM
 
 CRM multi-tenant (SaaS B2B) para equipes comerciais, começando pelo nicho de consultorias financeiras.

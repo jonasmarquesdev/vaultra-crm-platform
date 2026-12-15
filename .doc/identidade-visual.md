@@ -24,25 +24,31 @@ Fuja do "azul de banco" genérico e do visual de planilha: o Vaultra é verde e 
 ## Logo
 
 O símbolo é um **V** de duas hastes de ponta arredondada (as paredes do funil) com uma **gota de ouro** logo abaixo: o
-negócio fechado que o funil entrega. O container é um quadrado `cofre-900` com cantos de 25% do lado. O wordmark
-`vaultra` é desenhado em minúsculas com o mesmo traço monolinear de pontas redondas.
+negócio fechado que o funil entrega. Isolado, o símbolo fica num container quadrado `cofre-900` com cantos de 25% do lado.
+
+Na assinatura, **o símbolo é o V do nome**: ele ocupa a altura de uma maiúscula (do topo das ascendentes de `l` e `t`
+até a linha de base, onde assenta a gota) e o resto, `aultra`, segue em minúsculas com o mesmo traço monolinear de
+pontas redondas. A assinatura não tem container e nunca repete o V: nada de símbolo ao lado da palavra `vaultra`.
 
 | Versão | Arquivo | Quando usar |
 | --- | --- | --- |
-| <img src="identidade-visual/logos/vaultra-logo.svg" alt="Logo" height="32"> | [vaultra-logo.svg](identidade-visual/logos/vaultra-logo.svg) | Assinatura principal sobre fundos claros (`papel`, `card`, documentos). |
+| <img src="identidade-visual/logos/vaultra-logo.svg" alt="Logo" height="32"> | [vaultra-logo.svg](identidade-visual/logos/vaultra-logo.svg) | Assinatura principal sobre fundos claros (`papel`, `card`, documentos): hastes e `aultra` em `cofre-900`, gota em `ouro-500`. |
 | <img src="identidade-visual/logos/vaultra-simbolo.svg" alt="Símbolo" height="32"> | [vaultra-simbolo.svg](identidade-visual/logos/vaultra-simbolo.svg) | Favicon, ícone do app, avatar em redes sociais. |
 | <img src="identidade-visual/logos/vaultra-simbolo-mono.svg" alt="Símbolo mono" height="32"> | [vaultra-simbolo-mono.svg](identidade-visual/logos/vaultra-simbolo-mono.svg) | Uma tinta só (`cofre-900`): impressão em uma cor, documentos em preto e branco. |
-| — | [vaultra-logo-negativo.svg](identidade-visual/logos/vaultra-logo-negativo.svg) | Sobre `brand`, `sidebar` e fundos escuros: hastes e wordmark em `papel`, gota em `ouro-500`. É a versão da barra lateral e do login. |
+| — | [vaultra-logo-negativo.svg](identidade-visual/logos/vaultra-logo-negativo.svg) | Sobre `brand`, `sidebar` e fundos escuros: hastes e `aultra` em `papel`, gota em `ouro-500`. É a versão da barra lateral aberta e do login. |
 | — | [vaultra-simbolo-negativo.svg](identidade-visual/logos/vaultra-simbolo-negativo.svg) | Símbolo sem container, sobre superfícies de marca (barra lateral recolhida). |
 
 As versões negativas são claras e não aparecem sobre o fundo branco desta página; veja-as na
-[barra lateral](#componentes).
+[barra lateral](#componentes). A assinatura anterior (símbolo ao lado da palavra `vaultra`) fica guardada só como
+referência em [vaultra-logo-antigo.svg](identidade-visual/logos/vaultra-logo-antigo.svg) e
+[vaultra-logo-negativo-antigo.svg](identidade-visual/logos/vaultra-logo-negativo-antigo.svg); não use.
 
 - **Tamanho mínimo:** símbolo com 16px de lado; assinatura com 96px de largura. Abaixo disso, só o símbolo.
-- **Área de proteção:** 25% da altura do símbolo em volta da marca (12px numa assinatura de 48px de altura).
-- **No texto corrido** o nome é **Vaultra**, com V maiúsculo. Nunca "VAULTRA", nem "vaultra" fora do wordmark.
+- **Área de proteção:** 25% da altura do símbolo em volta da marca (9px numa assinatura de 36px de altura).
+- **No texto corrido** o nome é **Vaultra**, com V maiúsculo, como na assinatura. Nunca "VAULTRA" nem "vaultra".
 - **Não faça:** recolorir a gota (sempre `ouro-500`, exceto na versão mono); esticar, girar, contornar ou pôr sombra ou
-  gradiente; usar a versão positiva sobre fundo escuro; trocar o símbolo por um ícone genérico (maleta, cifrão, gráfico).
+  gradiente; usar a versão positiva sobre fundo escuro; separar o símbolo de `aultra` ou pô-lo ao lado da palavra
+  inteira; trocar o símbolo por um ícone genérico (maleta, cifrão, gráfico).
 - Copie os arquivos, nunca redesenhe: o traço das hastes (7,25 em 48) e as pontas redondas fazem parte da marca.
 
 ## Cor
@@ -227,8 +233,8 @@ Referência visual no tema claro. No app são os componentes shadcn de `frontend
 
 ![Campos de formulário](identidade-visual/imagens/campos.png)
 
-**Barra lateral:** logo negativo, nome da empresa, grupos Comercial e Configurações, item ativo com ícone em ouro e
-perfil no rodapé.
+**Barra lateral:** assinatura negativa e nome da empresa (recolhida, só o símbolo), grupos Comercial e Configurações,
+item ativo com ícone em ouro e perfil no rodapé.
 
 <img src="identidade-visual/imagens/barra-lateral.png" alt="Barra lateral" width="256">
 
@@ -237,7 +243,7 @@ perfil no rodapé.
 | O quê | Onde |
 | --- | --- |
 | Tokens de cor (`:root` claro, `.dark` escuro) e classes do Tailwind (`@theme inline`) | [globals.css](../frontend/src/app/globals.css) |
-| Logo: `VaultraLogo` (assinatura), `VaultraSymbol`, `VaultraWordmark` | [vaultra-logo.tsx](../frontend/src/components/brand/vaultra-logo.tsx) |
+| Logo: `VaultraLogo` (assinatura), `VaultraSymbol`; a assinatura antiga fica em [vaultra-logo-antigo.tsx](../frontend/src/components/brand/vaultra-logo-antigo.tsx), só como referência | [vaultra-logo.tsx](../frontend/src/components/brand/vaultra-logo.tsx) |
 | Favicon | [icon.svg](../frontend/src/app/icon.svg) |
 | Variantes `success`, `warning`, `info`, `muted` do `Badge`; `warning` do `Alert` | [badge.tsx](../frontend/src/components/ui/badge.tsx), [alert.tsx](../frontend/src/components/ui/alert.tsx) |
 | Mapa de status de lead e de assinatura | [lead-status-badge.tsx](../frontend/src/features/leads/components/lead-status-badge.tsx), [subscription-view.tsx](../frontend/src/features/billing/components/subscription-view.tsx) |
