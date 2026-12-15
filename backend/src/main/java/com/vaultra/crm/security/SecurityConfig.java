@@ -37,6 +37,7 @@ public class SecurityConfig {
 
     private static final String[] PUBLIC_ENDPOINTS = {
             "/api/auth/register",
+            "/api/auth/catalog-presets",
             "/api/auth/login",
             "/api/auth/refresh",
             "/api/auth/logout",

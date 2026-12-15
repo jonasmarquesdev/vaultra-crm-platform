@@ -1,5 +1,7 @@
 package com.vaultra.crm.auth;
 
+import com.vaultra.crm.catalog.CatalogPreset;
+import com.vaultra.crm.catalog.CatalogService;
 import com.vaultra.crm.tenant.SubscriptionStatus;
 import com.vaultra.crm.tenant.Tenant;
 import com.vaultra.crm.user.Role;
@@ -9,6 +11,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 public final class AuthDtos {
@@ -16,11 +19,17 @@ public final class AuthDtos {
     private AuthDtos() {
     }
 
+    /**
+     * @param catalogPreset sugestão inicial do catálogo de interesses (opcional; padrão {@link CatalogPreset#DEFAULT}).
+     * @param catalogItems  itens do catálogo já editados na tela de cadastro (opcional; se vier vazio, vale o preset).
+     */
     public record RegisterRequest(
             @NotBlank @Size(max = 160) String companyName,
             @NotBlank @Size(max = 120) String name,
             @NotBlank @Email @Size(max = 254) String email,
-            @NotBlank @Size(min = 8, max = 72) String password
+            @NotBlank @Size(min = 8, max = 72) String password,
+            CatalogPreset catalogPreset,
+            @Size(max = CatalogService.MAX_ITEMS) List<@Size(max = 80) String> catalogItems
     ) {
     }
 

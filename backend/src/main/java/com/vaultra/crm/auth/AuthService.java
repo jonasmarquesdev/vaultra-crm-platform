@@ -4,6 +4,7 @@ import com.vaultra.crm.auth.AuthDtos.LoginRequest;
 import com.vaultra.crm.auth.AuthDtos.MeResponse;
 import com.vaultra.crm.auth.AuthDtos.RegisterRequest;
 import com.vaultra.crm.auth.AuthDtos.TokenResponse;
+import com.vaultra.crm.catalog.CatalogService;
 import com.vaultra.crm.common.exception.BusinessException;
 import com.vaultra.crm.common.exception.NotFoundException;
 import com.vaultra.crm.config.AppProperties;
@@ -40,6 +41,7 @@ public class AuthService {
     private final UserRepository userRepository;
     private final RefreshTokenRepository refreshTokenRepository;
     private final PipelineService pipelineService;
+    private final CatalogService catalogService;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final AppProperties properties;
@@ -47,18 +49,20 @@ public class AuthService {
 
     public AuthService(TenantRepository tenantRepository, UserRepository userRepository,
                        RefreshTokenRepository refreshTokenRepository, PipelineService pipelineService,
-                       PasswordEncoder passwordEncoder, JwtService jwtService, AppProperties properties) {
+                       CatalogService catalogService, PasswordEncoder passwordEncoder, JwtService jwtService, AppProperties properties) {
         this.tenantRepository = tenantRepository;
         this.userRepository = userRepository;
         this.refreshTokenRepository = refreshTokenRepository;
         this.pipelineService = pipelineService;
+        this.catalogService = catalogService;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
         this.properties = properties;
     }
 
     /**
-     * Cria a empresa (assinatura INCOMPLETE), o primeiro usuário como ADMIN_EMPRESA e o funil padrão.
+     * Cria a empresa (assinatura INCOMPLETE), o primeiro usuário como ADMIN_EMPRESA, o funil padrão e o catálogo
+     * inicial de interesses (itens editados no cadastro, o preset escolhido ou o padrão).
      */
     @Transactional
     public TokenResponse register(RegisterRequest request) {
@@ -71,6 +75,7 @@ public class AuthService {
         User admin = userRepository.save(new User(tenant.getId(), request.name().trim(), email,
                 passwordEncoder.encode(request.password()), Role.ADMIN_EMPRESA));
         pipelineService.createDefaultStages(tenant.getId());
+        catalogService.createInitialCatalog(tenant.getId(), request.catalogPreset(), request.catalogItems());
         admin.registerLogin();
         return issueTokens(admin, tenant);
     }
