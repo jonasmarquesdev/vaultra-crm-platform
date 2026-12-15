@@ -20,6 +20,12 @@ Arquitetura, modelo de dados e decisões técnicas: [.doc/arquitetura.md](.doc/a
 
 Identidade visual (logo, cores, tipografia e tom de voz): [.doc/identidade-visual.md](.doc/identidade-visual.md).
 
+## Apresentação
+
+[![Assista à apresentação do Vaultra (58 s)](.doc/identidade-visual/videos/vaultra-apresentacao-capa.jpg)](.doc/identidade-visual/videos/vaultra-apresentacao-3d-v3.mp4)
+
+Vídeo de 58 segundos com dados fictícios: leads, funil de vendas, atendimento pelo WhatsApp e dashboard.
+
 ## Estrutura
 
 ```
