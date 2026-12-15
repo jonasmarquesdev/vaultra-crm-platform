@@ -1,5 +1,6 @@
 package com.vaultra.crm.deal;
 
+import com.vaultra.crm.catalog.CatalogDtos.CatalogRef;
 import com.vaultra.crm.common.web.UserRef;
 import com.vaultra.crm.lead.LeadDtos.LeadRef;
 import jakarta.validation.constraints.DecimalMin;
@@ -37,6 +38,8 @@ public final class DealDtos {
             BigDecimal value,
             UUID stageId,
             LeadRef lead,
+            /** Interesse principal do lead (exibido no card e usado no filtro do funil). */
+            CatalogRef interest,
             UserRef owner,
             LocalDate expectedCloseDate,
             Instant closedAt,
@@ -46,7 +49,8 @@ public final class DealDtos {
 
         public static DealResponse of(Deal deal) {
             return new DealResponse(deal.getId(), deal.getTitle(), deal.getValue(), deal.getStage().getId(),
-                    LeadRef.of(deal.getLead()), UserRef.of(deal.getOwner()), deal.getExpectedCloseDate(),
+                    LeadRef.of(deal.getLead()), CatalogRef.of(deal.getLead().getInterest()),
+                    UserRef.of(deal.getOwner()), deal.getExpectedCloseDate(),
                     deal.getClosedAt(), deal.getCreatedAt(), deal.getUpdatedAt());
         }
     }

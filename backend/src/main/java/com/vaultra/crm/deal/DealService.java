@@ -5,8 +5,10 @@ import com.vaultra.crm.common.exception.NotFoundException;
 import com.vaultra.crm.deal.DealDtos.DealRequest;
 import com.vaultra.crm.deal.DealDtos.DealResponse;
 import com.vaultra.crm.lead.LeadService;
+import com.vaultra.crm.lead.LeadStatus;
 import com.vaultra.crm.pipeline.PipelineService;
 import com.vaultra.crm.pipeline.PipelineStage;
+import com.vaultra.crm.pipeline.StageType;
 import com.vaultra.crm.security.AuthenticatedUser;
 import com.vaultra.crm.user.User;
 import com.vaultra.crm.user.UserRepository;
@@ -56,6 +58,7 @@ public class DealService {
         deal.setValue(request.value());
         deal.setExpectedCloseDate(request.expectedCloseDate());
         deal.setOwner(resolveOwner(user, request.ownerId() == null ? user.userId() : request.ownerId()));
+        markCustomerIfWon(deal);
         return DealResponse.of(dealRepository.save(deal));
     }
 
@@ -74,6 +77,7 @@ public class DealService {
         if (request.ownerId() != null) {
             deal.setOwner(resolveOwner(user, request.ownerId()));
         }
+        markCustomerIfWon(deal);
         return DealResponse.of(deal);
     }
 
@@ -82,6 +86,7 @@ public class DealService {
     public DealResponse moveToStage(AuthenticatedUser user, UUID dealId, UUID stageId) {
         Deal deal = loadAccessible(user, dealId);
         deal.moveTo(pipelineService.get(user.tenantId(), stageId));
+        markCustomerIfWon(deal);
         return DealResponse.of(deal);
     }
 
@@ -98,6 +103,13 @@ public class DealService {
             throw new NotFoundException("Oportunidade");
         }
         return deal;
+    }
+
+    /** Oportunidade em "Fechado Ganho" transforma o lead em cliente, que passa a aparecer no pós-venda. */
+    private static void markCustomerIfWon(Deal deal) {
+        if (deal.getStage().getType() == StageType.WON) {
+            deal.getLead().setStatus(LeadStatus.CUSTOMER);
+        }
     }
 
     private User resolveOwner(AuthenticatedUser user, UUID ownerId) {

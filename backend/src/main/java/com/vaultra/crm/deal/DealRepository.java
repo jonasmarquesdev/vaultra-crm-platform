@@ -12,11 +12,11 @@ import java.util.UUID;
 
 public interface DealRepository extends JpaRepository<Deal, UUID>, JpaSpecificationExecutor<Deal> {
 
-    @EntityGraph(attributePaths = {"lead", "stage", "owner"})
+    @EntityGraph(attributePaths = {"lead", "lead.interest", "stage", "owner"})
     Optional<Deal> findByIdAndTenantId(UUID id, UUID tenantId);
 
     @Override
-    @EntityGraph(attributePaths = {"lead", "stage", "owner"})
+    @EntityGraph(attributePaths = {"lead", "lead.interest", "stage", "owner"})
     List<Deal> findAll(Specification<Deal> spec, Sort sort);
 
     /** Quadro do funil. Filtros nulos são ignorados. */
