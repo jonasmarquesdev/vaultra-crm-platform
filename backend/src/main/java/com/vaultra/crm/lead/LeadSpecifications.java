@@ -29,6 +29,10 @@ final class LeadSpecifications {
         return source == null ? null : (root, query, cb) -> cb.equal(root.get("source"), source);
     }
 
+    static Specification<Lead> hasInterest(UUID interestId) {
+        return interestId == null ? null : (root, query, cb) -> cb.equal(root.get("interest").get("id"), interestId);
+    }
+
     static Specification<Lead> ownedBy(UUID ownerId) {
         return ownerId == null ? null : (root, query, cb) -> cb.equal(root.get("owner").get("id"), ownerId);
     }

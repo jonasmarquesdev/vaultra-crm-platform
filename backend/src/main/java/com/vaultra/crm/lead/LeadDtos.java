@@ -1,11 +1,15 @@
 package com.vaultra.crm.lead;
 
+import com.vaultra.crm.catalog.CatalogDtos.CatalogRef;
 import com.vaultra.crm.common.web.UserRef;
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
 
@@ -14,6 +18,10 @@ public final class LeadDtos {
     private LeadDtos() {
     }
 
+    /**
+     * Cadastro/edição (substituição completa). {@code ownerId} nulo mantém o responsável atual; os demais campos
+     * opcionais nulos ficam vazios, inclusive o interesse.
+     */
     public record LeadRequest(
             @NotBlank @Size(max = 160) String name,
             @Size(max = 32) String phone,
@@ -21,7 +29,11 @@ public final class LeadDtos {
             @NotNull LeadSource source,
             LeadStatus status,
             @Size(max = 5000) String notes,
-            UUID ownerId
+            UUID ownerId,
+            UUID interestId,
+            ClientType clientType,
+            @DecimalMin("0.00") @Digits(integer = 12, fraction = 2) BigDecimal estimatedValue,
+            LeadTimeframe timeframe
     ) {
     }
 
@@ -34,6 +46,10 @@ public final class LeadDtos {
             LeadStatus status,
             String notes,
             UserRef owner,
+            CatalogRef interest,
+            ClientType clientType,
+            BigDecimal estimatedValue,
+            LeadTimeframe timeframe,
             Instant createdAt,
             Instant updatedAt
     ) {
@@ -41,7 +57,8 @@ public final class LeadDtos {
         public static LeadResponse of(Lead lead) {
             return new LeadResponse(lead.getId(), lead.getName(), lead.getPhone(), lead.getEmail(),
                     lead.getSource(), lead.getStatus(), lead.getNotes(), UserRef.of(lead.getOwner()),
-                    lead.getCreatedAt(), lead.getUpdatedAt());
+                    CatalogRef.of(lead.getInterest()), lead.getClientType(), lead.getEstimatedValue(),
+                    lead.getTimeframe(), lead.getCreatedAt(), lead.getUpdatedAt());
         }
     }
 

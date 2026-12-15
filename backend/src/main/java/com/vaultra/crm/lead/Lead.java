@@ -1,5 +1,6 @@
 package com.vaultra.crm.lead;
 
+import com.vaultra.crm.catalog.CatalogItem;
 import com.vaultra.crm.common.domain.TenantScopedEntity;
 import com.vaultra.crm.user.User;
 import jakarta.persistence.Column;
@@ -11,6 +12,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 
+import java.math.BigDecimal;
 import java.util.UUID;
 
 @Entity
@@ -42,6 +44,25 @@ public class Lead extends TenantScopedEntity {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "owner_id")
     private User owner;
+
+    /** Interesse principal, do catálogo da empresa. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "interest_id")
+    private CatalogItem interest;
+
+    // Campos opcionais de qualificação (V3). As observações ficam em "notes".
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "client_type", length = 2)
+    private ClientType clientType;
+
+    /** Patrimônio ou valor estimado. */
+    @Column(name = "estimated_value", precision = 14, scale = 2)
+    private BigDecimal estimatedValue;
+
+    @Enumerated(EnumType.STRING)
+    @Column(length = 20)
+    private LeadTimeframe timeframe;
 
     protected Lead() {
     }
@@ -107,5 +128,37 @@ public class Lead extends TenantScopedEntity {
 
     public void setOwner(User owner) {
         this.owner = owner;
+    }
+
+    public CatalogItem getInterest() {
+        return interest;
+    }
+
+    public void setInterest(CatalogItem interest) {
+        this.interest = interest;
+    }
+
+    public ClientType getClientType() {
+        return clientType;
+    }
+
+    public void setClientType(ClientType clientType) {
+        this.clientType = clientType;
+    }
+
+    public BigDecimal getEstimatedValue() {
+        return estimatedValue;
+    }
+
+    public void setEstimatedValue(BigDecimal estimatedValue) {
+        this.estimatedValue = estimatedValue;
+    }
+
+    public LeadTimeframe getTimeframe() {
+        return timeframe;
+    }
+
+    public void setTimeframe(LeadTimeframe timeframe) {
+        this.timeframe = timeframe;
     }
 }

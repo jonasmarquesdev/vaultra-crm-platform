@@ -1,5 +1,7 @@
 package com.vaultra.crm.lead;
 
+import com.vaultra.crm.catalog.CatalogItem;
+import com.vaultra.crm.catalog.CatalogService;
 import com.vaultra.crm.common.PhoneNumbers;
 import com.vaultra.crm.common.exception.BusinessException;
 import com.vaultra.crm.common.exception.NotFoundException;
@@ -22,21 +24,24 @@ public class LeadService {
 
     private final LeadRepository leadRepository;
     private final UserRepository userRepository;
+    private final CatalogService catalogService;
 
-    public LeadService(LeadRepository leadRepository, UserRepository userRepository) {
+    public LeadService(LeadRepository leadRepository, UserRepository userRepository, CatalogService catalogService) {
         this.leadRepository = leadRepository;
         this.userRepository = userRepository;
+        this.catalogService = catalogService;
     }
 
     @Transactional(readOnly = true)
     public PageResponse<LeadResponse> search(AuthenticatedUser user, String search, LeadStatus status,
-                                             LeadSource source, UUID ownerId, Pageable pageable) {
+                                             LeadSource source, UUID ownerId, UUID interestId, Pageable pageable) {
         Specification<Lead> spec = Specification.allOf(
                 LeadSpecifications.visibleTo(user),
                 LeadSpecifications.matches(search),
                 LeadSpecifications.hasStatus(status),
                 LeadSpecifications.hasSource(source),
-                LeadSpecifications.ownedBy(ownerId));
+                LeadSpecifications.ownedBy(ownerId),
+                LeadSpecifications.hasInterest(interestId));
         return PageResponse.of(leadRepository.findAll(spec, pageable), LeadResponse::of);
     }
 
@@ -88,12 +93,31 @@ public class LeadService {
         lead.setPhone(PhoneNumbers.normalize(request.phone()));
         lead.setEmail(blankToNull(request.email()));
         lead.setNotes(blankToNull(request.notes()));
+        lead.setInterest(resolveInterest(user, lead, request.interestId()));
+        lead.setClientType(request.clientType());
+        lead.setEstimatedValue(request.estimatedValue());
+        lead.setTimeframe(request.timeframe());
         if (request.status() != null) {
             lead.setStatus(request.status());
         }
         if (request.ownerId() != null) {
             lead.setOwner(resolveOwner(user, request.ownerId()));
         }
+    }
+
+    /** Item desativado só pode continuar onde já estava; não pode ser escolhido de novo. */
+    private CatalogItem resolveInterest(AuthenticatedUser user, Lead lead, UUID interestId) {
+        if (interestId == null) {
+            return null;
+        }
+        if (lead.getInterest() != null && lead.getInterest().getId().equals(interestId)) {
+            return lead.getInterest();
+        }
+        CatalogItem item = catalogService.load(user.tenantId(), interestId);
+        if (!item.isActive()) {
+            throw new BusinessException("CATALOG_ITEM_INACTIVE", "Este interesse está desativado no catálogo");
+        }
+        return item;
     }
 
     private User resolveOwner(AuthenticatedUser user, UUID ownerId) {

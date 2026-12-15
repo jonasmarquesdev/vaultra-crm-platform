@@ -12,12 +12,12 @@ import java.util.UUID;
 
 public interface LeadRepository extends JpaRepository<Lead, UUID>, JpaSpecificationExecutor<Lead> {
 
-    @EntityGraph(attributePaths = "owner")
+    @EntityGraph(attributePaths = {"owner", "interest"})
     Optional<Lead> findByIdAndTenantId(UUID id, UUID tenantId);
 
     Optional<Lead> findFirstByTenantIdAndPhoneOrderByCreatedAtAsc(UUID tenantId, String phone);
 
     @Override
-    @EntityGraph(attributePaths = "owner")
+    @EntityGraph(attributePaths = {"owner", "interest"})
     Page<Lead> findAll(Specification<Lead> spec, Pageable pageable);
 }
