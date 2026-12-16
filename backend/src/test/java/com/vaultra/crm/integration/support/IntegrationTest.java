@@ -81,12 +81,18 @@ public abstract class IntegrationTest {
 
     /** Cadastra uma empresa nova; a assinatura começa INCOMPLETE. */
     protected Session registerTenant() {
+        return registerTenant(Map.of());
+    }
+
+    /** Cadastro com campos extras (ex.: {@code catalogPreset}, {@code catalogItems}). */
+    protected Session registerTenant(Map<String, Object> extra) {
         String email = uniqueEmail("admin");
-        Response response = api.post("/api/auth/register", Map.of(
-                "companyName", "Empresa " + email,
-                "name", "Admin Teste",
-                "email", email,
-                "password", PASSWORD), null);
+        Map<String, Object> body = new HashMap<>(extra);
+        body.put("companyName", "Empresa " + email);
+        body.put("name", "Admin Teste");
+        body.put("email", email);
+        body.put("password", PASSWORD);
+        Response response = api.post("/api/auth/register", body, null);
         assertThat(response.status()).as(response.toString()).isEqualTo(201);
         return Session.from(response.body(), email);
     }
