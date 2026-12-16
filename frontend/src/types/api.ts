@@ -74,6 +74,28 @@ export type UpdateMemberRequest = {
   active?: boolean;
 };
 
+// Catálogo de interesses/serviços
+export type CatalogItem = {
+  id: string;
+  name: string;
+  position: number;
+  active: boolean;
+};
+
+/** Referência a um item do catálogo dentro de outras respostas (pode estar desativado). */
+export type CatalogRef = { id: string; name: string; active: boolean };
+
+export type CatalogPresetId = "PLANEJAMENTO" | "INVESTIMENTOS" | "BPO" | "MISTO";
+
+export type CatalogPreset = {
+  id: CatalogPresetId;
+  label: string;
+  items: string[];
+  isDefault: boolean;
+};
+
+export type CatalogItemRequest = { name: string; active?: boolean };
+
 // Leads
 export type LeadStatus = "NEW" | "CONTACTED" | "QUALIFIED" | "UNQUALIFIED" | "CUSTOMER";
 export type LeadSource = "WHATSAPP" | "WEBSITE" | "REFERRAL" | "SOCIAL_MEDIA" | "EVENT" | "OTHER";

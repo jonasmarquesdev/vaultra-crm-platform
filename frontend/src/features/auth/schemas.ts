@@ -15,6 +15,12 @@ export const registerSchema = z.object({
     .string()
     .min(8, "A senha precisa ter pelo menos 8 caracteres")
     .max(72, "A senha pode ter no máximo 72 caracteres"),
+  /** Sugestão inicial do catálogo de interesses/serviços. */
+  catalogPreset: z.enum(["PLANEJAMENTO", "INVESTIMENTOS", "BPO", "MISTO"]),
+  /** Itens já ajustados na tela; vazio = o backend usa os do preset. */
+  catalogItems: z
+    .array(z.string().trim().min(1).max(80, "Use no máximo 80 caracteres por item"))
+    .max(50, "No máximo 50 itens"),
 });
 
 export type RegisterValues = z.infer<typeof registerSchema>;

@@ -3,13 +3,14 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
 import { useState } from "react";
-import { Controller, useForm, type Path } from "react-hook-form";
+import { Controller, useForm, useWatch, type Path } from "react-hook-form";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { CatalogPresetPicker } from "@/features/catalog/components/catalog-preset-picker";
 import { errorMessage } from "@/lib/api-client";
 import { applyServerErrors } from "@/lib/forms";
 import { hardNavigate } from "@/lib/navigation";
@@ -17,9 +18,12 @@ import { hardNavigate } from "@/lib/navigation";
 import { register } from "../api";
 import { registerSchema, type RegisterValues } from "../schemas";
 
-const FIELDS: readonly Path<RegisterValues>[] = ["companyName", "name", "email", "password"];
+type TextField = "companyName" | "name" | "email" | "password";
 
-const LABELS: Record<keyof RegisterValues, { label: string; type: string; autoComplete: string }> = {
+const FIELDS: readonly TextField[] = ["companyName", "name", "email", "password"];
+const SERVER_FIELDS: readonly Path<RegisterValues>[] = [...FIELDS, "catalogPreset", "catalogItems"];
+
+const LABELS: Record<TextField, { label: string; type: string; autoComplete: string }> = {
   companyName: { label: "Nome da empresa", type: "text", autoComplete: "organization" },
   name: { label: "Seu nome", type: "text", autoComplete: "name" },
   email: { label: "E-mail", type: "email", autoComplete: "email" },
@@ -30,8 +34,17 @@ export function RegisterForm() {
   const [formError, setFormError] = useState<string | null>(null);
   const form = useForm<RegisterValues>({
     resolver: zodResolver(registerSchema),
-    defaultValues: { companyName: "", name: "", email: "", password: "" },
+    defaultValues: {
+      companyName: "",
+      name: "",
+      email: "",
+      password: "",
+      catalogPreset: "MISTO",
+      catalogItems: [],
+    },
   });
+
+  const catalogPreset = useWatch({ control: form.control, name: "catalogPreset" });
 
   async function onSubmit(values: RegisterValues) {
     setFormError(null);
@@ -40,7 +53,7 @@ export function RegisterForm() {
       // O administrador segue para ativar a assinatura (Stripe Checkout).
       hardNavigate("/configuracoes/assinatura?status=novo");
     } catch (error) {
-      if (!applyServerErrors(error, form.setError, FIELDS)) {
+      if (!applyServerErrors(error, form.setError, SERVER_FIELDS)) {
         setFormError(errorMessage(error));
       }
     }
@@ -83,6 +96,23 @@ export function RegisterForm() {
                 )}
               />
             ))}
+            <Controller
+              control={form.control}
+              name="catalogItems"
+              render={({ field, fieldState }) => (
+                <CatalogPresetPicker
+                  preset={catalogPreset}
+                  items={field.value}
+                  onPresetChange={(preset) => {
+                    // Trocar a área volta para as sugestões dela (lista vazia = sugestões do preset).
+                    form.setValue("catalogPreset", preset);
+                    field.onChange([]);
+                  }}
+                  onItemsChange={field.onChange}
+                  error={fieldState.error?.message}
+                />
+              )}
+            />
             <Button type="submit" className="w-full" disabled={form.formState.isSubmitting}>
               {form.formState.isSubmitting ? "Criando conta..." : "Criar conta"}
             </Button>

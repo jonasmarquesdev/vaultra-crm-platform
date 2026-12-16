@@ -5,6 +5,7 @@ import {
   LayoutDashboardIcon,
   MessageCircleIcon,
   MessagesSquareIcon,
+  TagsIcon,
   UsersIcon,
   UserRoundSearchIcon,
   type LucideIcon,
@@ -29,6 +30,7 @@ export const mainNavigation: NavItem[] = [
 export const settingsNavigation: NavItem[] = [
   { title: "Assinatura", href: "/configuracoes/assinatura", icon: CreditCardIcon, adminOnly: true },
   { title: "WhatsApp", href: "/configuracoes/whatsapp", icon: MessageCircleIcon, adminOnly: true },
+  { title: "Serviços", href: "/configuracoes/servicos", icon: TagsIcon, adminOnly: true },
 ];
 
 export function titleForPath(pathname: string): string {
