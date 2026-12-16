@@ -7,7 +7,7 @@ import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
-import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel, FieldSeparator } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
@@ -20,15 +20,26 @@ import {
 } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
 import { useSession } from "@/features/auth/session-context";
+import { InterestSelect } from "@/features/catalog/components/interest-select";
 import { UserSelect } from "@/features/team/components/user-select";
 import { errorMessage } from "@/lib/api-client";
 import { applyServerErrors } from "@/lib/forms";
-import { leadSourceLabels, leadSources, leadStatusLabels, leadStatuses } from "@/lib/labels";
+import {
+  clientTypeLabels,
+  clientTypes,
+  leadSourceLabels,
+  leadSources,
+  leadStatusLabels,
+  leadStatuses,
+  leadTimeframeLabels,
+  leadTimeframes,
+} from "@/lib/labels";
 import type { Lead } from "@/types/api";
 
 import { createLead, leadKeys, updateLead } from "../api";
 import {
   LEAD_FORM_FIELDS,
+  NOT_INFORMED,
   leadFormSchema,
   leadToFormValues,
   toLeadRequest,
@@ -87,7 +98,7 @@ export function LeadFormSheet({ open, onOpenChange, lead }: LeadFormSheetProps) 
       <SheetContent className="w-full overflow-y-auto sm:max-w-lg">
         <SheetHeader>
           <SheetTitle>{lead ? "Editar lead" : "Novo lead"}</SheetTitle>
-          <SheetDescription>Dados de contato e qualificação do lead.</SheetDescription>
+          <SheetDescription>Dados de contato, interesse e qualificação do lead.</SheetDescription>
         </SheetHeader>
         <form
           id="lead-form"
@@ -183,6 +194,24 @@ export function LeadFormSheet({ open, onOpenChange, lead }: LeadFormSheetProps) 
                 )}
               />
             </div>
+            <Controller
+              control={form.control}
+              name="interestId"
+              render={({ field, fieldState }) => (
+                <Field data-invalid={fieldState.invalid}>
+                  <FieldLabel htmlFor="lead-interest">Interesse</FieldLabel>
+                  <InterestSelect
+                    id="lead-interest"
+                    value={field.value}
+                    onValueChange={field.onChange}
+                    emptyLabel="Não informado"
+                    current={lead?.interest}
+                    invalid={fieldState.invalid}
+                  />
+                  <FieldError errors={[fieldState.error]} />
+                </Field>
+              )}
+            />
             {isAdmin && (
               <Controller
                 control={form.control}
@@ -202,12 +231,81 @@ export function LeadFormSheet({ open, onOpenChange, lead }: LeadFormSheetProps) 
                 )}
               />
             )}
+            <FieldSeparator>Qualificação (opcional)</FieldSeparator>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Controller
+                control={form.control}
+                name="clientType"
+                render={({ field, fieldState }) => (
+                  <Field data-invalid={fieldState.invalid}>
+                    <FieldLabel htmlFor="lead-client-type">Tipo de cliente</FieldLabel>
+                    <Select value={field.value} onValueChange={field.onChange}>
+                      <SelectTrigger id="lead-client-type" className="w-full" aria-invalid={fieldState.invalid}>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value={NOT_INFORMED}>Não informado</SelectItem>
+                        {clientTypes.map((type) => (
+                          <SelectItem key={type} value={type}>
+                            {clientTypeLabels[type]}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <FieldError errors={[fieldState.error]} />
+                  </Field>
+                )}
+              />
+              <Controller
+                control={form.control}
+                name="timeframe"
+                render={({ field, fieldState }) => (
+                  <Field data-invalid={fieldState.invalid}>
+                    <FieldLabel htmlFor="lead-timeframe">Prazo para decidir</FieldLabel>
+                    <Select value={field.value} onValueChange={field.onChange}>
+                      <SelectTrigger id="lead-timeframe" className="w-full" aria-invalid={fieldState.invalid}>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value={NOT_INFORMED}>Não informado</SelectItem>
+                        {leadTimeframes.map((timeframe) => (
+                          <SelectItem key={timeframe} value={timeframe}>
+                            {leadTimeframeLabels[timeframe]}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <FieldError errors={[fieldState.error]} />
+                  </Field>
+                )}
+              />
+            </div>
+            <Controller
+              control={form.control}
+              name="estimatedValue"
+              render={({ field, fieldState }) => (
+                <Field data-invalid={fieldState.invalid}>
+                  <FieldLabel htmlFor="lead-estimated-value">Patrimônio ou valor estimado (R$)</FieldLabel>
+                  <Input
+                    {...field}
+                    id="lead-estimated-value"
+                    inputMode="decimal"
+                    placeholder="ex.: 250.000,00"
+                    aria-invalid={fieldState.invalid}
+                  />
+                  {!fieldState.error && (
+                    <FieldDescription>Quanto o lead tem ou pretende investir/contratar.</FieldDescription>
+                  )}
+                  <FieldError errors={[fieldState.error]} />
+                </Field>
+              )}
+            />
             <Controller
               control={form.control}
               name="notes"
               render={({ field, fieldState }) => (
                 <Field data-invalid={fieldState.invalid}>
-                  <FieldLabel htmlFor="lead-notes">Notas</FieldLabel>
+                  <FieldLabel htmlFor="lead-notes">Observações</FieldLabel>
                   <Textarea {...field} id="lead-notes" rows={5} aria-invalid={fieldState.invalid} />
                   <FieldError errors={[fieldState.error]} />
                 </Field>

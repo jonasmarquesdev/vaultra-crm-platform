@@ -8,6 +8,7 @@ export type LeadQuery = {
   status?: LeadStatus;
   source?: LeadSource;
   ownerId?: string;
+  interestId?: string;
   page: number;
   size: number;
   /** Formato Spring: "campo,asc|desc". */

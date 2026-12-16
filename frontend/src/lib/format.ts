@@ -36,6 +36,36 @@ export function formatCount(value: number | null | undefined, singular: string, 
   return `${integer.format(count)} ${count === 1 ? singular : plural}`;
 }
 
+const moneyInput = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 2 });
+
+/** Valor monetário para edição em campo de texto: 250000.5 → "250.000,5". */
+export function formatMoneyInput(value: number | null | undefined): string {
+  return value === null || value === undefined ? "" : moneyInput.format(value);
+}
+
+/**
+ * Lê um valor digitado em reais ("R$ 250.000,00", "250000", "1.500"). Com vírgula, os pontos são separadores
+ * de milhar; sem vírgula, pontos em grupos de 3 dígitos também são milhar. Devolve {@code null} se vazio ou inválido.
+ */
+export function parseMoney(text: string): number | null {
+  const cleaned = text.replace(/R\$|\s/g, "");
+  if (!cleaned) {
+    return null;
+  }
+  let normalized: string;
+  if (cleaned.includes(",")) {
+    normalized = cleaned.replace(/\./g, "").replace(",", ".");
+  } else {
+    // "1.500" e "2.000.000" são milhar; "1500.5" é decimal.
+    normalized = /^\d{1,3}(\.\d{3})+$/.test(cleaned) ? cleaned.replace(/\./g, "") : cleaned;
+  }
+  if (!/^\d+(\.\d{1,2})?$/.test(normalized)) {
+    return null;
+  }
+  const value = Number(normalized);
+  return Number.isFinite(value) && value <= 999_999_999_999.99 ? value : null;
+}
+
 export function formatPercent(ratio: number | null | undefined): string {
   return percent.format(ratio ?? 0);
 }

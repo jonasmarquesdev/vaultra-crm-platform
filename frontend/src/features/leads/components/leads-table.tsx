@@ -69,6 +69,19 @@ const columns = helper.columns([
     header: "Status",
     cell: (info) => <LeadStatusBadge status={info.getValue()} />,
   }),
+  helper.accessor((lead) => lead.interest, {
+    id: "interest",
+    header: "Interesse",
+    enableSorting: false,
+    cell: (info) => {
+      const interest = info.getValue();
+      return interest ? (
+        <span className={interest.active ? undefined : "text-muted-foreground"}>{interest.name}</span>
+      ) : (
+        <span className="text-muted-foreground">—</span>
+      );
+    },
+  }),
   helper.accessor((lead) => lead.owner?.name ?? null, {
     id: "owner",
     header: "Responsável",

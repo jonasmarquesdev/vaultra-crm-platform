@@ -1,6 +1,8 @@
 import type {
+  ClientType,
   LeadSource,
   LeadStatus,
+  LeadTimeframe,
   MessageStatus,
   Role,
   StageType,
@@ -52,6 +54,20 @@ export const messageStatusLabels: Record<MessageStatus, string> = {
   RECEIVED: "Recebida",
 };
 
+export const clientTypeLabels: Record<ClientType, string> = {
+  PF: "Pessoa física",
+  PJ: "Pessoa jurídica",
+};
+
+export const leadTimeframeLabels: Record<LeadTimeframe, string> = {
+  IMMEDIATE: "Imediato",
+  UP_TO_3_MONTHS: "Até 3 meses",
+  UP_TO_12_MONTHS: "Até 12 meses",
+  NO_RUSH: "Sem pressa",
+};
+
 export const leadStatuses = Object.keys(leadStatusLabels) as LeadStatus[];
 export const leadSources = Object.keys(leadSourceLabels) as LeadSource[];
 export const roles = Object.keys(roleLabels) as Role[];
+export const clientTypes = Object.keys(clientTypeLabels) as ClientType[];
+export const leadTimeframes = Object.keys(leadTimeframeLabels) as LeadTimeframe[];

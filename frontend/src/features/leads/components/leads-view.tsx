@@ -13,6 +13,8 @@ import { Button } from "@/components/ui/button";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useSession } from "@/features/auth/session-context";
+import { InterestSelect } from "@/features/catalog/components/interest-select";
+import { NO_INTEREST } from "@/features/catalog/constants";
 import { startConversation } from "@/features/inbox/api";
 import { UserSelect } from "@/features/team/components/user-select";
 import { NO_USER } from "@/features/team/constants";
@@ -43,6 +45,7 @@ export function LeadsView() {
   const [status, setStatus] = useState<LeadStatus | typeof ALL>(ALL);
   const [source, setSource] = useState<LeadSource | typeof ALL>(ALL);
   const [ownerId, setOwnerId] = useState<string>(NO_USER);
+  const [interestId, setInterestId] = useState<string>(NO_INTEREST);
   const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize: PAGE_SIZE });
   const [sorting, setSorting] = useState<SortingState>([{ id: "createdAt", desc: true }]);
   const [formOpen, setFormOpen] = useState(false);
@@ -57,6 +60,7 @@ export function LeadsView() {
     status: status === ALL ? undefined : status,
     source: source === ALL ? undefined : source,
     ownerId: ownerId === NO_USER ? undefined : ownerId,
+    interestId: interestId === NO_INTEREST ? undefined : interestId,
     page: pagination.pageIndex,
     size: pagination.pageSize,
     sort,
@@ -150,6 +154,17 @@ export function LeadsView() {
             ))}
           </SelectContent>
         </Select>
+        <InterestSelect
+          mode="filter"
+          ariaLabel="Filtrar por interesse"
+          className="w-48"
+          value={interestId}
+          onValueChange={(value) => {
+            setInterestId(value);
+            resetPage();
+          }}
+          emptyLabel="Todos os interesses"
+        />
         {isAdmin && (
           <UserSelect
             className="w-48"

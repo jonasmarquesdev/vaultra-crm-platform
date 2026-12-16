@@ -99,6 +99,8 @@ export type CatalogItemRequest = { name: string; active?: boolean };
 // Leads
 export type LeadStatus = "NEW" | "CONTACTED" | "QUALIFIED" | "UNQUALIFIED" | "CUSTOMER";
 export type LeadSource = "WHATSAPP" | "WEBSITE" | "REFERRAL" | "SOCIAL_MEDIA" | "EVENT" | "OTHER";
+export type ClientType = "PF" | "PJ";
+export type LeadTimeframe = "IMMEDIATE" | "UP_TO_3_MONTHS" | "UP_TO_12_MONTHS" | "NO_RUSH";
 
 export type Lead = {
   id: string;
@@ -109,6 +111,11 @@ export type Lead = {
   status: LeadStatus;
   notes: string | null;
   owner: UserRef | null;
+  interest: CatalogRef | null;
+  clientType: ClientType | null;
+  /** Patrimônio ou valor estimado. */
+  estimatedValue: number | null;
+  timeframe: LeadTimeframe | null;
   createdAt: string;
   updatedAt: string;
 };
@@ -121,6 +128,10 @@ export type LeadRequest = {
   status?: LeadStatus;
   notes?: string | null;
   ownerId?: string | null;
+  interestId?: string | null;
+  clientType?: ClientType | null;
+  estimatedValue?: number | null;
+  timeframe?: LeadTimeframe | null;
 };
 
 // Funil
