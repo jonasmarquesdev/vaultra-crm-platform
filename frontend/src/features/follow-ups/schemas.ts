@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { NO_USER } from "@/features/team/constants";
 import { isoToLocalDateTime, localDateTimeToIso } from "@/lib/format";
-import type { FollowUp, FollowUpRequest } from "@/types/api";
+import type { FollowUp, FollowUpKind, FollowUpRequest, LeadRef } from "@/types/api";
 
 export const followUpFormSchema = z.object({
   title: z.string().trim().min(2, "Informe o título").max(160),
@@ -14,6 +14,8 @@ export const followUpFormSchema = z.object({
     .refine((value) => !Number.isNaN(new Date(value).getTime()), "Data inválida"),
   lead: z.object({ id: z.string(), name: z.string() }).nullable(),
   assigneeId: z.string(),
+  kind: z.enum(["FOLLOW_UP", "REVIEW", "RENEWAL", "CHECK_IN"]),
+  recurrence: z.enum(["NONE", "MONTHLY", "QUARTERLY", "SEMIANNUAL", "ANNUAL"]),
 });
 
 export type FollowUpFormValues = z.infer<typeof followUpFormSchema>;
@@ -26,13 +28,18 @@ function nextHour(): string {
   return isoToLocalDateTime(date.toISOString());
 }
 
-export function followUpToFormValues(followUp?: FollowUp | null): FollowUpFormValues {
+/** Valores iniciais de um novo follow-up aberto a partir de outra tela (ex.: cliente no pós-venda). */
+export type FollowUpDefaults = { lead?: LeadRef | null; kind?: FollowUpKind };
+
+export function followUpToFormValues(followUp?: FollowUp | null, defaults?: FollowUpDefaults): FollowUpFormValues {
   return {
     title: followUp?.title ?? "",
     description: followUp?.description ?? "",
     dueAt: followUp ? isoToLocalDateTime(followUp.dueAt) : nextHour(),
-    lead: followUp?.lead ?? null,
+    lead: followUp?.lead ?? defaults?.lead ?? null,
     assigneeId: followUp?.assignee.id ?? NO_USER,
+    kind: followUp?.kind ?? defaults?.kind ?? "FOLLOW_UP",
+    recurrence: followUp?.recurrence ?? "NONE",
   };
 }
 
@@ -45,5 +52,7 @@ export function toFollowUpRequest(values: FollowUpFormValues, followUp?: FollowU
     // Mantém o vínculo com a oportunidade se o lead não mudou.
     dealId: followUp?.deal && followUp.lead?.id === values.lead?.id ? followUp.deal.id : null,
     assigneeId: values.assigneeId === NO_USER ? null : values.assigneeId,
+    kind: values.kind,
+    recurrence: values.recurrence,
   };
 }

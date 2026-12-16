@@ -17,11 +17,13 @@ import {
 } from "@/components/ui/dialog";
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { useSession } from "@/features/auth/session-context";
 import { LeadCombobox } from "@/features/leads/components/lead-combobox";
 import { UserSelect } from "@/features/team/components/user-select";
 import { errorMessage } from "@/lib/api-client";
+import { followUpKindLabels, followUpKinds, recurrenceLabels, recurrences } from "@/lib/labels";
 import type { FollowUp } from "@/types/api";
 
 import { createFollowUp, followUpKeys, updateFollowUp } from "../api";
@@ -29,6 +31,7 @@ import {
   followUpFormSchema,
   followUpToFormValues,
   toFollowUpRequest,
+  type FollowUpDefaults,
   type FollowUpFormValues,
 } from "../schemas";
 
@@ -36,30 +39,35 @@ type FollowUpFormDialogProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   followUp?: FollowUp | null;
+  /** Pré-preenchimento de uma nova tarefa (lead e tipo). Precisa ser estável, ex.: guardado em estado. */
+  defaults?: FollowUpDefaults;
+  onSaved?: (followUp: FollowUp) => void;
 };
 
-export function FollowUpFormDialog({ open, onOpenChange, followUp }: FollowUpFormDialogProps) {
+export function FollowUpFormDialog({ open, onOpenChange, followUp, defaults, onSaved }: FollowUpFormDialogProps) {
   const { isAdmin } = useSession();
   const queryClient = useQueryClient();
   const form = useForm<FollowUpFormValues>({
     resolver: zodResolver(followUpFormSchema),
-    defaultValues: followUpToFormValues(followUp),
+    defaultValues: followUpToFormValues(followUp, defaults),
   });
 
   useEffect(() => {
     if (open) {
-      form.reset(followUpToFormValues(followUp));
+      form.reset(followUpToFormValues(followUp, defaults));
     }
-  }, [open, followUp, form]);
+  }, [open, followUp, defaults, form]);
 
   const mutation = useMutation({
     mutationFn: (values: FollowUpFormValues) => {
       const body = toFollowUpRequest(values, followUp);
       return followUp ? updateFollowUp(followUp.id, body) : createFollowUp(body);
     },
-    onSuccess: async () => {
-      toast.success(followUp ? "Follow-up atualizado" : "Follow-up agendado");
+    onSuccess: async (saved) => {
+      const repeats = saved.recurrence !== "NONE" ? ` (${recurrenceLabels[saved.recurrence].toLowerCase()})` : "";
+      toast.success(followUp ? "Tarefa atualizada" : `Tarefa agendada${repeats}`);
       await queryClient.invalidateQueries({ queryKey: followUpKeys.all });
+      onSaved?.(saved);
       onOpenChange(false);
     },
     onError: (error) => toast.error(errorMessage(error)),
@@ -69,8 +77,10 @@ export function FollowUpFormDialog({ open, onOpenChange, followUp }: FollowUpFor
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>{followUp ? "Editar follow-up" : "Novo follow-up"}</DialogTitle>
-          <DialogDescription>Lembrete com data e hora, vinculado a um lead.</DialogDescription>
+          <DialogTitle>{followUp ? "Editar tarefa" : "Nova tarefa"}</DialogTitle>
+          <DialogDescription>
+            Lembrete com data e hora, vinculado a um lead. Tarefas recorrentes geram a próxima ao serem concluídas.
+          </DialogDescription>
         </DialogHeader>
         <form
           id="follow-up-form"
@@ -123,6 +133,50 @@ export function FollowUpFormDialog({ open, onOpenChange, followUp }: FollowUpFor
                   )}
                 />
               )}
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Controller
+                control={form.control}
+                name="kind"
+                render={({ field }) => (
+                  <Field>
+                    <FieldLabel htmlFor="follow-up-kind">Tipo</FieldLabel>
+                    <Select value={field.value} onValueChange={field.onChange}>
+                      <SelectTrigger id="follow-up-kind" className="w-full">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {followUpKinds.map((kind) => (
+                          <SelectItem key={kind} value={kind}>
+                            {followUpKindLabels[kind]}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </Field>
+                )}
+              />
+              <Controller
+                control={form.control}
+                name="recurrence"
+                render={({ field }) => (
+                  <Field>
+                    <FieldLabel htmlFor="follow-up-recurrence">Repetição</FieldLabel>
+                    <Select value={field.value} onValueChange={field.onChange}>
+                      <SelectTrigger id="follow-up-recurrence" className="w-full">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {recurrences.map((recurrence) => (
+                          <SelectItem key={recurrence} value={recurrence}>
+                            {recurrenceLabels[recurrence]}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </Field>
+                )}
+              />
             </div>
             <Controller
               control={form.control}

@@ -7,6 +7,7 @@ import {
   MoreHorizontalIcon,
   PencilIcon,
   PlusIcon,
+  RepeatIcon,
   RotateCcwIcon,
   Trash2Icon,
 } from "lucide-react";
@@ -34,16 +35,17 @@ import { UserSelect } from "@/features/team/components/user-select";
 import { NO_USER } from "@/features/team/constants";
 import { errorMessage } from "@/lib/api-client";
 import { formatDateTime } from "@/lib/format";
+import { followUpKindLabels, recurrenceLabels } from "@/lib/labels";
 import type { FollowUp, FollowUpFilter } from "@/types/api";
 
 import { completeFollowUp, deleteFollowUp, followUpKeys, reopenFollowUp, useFollowUps } from "../api";
 import { FollowUpFormDialog } from "./follow-up-form-dialog";
 
 const TABS: { value: FollowUpFilter; label: string; empty: string }[] = [
-  { value: "TODAY", label: "Hoje", empty: "Nenhum follow-up pendente para hoje." },
-  { value: "OVERDUE", label: "Atrasados", empty: "Nenhum follow-up atrasado." },
-  { value: "UPCOMING", label: "Próximos", empty: "Nenhum follow-up agendado." },
-  { value: "DONE", label: "Concluídos", empty: "Nenhum follow-up concluído ainda." },
+  { value: "TODAY", label: "Hoje", empty: "Nenhuma tarefa pendente para hoje." },
+  { value: "OVERDUE", label: "Atrasados", empty: "Nenhuma tarefa atrasada." },
+  { value: "UPCOMING", label: "Próximos", empty: "Nenhuma tarefa agendada." },
+  { value: "DONE", label: "Concluídos", empty: "Nenhuma tarefa concluída ainda." },
 ];
 
 export function FollowUpsView() {
@@ -62,7 +64,8 @@ export function FollowUpsView() {
     mutationFn: (followUp: FollowUp) =>
       followUp.status === "PENDING" ? completeFollowUp(followUp.id) : reopenFollowUp(followUp.id),
     onSuccess: async (updated) => {
-      toast.success(updated.status === "DONE" ? "Follow-up concluído" : "Follow-up reaberto");
+      const next = updated.status === "DONE" && updated.recurrence !== "NONE" ? ". Próxima ocorrência agendada" : "";
+      toast.success(updated.status === "DONE" ? `Tarefa concluída${next}` : "Tarefa reaberta");
       await invalidate();
     },
     onError: (error) => toast.error(errorMessage(error)),
@@ -71,7 +74,7 @@ export function FollowUpsView() {
   const removeMutation = useMutation({
     mutationFn: (followUp: FollowUp) => deleteFollowUp(followUp.id),
     onSuccess: async () => {
-      toast.success("Follow-up excluído");
+      toast.success("Tarefa excluída");
       setDeleting(null);
       await invalidate();
     },
@@ -84,7 +87,7 @@ export function FollowUpsView() {
     <>
       <PageHeader
         title="Follow-ups"
-        description="Tarefas e lembretes de contato com leads e oportunidades."
+        description="Tarefas e lembretes de contato com leads, oportunidades e clientes."
         actions={
           <>
             {isAdmin && (
@@ -92,7 +95,7 @@ export function FollowUpsView() {
             )}
             <Button onClick={() => setDialog({ followUp: null })}>
               <PlusIcon />
-              Novo follow-up
+              Nova tarefa
             </Button>
           </>
         }
@@ -147,6 +150,19 @@ export function FollowUpsView() {
                     <p className={followUp.status === "DONE" ? "text-muted-foreground line-through" : "font-medium"}>
                       {followUp.title}
                     </p>
+                    {(followUp.kind !== "FOLLOW_UP" || followUp.recurrence !== "NONE") && (
+                      <p className="mt-0.5 flex flex-wrap items-center gap-1.5">
+                        {followUp.kind !== "FOLLOW_UP" && (
+                          <Badge variant="info">{followUpKindLabels[followUp.kind]}</Badge>
+                        )}
+                        {followUp.recurrence !== "NONE" && (
+                          <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                            <RepeatIcon className="size-3" />
+                            {recurrenceLabels[followUp.recurrence]}
+                          </span>
+                        )}
+                      </p>
+                    )}
                     {followUp.description && (
                       <p className="line-clamp-1 text-xs text-muted-foreground">{followUp.description}</p>
                     )}
@@ -204,10 +220,10 @@ export function FollowUpsView() {
       <ConfirmDialog
         open={deleting !== null}
         onOpenChange={(open) => !open && setDeleting(null)}
-        title="Excluir follow-up?"
+        title="Excluir tarefa?"
         description={
           <>
-            O follow-up <strong>{deleting?.title}</strong> será excluído.
+            A tarefa <strong>{deleting?.title}</strong> será excluída.
           </>
         }
         pending={removeMutation.isPending}

@@ -1,9 +1,11 @@
 import type {
   ClientType,
+  FollowUpKind,
   LeadSource,
   LeadStatus,
   LeadTimeframe,
   MessageStatus,
+  Recurrence,
   Role,
   StageType,
   SubscriptionStatus,
@@ -66,8 +68,25 @@ export const leadTimeframeLabels: Record<LeadTimeframe, string> = {
   NO_RUSH: "Sem pressa",
 };
 
+export const followUpKindLabels: Record<FollowUpKind, string> = {
+  FOLLOW_UP: "Follow-up",
+  REVIEW: "Revisão periódica",
+  RENEWAL: "Renovação",
+  CHECK_IN: "Check-in",
+};
+
+export const recurrenceLabels: Record<Recurrence, string> = {
+  NONE: "Não se repete",
+  MONTHLY: "Todo mês",
+  QUARTERLY: "A cada 3 meses",
+  SEMIANNUAL: "A cada 6 meses",
+  ANNUAL: "Todo ano",
+};
+
 export const leadStatuses = Object.keys(leadStatusLabels) as LeadStatus[];
 export const leadSources = Object.keys(leadSourceLabels) as LeadSource[];
 export const roles = Object.keys(roleLabels) as Role[];
 export const clientTypes = Object.keys(clientTypeLabels) as ClientType[];
 export const leadTimeframes = Object.keys(leadTimeframeLabels) as LeadTimeframe[];
+export const followUpKinds = Object.keys(followUpKindLabels) as FollowUpKind[];
+export const recurrences = Object.keys(recurrenceLabels) as Recurrence[];

@@ -171,6 +171,8 @@ export type DealRequest = {
 // Follow-ups
 export type FollowUpFilter = "TODAY" | "OVERDUE" | "UPCOMING" | "PENDING" | "DONE" | "ALL";
 export type FollowUpStatus = "PENDING" | "DONE";
+export type FollowUpKind = "FOLLOW_UP" | "REVIEW" | "RENEWAL" | "CHECK_IN";
+export type Recurrence = "NONE" | "MONTHLY" | "QUARTERLY" | "SEMIANNUAL" | "ANNUAL";
 
 export type FollowUp = {
   id: string;
@@ -180,6 +182,8 @@ export type FollowUp = {
   status: FollowUpStatus;
   completedAt: string | null;
   overdue: boolean;
+  kind: FollowUpKind;
+  recurrence: Recurrence;
   assignee: UserRef;
   lead: LeadRef | null;
   deal: DealRef | null;
@@ -193,6 +197,8 @@ export type FollowUpRequest = {
   leadId?: string | null;
   dealId?: string | null;
   assigneeId?: string | null;
+  kind?: FollowUpKind;
+  recurrence?: Recurrence;
 };
 
 // Atendimento (WhatsApp)
