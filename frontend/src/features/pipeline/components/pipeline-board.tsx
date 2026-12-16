@@ -21,6 +21,8 @@ import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useSession } from "@/features/auth/session-context";
+import { InterestSelect } from "@/features/catalog/components/interest-select";
+import { NO_INTEREST } from "@/features/catalog/constants";
 import { UserSelect } from "@/features/team/components/user-select";
 import { NO_USER } from "@/features/team/constants";
 import { errorMessage } from "@/lib/api-client";
@@ -41,8 +43,18 @@ export function PipelineBoard() {
   const ownerId = ownerFilter === NO_USER ? null : ownerFilter;
   const dealsKey = pipelineKeys.deals(ownerId);
 
+  const [interestFilter, setInterestFilter] = useState(NO_INTEREST);
+
   const { data: stages, isPending: stagesPending } = useStages();
-  const { data: deals, isPending: dealsPending } = useDeals(ownerId);
+  const { data: allDeals, isPending: dealsPending } = useDeals(ownerId);
+  // Filtro por interesse no cliente: o quadro já tem todas as oportunidades carregadas.
+  const deals = useMemo(
+    () =>
+      interestFilter === NO_INTEREST
+        ? allDeals
+        : allDeals?.filter((deal) => deal.interest?.id === interestFilter),
+    [allDeals, interestFilter],
+  );
 
   const [activeDeal, setActiveDeal] = useState<Deal | null>(null);
   const [dialog, setDialog] = useState<{ deal: Deal | null; stageId?: string } | null>(null);
@@ -105,6 +117,8 @@ export function PipelineBoard() {
     onError: (error) => toast.error(errorMessage(error)),
   });
 
+  const filteredInterest = interestFilter !== NO_INTEREST;
+
   function handleDragStart(event: DragStartEvent) {
     setActiveDeal(deals?.find((deal) => deal.id === event.active.id) ?? null);
   }
@@ -125,9 +139,17 @@ export function PipelineBoard() {
     <>
       <PageHeader
         title="Funil de vendas"
-        description={`Pipeline em aberto: ${formatCurrency(pipelineTotal)}`}
+        description={`Pipeline em aberto${filteredInterest ? " (filtrado)" : ""}: ${formatCurrency(pipelineTotal)}`}
         actions={
           <>
+            <InterestSelect
+              mode="filter"
+              ariaLabel="Filtrar por interesse"
+              className="w-52"
+              value={interestFilter}
+              onValueChange={setInterestFilter}
+              emptyLabel="Todos os interesses"
+            />
             {isAdmin && (
               <UserSelect
                 className="w-52"

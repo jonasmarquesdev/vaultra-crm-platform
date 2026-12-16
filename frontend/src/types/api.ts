@@ -150,6 +150,8 @@ export type Deal = {
   value: number;
   stageId: string;
   lead: LeadRef;
+  /** Interesse principal do lead. */
+  interest: CatalogRef | null;
   owner: UserRef | null;
   expectedCloseDate: string | null;
   closedAt: string | null;

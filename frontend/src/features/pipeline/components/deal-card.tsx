@@ -2,7 +2,7 @@
 
 import { useDraggable } from "@dnd-kit/core";
 import { CSS } from "@dnd-kit/utilities";
-import { CalendarIcon, GripVerticalIcon, UserIcon } from "lucide-react";
+import { CalendarIcon, GripVerticalIcon, TagIcon, UserIcon } from "lucide-react";
 import type { ComponentProps } from "react";
 
 import { Card } from "@/components/ui/card";
@@ -35,6 +35,12 @@ export function DealCardContent({ deal, dragging, overlay, className, ...props }
       <p className="font-semibold tabular-nums">{formatCurrency(deal.value)}</p>
       <div className="grid gap-1 text-xs text-muted-foreground">
         <span className="truncate">{deal.lead.name}</span>
+        {deal.interest && (
+          <span className="flex items-center gap-1 truncate">
+            <TagIcon className="size-3 shrink-0" />
+            <span className="truncate">{deal.interest.name}</span>
+          </span>
+        )}
         <span className="flex items-center gap-3">
           {deal.owner && (
             <span className="flex items-center gap-1 truncate">
