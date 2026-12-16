@@ -95,7 +95,7 @@ export function LeadFormSheet({ open, onOpenChange, lead }: LeadFormSheetProps) 
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent className="w-full overflow-y-auto sm:max-w-lg">
+      <SheetContent className="overflow-y-auto data-[side=right]:w-full data-[side=right]:sm:max-w-lg">
         <SheetHeader>
           <SheetTitle>{lead ? "Editar lead" : "Novo lead"}</SheetTitle>
           <SheetDescription>Dados de contato, interesse e qualificação do lead.</SheetDescription>
