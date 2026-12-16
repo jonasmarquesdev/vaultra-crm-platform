@@ -287,6 +287,75 @@ export type InterestMetric = {
   wonValue: number;
 };
 
+// Pós-venda
+export type InteractionType = "MEETING" | "CALL" | "WHATSAPP" | "EMAIL" | "NOTE" | "SUPPORT";
+
+export type TimelineEntry = {
+  id: string;
+  /** INTERACTION = registrado pela equipe; WHATSAPP = mensagem de conversa vinculada ao lead. */
+  source: "INTERACTION" | "WHATSAPP";
+  type: InteractionType | null;
+  direction: MessageDirection | null;
+  messageType: MessageType | null;
+  summary: string | null;
+  occurredAt: string;
+  author: UserRef | null;
+};
+
+export type InteractionRequest = {
+  type: InteractionType;
+  summary: string;
+  occurredAt?: string | null;
+};
+
+export type CustomerSort = "LAST_CONTACT" | "NAME" | "CUSTOMER_SINCE" | "NEXT_TASK";
+
+export type NextTask = {
+  id: string;
+  title: string;
+  kind: FollowUpKind;
+  dueAt: string;
+  overdue: boolean;
+};
+
+export type CustomerSummary = {
+  id: string;
+  name: string;
+  phone: string | null;
+  email: string | null;
+  interest: CatalogRef | null;
+  owner: UserRef | null;
+  clientType: ClientType | null;
+  estimatedValue: number | null;
+  customerSince: string | null;
+  wonValue: number;
+  lastContactAt: string | null;
+  daysWithoutContact: number;
+  nextTask: NextTask | null;
+  pendingTasks: number;
+  overdueTasks: number;
+};
+
+export type UpcomingTask = {
+  id: string;
+  title: string;
+  kind: FollowUpKind;
+  dueAt: string;
+  overdue: boolean;
+  lead: LeadRef;
+  assignee: UserRef;
+};
+
+export type RetentionSummary = {
+  totalCustomers: number;
+  withoutContact: number;
+  inactiveDays: number;
+  overdueTasks: number;
+  dueSoonTasks: number;
+  dueSoonDays: number;
+  upcoming: UpcomingTask[];
+};
+
 // Cobrança
 export type SubscriptionResponse = {
   status: SubscriptionStatus;

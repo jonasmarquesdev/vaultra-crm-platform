@@ -216,7 +216,7 @@ export function LeadsView() {
         title="Excluir lead?"
         description={
           <>
-            O lead <strong>{deleting?.name}</strong> e as oportunidades e follow-ups vinculados serão excluídos.
+            O lead <strong>{deleting?.name}</strong> será excluído com as oportunidades, tarefas e o histórico vinculados.
             Esta ação não pode ser desfeita.
           </>
         }

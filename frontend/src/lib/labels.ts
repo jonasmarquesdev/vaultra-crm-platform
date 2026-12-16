@@ -1,10 +1,12 @@
 import type {
   ClientType,
   FollowUpKind,
+  InteractionType,
   LeadSource,
   LeadStatus,
   LeadTimeframe,
   MessageStatus,
+  MessageType,
   Recurrence,
   Role,
   StageType,
@@ -83,6 +85,26 @@ export const recurrenceLabels: Record<Recurrence, string> = {
   ANNUAL: "Todo ano",
 };
 
+export const interactionTypeLabels: Record<InteractionType, string> = {
+  MEETING: "Reunião",
+  CALL: "Ligação",
+  WHATSAPP: "WhatsApp (fora do CRM)",
+  EMAIL: "E-mail",
+  NOTE: "Nota",
+  SUPPORT: "Atendimento",
+};
+
+/** Rótulo de mensagens sem texto (mídias) na linha do tempo. */
+export const messageTypeLabels: Record<MessageType, string> = {
+  TEXT: "Texto",
+  TEMPLATE: "Template",
+  IMAGE: "Imagem",
+  AUDIO: "Áudio",
+  VIDEO: "Vídeo",
+  DOCUMENT: "Documento",
+  OTHER: "Mensagem",
+};
+
 export const leadStatuses = Object.keys(leadStatusLabels) as LeadStatus[];
 export const leadSources = Object.keys(leadSourceLabels) as LeadSource[];
 export const roles = Object.keys(roleLabels) as Role[];
@@ -90,3 +112,4 @@ export const clientTypes = Object.keys(clientTypeLabels) as ClientType[];
 export const leadTimeframes = Object.keys(leadTimeframeLabels) as LeadTimeframe[];
 export const followUpKinds = Object.keys(followUpKindLabels) as FollowUpKind[];
 export const recurrences = Object.keys(recurrenceLabels) as Recurrence[];
+export const interactionTypes = Object.keys(interactionTypeLabels) as InteractionType[];

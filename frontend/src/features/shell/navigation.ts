@@ -1,6 +1,7 @@
 import {
   CalendarClockIcon,
   CreditCardIcon,
+  HeartHandshakeIcon,
   KanbanSquareIcon,
   LayoutDashboardIcon,
   MessageCircleIcon,
@@ -22,6 +23,7 @@ export const mainNavigation: NavItem[] = [
   { title: "Dashboard", href: "/dashboard", icon: LayoutDashboardIcon },
   { title: "Leads", href: "/leads", icon: UserRoundSearchIcon },
   { title: "Funil", href: "/funil", icon: KanbanSquareIcon },
+  { title: "Clientes", href: "/clientes", icon: HeartHandshakeIcon },
   { title: "Follow-ups", href: "/follow-ups", icon: CalendarClockIcon },
   { title: "Atendimento", href: "/atendimento", icon: MessagesSquareIcon },
   { title: "Equipe", href: "/equipe", icon: UsersIcon, adminOnly: true },
