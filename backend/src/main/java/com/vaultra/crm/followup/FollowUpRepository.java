@@ -18,4 +18,7 @@ public interface FollowUpRepository extends JpaRepository<FollowUp, UUID>, JpaSp
     @Override
     @EntityGraph(attributePaths = {"assignee", "lead", "deal"})
     List<FollowUp> findAll(Specification<FollowUp> spec, Sort sort);
+
+    /** Já existe a próxima ocorrência gerada a partir desta tarefa? */
+    boolean existsByPreviousId(UUID previousId);
 }

@@ -4,14 +4,17 @@ import com.vaultra.crm.common.exception.BusinessException;
 import com.vaultra.crm.common.exception.NotFoundException;
 import com.vaultra.crm.deal.Deal;
 import com.vaultra.crm.deal.DealService;
+import com.vaultra.crm.followup.FollowUpDtos.FollowUpChange;
 import com.vaultra.crm.followup.FollowUpDtos.FollowUpFilter;
 import com.vaultra.crm.followup.FollowUpDtos.FollowUpRequest;
 import com.vaultra.crm.followup.FollowUpDtos.FollowUpResponse;
 import com.vaultra.crm.lead.LeadService;
+import com.vaultra.crm.realtime.RealtimeEvent;
 import com.vaultra.crm.security.AuthenticatedUser;
 import com.vaultra.crm.tenant.TenantRepository;
 import com.vaultra.crm.user.User;
 import com.vaultra.crm.user.UserRepository;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpStatus;
@@ -39,14 +42,17 @@ public class FollowUpService {
     private final DealService dealService;
     private final UserRepository userRepository;
     private final TenantRepository tenantRepository;
+    private final ApplicationEventPublisher events;
 
     public FollowUpService(FollowUpRepository followUpRepository, LeadService leadService, DealService dealService,
-                           UserRepository userRepository, TenantRepository tenantRepository) {
+                           UserRepository userRepository, TenantRepository tenantRepository,
+                           ApplicationEventPublisher events) {
         this.followUpRepository = followUpRepository;
         this.leadService = leadService;
         this.dealService = dealService;
         this.userRepository = userRepository;
         this.tenantRepository = tenantRepository;
+        this.events = events;
     }
 
     @Transactional(readOnly = true)
@@ -81,7 +87,11 @@ public class FollowUpService {
         FollowUp followUp = new FollowUp(user.tenantId(), request.title().trim(), request.dueAt(), assignee);
         applyLinks(user, followUp, request);
         followUp.setDescription(blankToNull(request.description()));
-        return FollowUpResponse.of(followUpRepository.save(followUp), Instant.now());
+        followUp.setKind(request.kind());
+        followUp.setRecurrence(request.recurrence());
+        FollowUp saved = followUpRepository.save(followUp);
+        publishChange(user, saved);
+        return FollowUpResponse.of(saved, Instant.now());
     }
 
     @Transactional
@@ -90,10 +100,13 @@ public class FollowUpService {
         followUp.setTitle(request.title().trim());
         followUp.setDescription(blankToNull(request.description()));
         followUp.setDueAt(request.dueAt());
+        followUp.setKind(request.kind());
+        followUp.setRecurrence(request.recurrence());
         if (request.assigneeId() != null) {
             followUp.setAssignee(resolveAssignee(user, request.assigneeId()));
         }
         applyLinks(user, followUp, request);
+        publishChange(user, followUp);
         return FollowUpResponse.of(followUp, Instant.now());
     }
 
@@ -101,6 +114,11 @@ public class FollowUpService {
     public FollowUpResponse complete(AuthenticatedUser user, UUID id) {
         FollowUp followUp = loadAccessible(user, id);
         followUp.complete();
+        // Recorrente: gera a próxima ocorrência uma única vez (reabrir e concluir de novo não duplica).
+        if (followUp.getRecurrence().repeats() && !followUpRepository.existsByPreviousId(followUp.getId())) {
+            followUpRepository.save(followUp.nextOccurrence(Instant.now(), tenantZone(user.tenantId())));
+        }
+        publishChange(user, followUp);
         return FollowUpResponse.of(followUp, Instant.now());
     }
 
@@ -108,12 +126,21 @@ public class FollowUpService {
     public FollowUpResponse reopen(AuthenticatedUser user, UUID id) {
         FollowUp followUp = loadAccessible(user, id);
         followUp.reopen();
+        publishChange(user, followUp);
         return FollowUpResponse.of(followUp, Instant.now());
     }
 
     @Transactional
     public void delete(AuthenticatedUser user, UUID id) {
-        followUpRepository.delete(loadAccessible(user, id));
+        FollowUp followUp = loadAccessible(user, id);
+        publishChange(user, followUp);
+        followUpRepository.delete(followUp);
+    }
+
+    /** Avisa as telas abertas (pós-venda, follow-ups) por SSE, depois do commit. */
+    private void publishChange(AuthenticatedUser user, FollowUp followUp) {
+        events.publishEvent(new RealtimeEvent(user.tenantId(), RealtimeEvent.FOLLOW_UP_UPDATED,
+                FollowUpChange.of(followUp)));
     }
 
     private FollowUp loadAccessible(AuthenticatedUser user, UUID id) {

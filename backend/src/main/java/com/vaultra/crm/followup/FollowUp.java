@@ -14,10 +14,12 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 
 import java.time.Instant;
+import java.time.ZoneId;
 import java.util.UUID;
 
 /**
- * Tarefa/lembrete com data e hora, vinculada a um lead e/ou oportunidade.
+ * Tarefa/lembrete com data e hora, vinculada a um lead e/ou oportunidade. No pós-venda vira acompanhamento
+ * (revisão, renovação, check-in) e pode se repetir.
  */
 @Entity
 @Table(name = "follow_ups")
@@ -38,6 +40,19 @@ public class FollowUp extends TenantScopedEntity {
 
     @Column(name = "completed_at")
     private Instant completedAt;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 12)
+    private FollowUpKind kind = FollowUpKind.FOLLOW_UP;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 12)
+    private Recurrence recurrence = Recurrence.NONE;
+
+    /** Ocorrência anterior, quando esta foi gerada pela conclusão de uma tarefa recorrente. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "previous_id")
+    private FollowUp previous;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "assignee_id", nullable = false)
@@ -69,6 +84,18 @@ public class FollowUp extends TenantScopedEntity {
     public void reopen() {
         status = FollowUpStatus.PENDING;
         completedAt = null;
+    }
+
+    /** Próxima ocorrência de uma tarefa recorrente: mesmos dados, novo vencimento, pendente. */
+    public FollowUp nextOccurrence(Instant now, ZoneId zone) {
+        FollowUp next = new FollowUp(getTenantId(), title, recurrence.next(dueAt, now, zone), assignee);
+        next.description = description;
+        next.kind = kind;
+        next.recurrence = recurrence;
+        next.lead = lead;
+        next.deal = deal;
+        next.previous = this;
+        return next;
     }
 
     public String getTitle() {
@@ -125,5 +152,21 @@ public class FollowUp extends TenantScopedEntity {
 
     public void setDeal(Deal deal) {
         this.deal = deal;
+    }
+
+    public FollowUpKind getKind() {
+        return kind;
+    }
+
+    public void setKind(FollowUpKind kind) {
+        this.kind = kind == null ? FollowUpKind.FOLLOW_UP : kind;
+    }
+
+    public Recurrence getRecurrence() {
+        return recurrence;
+    }
+
+    public void setRecurrence(Recurrence recurrence) {
+        this.recurrence = recurrence == null ? Recurrence.NONE : recurrence;
     }
 }

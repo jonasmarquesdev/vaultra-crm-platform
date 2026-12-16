@@ -13,4 +13,8 @@ public record RealtimeEvent(UUID tenantId, String name, Object payload) {
     public static final String MESSAGE_CREATED = "message.created";
     public static final String MESSAGE_STATUS = "message.status";
     public static final String CONVERSATION_UPDATED = "conversation.updated";
+    /** Interação registrada ou excluída no histórico de um lead/cliente. */
+    public static final String INTERACTION_UPDATED = "interaction.updated";
+    /** Tarefa/follow-up criada, alterada, concluída, reaberta ou excluída. */
+    public static final String FOLLOW_UP_UPDATED = "follow-up.updated";
 }

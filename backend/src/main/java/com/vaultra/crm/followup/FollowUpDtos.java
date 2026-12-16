@@ -31,8 +31,20 @@ public final class FollowUpDtos {
             @NotNull Instant dueAt,
             UUID leadId,
             UUID dealId,
-            UUID assigneeId
+            UUID assigneeId,
+            /** Nulo = FOLLOW_UP. */
+            FollowUpKind kind,
+            /** Nulo = NONE (não se repete). */
+            Recurrence recurrence
     ) {
+    }
+
+    /** Payload do evento SSE {@code follow-up.updated}: só ids; o cliente recarrega o que estiver vendo. */
+    public record FollowUpChange(UUID id, UUID leadId) {
+
+        public static FollowUpChange of(FollowUp followUp) {
+            return new FollowUpChange(followUp.getId(), followUp.getLead() == null ? null : followUp.getLead().getId());
+        }
     }
 
     public record FollowUpResponse(
@@ -43,6 +55,8 @@ public final class FollowUpDtos {
             FollowUpStatus status,
             Instant completedAt,
             boolean overdue,
+            FollowUpKind kind,
+            Recurrence recurrence,
             UserRef assignee,
             LeadRef lead,
             DealRef deal,
@@ -53,7 +67,7 @@ public final class FollowUpDtos {
             boolean overdue = followUp.getStatus() == FollowUpStatus.PENDING && followUp.getDueAt().isBefore(now);
             return new FollowUpResponse(followUp.getId(), followUp.getTitle(), followUp.getDescription(),
                     followUp.getDueAt(), followUp.getStatus(), followUp.getCompletedAt(), overdue,
-                    UserRef.of(followUp.getAssignee()), LeadRef.of(followUp.getLead()), DealRef.of(followUp.getDeal()),
+                    followUp.getKind(), followUp.getRecurrence(), UserRef.of(followUp.getAssignee()), LeadRef.of(followUp.getLead()), DealRef.of(followUp.getDeal()),
                     followUp.getCreatedAt());
         }
     }
