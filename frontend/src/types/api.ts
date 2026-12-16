@@ -267,6 +267,18 @@ export type DashboardResponse = {
   followUpsOverdue: number;
   dealsByStage: StageMetric[];
   team: TeamMemberMetric[];
+  /** Não é afetado pelo filtro de interesse (é a comparação entre eles). */
+  byInterest: InterestMetric[];
+};
+
+export type InterestMetric = {
+  /** Nulo na linha "Sem interesse". */
+  interestId: string | null;
+  name: string | null;
+  active: boolean;
+  leads: number;
+  wonDeals: number;
+  wonValue: number;
 };
 
 // Cobrança
