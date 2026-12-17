@@ -8,6 +8,8 @@ import com.stripe.model.StripeObject;
 import com.stripe.model.Subscription;
 import com.stripe.model.SubscriptionItem;
 import com.stripe.model.checkout.Session;
+import com.vaultra.crm.security.TenantLookup;
+import com.vaultra.crm.security.TenantScope;
 import com.vaultra.crm.tenant.SubscriptionStatus;
 import com.vaultra.crm.tenant.Tenant;
 import com.vaultra.crm.tenant.TenantRepository;
@@ -35,12 +37,17 @@ public class StripeWebhookService {
     private final TenantRepository tenantRepository;
     private final ProcessedStripeEventRepository processedEventRepository;
     private final StripeGateway stripeGateway;
+    private final TenantLookup tenantLookup;
+    private final TenantScope tenantScope;
 
     public StripeWebhookService(TenantRepository tenantRepository,
-                                ProcessedStripeEventRepository processedEventRepository, StripeGateway stripeGateway) {
+                                ProcessedStripeEventRepository processedEventRepository, StripeGateway stripeGateway,
+                                TenantLookup tenantLookup, TenantScope tenantScope) {
         this.tenantRepository = tenantRepository;
         this.processedEventRepository = processedEventRepository;
         this.stripeGateway = stripeGateway;
+        this.tenantLookup = tenantLookup;
+        this.tenantScope = tenantScope;
     }
 
     @Transactional
@@ -65,7 +72,9 @@ public class StripeWebhookService {
         if (session.getClientReferenceId() == null || session.getSubscription() == null) {
             return;
         }
-        tenantRepository.findById(UUID.fromString(session.getClientReferenceId())).ifPresentOrElse(tenant -> {
+        UUID tenantId = UUID.fromString(session.getClientReferenceId());
+        tenantScope.bind(tenantId);
+        tenantRepository.findById(tenantId).ifPresentOrElse(tenant -> {
             if (tenant.getStripeCustomerId() == null) {
                 tenant.setStripeCustomerId(session.getCustomer());
             }
@@ -115,7 +124,9 @@ public class StripeWebhookService {
                 tenant.getSubscriptionStatus(), tenant.getSeatLimit());
     }
 
+    /** Webhook não tem JWT: a empresa vem do customer e é vinculada à transação antes da busca (RLS). */
     private Optional<Tenant> findTenant(String customerId) {
+        tenantLookup.byStripeCustomer(customerId).ifPresent(tenantScope::bind);
         Optional<Tenant> tenant = customerId == null ? Optional.empty() : tenantRepository.findByStripeCustomerId(customerId);
         if (tenant.isEmpty()) {
             log.warn("Evento Stripe para customer sem empresa vinculada: {}", customerId);

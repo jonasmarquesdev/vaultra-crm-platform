@@ -18,11 +18,13 @@ import com.vaultra.crm.messaging.whatsapp.WhatsAppWebhookPayload.InboundMessage;
 import com.vaultra.crm.messaging.whatsapp.WhatsAppWebhookPayload.Status;
 import com.vaultra.crm.messaging.whatsapp.WhatsAppWebhookPayload.Value;
 import com.vaultra.crm.realtime.RealtimeEvent;
+import com.vaultra.crm.security.TenantLookup;
+import com.vaultra.crm.security.TenantScope;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.Instant;
 import java.util.List;
@@ -42,38 +44,49 @@ public class WhatsAppWebhookService {
     private final MessageRepository messageRepository;
     private final LeadRepository leadRepository;
     private final ApplicationEventPublisher events;
+    private final TenantLookup tenantLookup;
+    private final TenantScope tenantScope;
+    private final TransactionTemplate transactionTemplate;
 
     public WhatsAppWebhookService(WhatsAppChannelRepository channelRepository,
                                   ConversationRepository conversationRepository, MessageRepository messageRepository,
-                                  LeadRepository leadRepository, ApplicationEventPublisher events) {
+                                  LeadRepository leadRepository, ApplicationEventPublisher events,
+                                  TenantLookup tenantLookup, TenantScope tenantScope,
+                                  TransactionTemplate transactionTemplate) {
         this.channelRepository = channelRepository;
         this.conversationRepository = conversationRepository;
         this.messageRepository = messageRepository;
         this.leadRepository = leadRepository;
         this.events = events;
+        this.tenantLookup = tenantLookup;
+        this.tenantScope = tenantScope;
+        this.transactionTemplate = transactionTemplate;
     }
 
-    @Transactional
+    /**
+     * Um mesmo payload pode trazer números de empresas diferentes. Cada número é processado na própria transação,
+     * vinculada à empresa dona dele (RLS). Se um falhar, a Meta reenvia o payload e os já gravados são ignorados
+     * pela idempotência do {@code wamid}.
+     */
     public void process(WhatsAppWebhookPayload payload) {
         if (payload.entry() == null) {
             return;
         }
         for (Entry entry : payload.entry()) {
             for (Change change : nullSafe(entry.changes())) {
-                if ("messages".equals(change.field()) && change.value() != null) {
-                    processValue(change.value());
+                if ("messages".equals(change.field()) && change.value() != null && change.value().metadata() != null) {
+                    transactionTemplate.executeWithoutResult(status -> processValue(change.value()));
                 }
             }
         }
     }
 
     private void processValue(Value value) {
-        if (value.metadata() == null) {
-            return;
-        }
-        Optional<WhatsAppChannel> channel = channelRepository.findByPhoneNumberIdAndActiveTrue(value.metadata().phoneNumberId());
+        String phoneNumberId = value.metadata().phoneNumberId();
+        tenantLookup.byWhatsAppPhoneNumberId(phoneNumberId).ifPresent(tenantScope::bind);
+        Optional<WhatsAppChannel> channel = channelRepository.findByPhoneNumberIdAndActiveTrue(phoneNumberId);
         if (channel.isEmpty()) {
-            log.warn("Webhook do WhatsApp para phone_number_id sem empresa vinculada: {}", value.metadata().phoneNumberId());
+            log.warn("Webhook do WhatsApp para phone_number_id sem empresa vinculada: {}", phoneNumberId);
             return;
         }
         for (InboundMessage inbound : nullSafe(value.messages())) {

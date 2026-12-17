@@ -3,6 +3,7 @@ package com.vaultra.crm.messaging.whatsapp;
 import com.vaultra.crm.common.exception.BusinessException;
 import com.vaultra.crm.security.AuthenticatedUser;
 import com.vaultra.crm.security.SecretCipher;
+import com.vaultra.crm.security.TenantLookup;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
@@ -26,13 +27,18 @@ public class WhatsAppSettingsController {
 
     private final WhatsAppChannelRepository channelRepository;
     private final SecretCipher secretCipher;
+    private final TenantLookup tenantLookup;
 
-    public WhatsAppSettingsController(WhatsAppChannelRepository channelRepository, SecretCipher secretCipher) {
+    public WhatsAppSettingsController(WhatsAppChannelRepository channelRepository, SecretCipher secretCipher,
+                                      TenantLookup tenantLookup) {
         this.channelRepository = channelRepository;
         this.secretCipher = secretCipher;
+        this.tenantLookup = tenantLookup;
     }
 
+    /** Precisa de transação: é nela que a empresa do JWT é definida para o RLS (consulta fora dela não vê nada). */
     @GetMapping
+    @Transactional(readOnly = true)
     public ResponseEntity<ChannelResponse> get(AuthenticatedUser user) {
         return channelRepository.findByTenantId(user.tenantId())
                 .map(ChannelResponse::of)
@@ -43,13 +49,15 @@ public class WhatsAppSettingsController {
     @PutMapping
     @Transactional
     public ChannelResponse save(AuthenticatedUser user, @Valid @RequestBody ChannelRequest request) {
-        if (channelRepository.existsByPhoneNumberIdAndTenantIdNot(request.phoneNumberId(), user.tenantId())) {
+        String phoneNumberId = request.phoneNumberId().trim();
+        // O número é único na plataforma: a checagem precisa enxergar as outras empresas (RLS).
+        if (tenantLookup.byWhatsAppPhoneNumberId(phoneNumberId).filter(owner -> !owner.equals(user.tenantId())).isPresent()) {
             throw new BusinessException("PHONE_NUMBER_IN_USE", "Este número já está vinculado a outra empresa",
                     HttpStatus.CONFLICT);
         }
         WhatsAppChannel channel = channelRepository.findByTenantId(user.tenantId())
                 .orElseGet(() -> new WhatsAppChannel(user.tenantId()));
-        channel.setPhoneNumberId(request.phoneNumberId().trim());
+        channel.setPhoneNumberId(phoneNumberId);
         channel.setDisplayPhoneNumber(request.displayPhoneNumber());
         channel.setBusinessAccountId(request.businessAccountId());
         if (request.accessToken() != null && !request.accessToken().isBlank()) {

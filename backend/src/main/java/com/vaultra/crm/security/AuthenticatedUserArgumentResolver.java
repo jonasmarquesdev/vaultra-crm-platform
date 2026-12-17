@@ -13,6 +13,7 @@ import org.springframework.web.context.request.NativeWebRequest;
 import org.springframework.web.method.support.HandlerMethodArgumentResolver;
 import org.springframework.web.method.support.ModelAndViewContainer;
 
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -33,11 +34,17 @@ public class AuthenticatedUserArgumentResolver implements HandlerMethodArgumentR
     }
 
     public static AuthenticatedUser current() {
+        return find().orElseThrow(() ->
+                new AuthenticationCredentialsNotFoundException("Requisição sem usuário autenticado"));
+    }
+
+    /** Usuário do JWT da thread atual, se houver (vazio em login, webhooks e tarefas agendadas). */
+    public static Optional<AuthenticatedUser> find() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         if (authentication instanceof JwtAuthenticationToken token) {
-            return fromJwt(token.getToken());
+            return Optional.of(fromJwt(token.getToken()));
         }
-        throw new AuthenticationCredentialsNotFoundException("Requisição sem usuário autenticado");
+        return Optional.empty();
     }
 
     static AuthenticatedUser fromJwt(Jwt jwt) {

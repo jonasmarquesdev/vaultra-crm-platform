@@ -11,6 +11,8 @@ import com.vaultra.crm.config.AppProperties;
 import com.vaultra.crm.pipeline.PipelineService;
 import com.vaultra.crm.security.AuthenticatedUser;
 import com.vaultra.crm.security.JwtService;
+import com.vaultra.crm.security.TenantLookup;
+import com.vaultra.crm.security.TenantScope;
 import com.vaultra.crm.tenant.Tenant;
 import com.vaultra.crm.tenant.TenantRepository;
 import com.vaultra.crm.user.Role;
@@ -45,11 +47,14 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final AppProperties properties;
+    private final TenantLookup tenantLookup;
+    private final TenantScope tenantScope;
     private final SecureRandom random = new SecureRandom();
 
     public AuthService(TenantRepository tenantRepository, UserRepository userRepository,
                        RefreshTokenRepository refreshTokenRepository, PipelineService pipelineService,
-                       CatalogService catalogService, PasswordEncoder passwordEncoder, JwtService jwtService, AppProperties properties) {
+                       CatalogService catalogService, PasswordEncoder passwordEncoder, JwtService jwtService,
+                       AppProperties properties, TenantLookup tenantLookup, TenantScope tenantScope) {
         this.tenantRepository = tenantRepository;
         this.userRepository = userRepository;
         this.refreshTokenRepository = refreshTokenRepository;
@@ -58,6 +63,8 @@ public class AuthService {
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
         this.properties = properties;
+        this.tenantLookup = tenantLookup;
+        this.tenantScope = tenantScope;
     }
 
     /**
@@ -67,11 +74,13 @@ public class AuthService {
     @Transactional
     public TokenResponse register(RegisterRequest request) {
         String email = request.email().trim().toLowerCase();
-        if (userRepository.existsByEmailIgnoreCase(email)) {
+        if (tenantLookup.byUserEmail(email).isPresent()) {
             throw new BusinessException("EMAIL_IN_USE", "Já existe uma conta com este e-mail", HttpStatus.CONFLICT);
         }
         Tenant tenant = tenantRepository.save(new Tenant(request.companyName().trim(),
                 properties.billing().defaultTimezone(), properties.billing().defaultSeats()));
+        // O id já existe, mas os INSERTs só saem no flush: a empresa nova vale para todos eles.
+        tenantScope.bind(tenant.getId());
         User admin = userRepository.save(new User(tenant.getId(), request.name().trim(), email,
                 passwordEncoder.encode(request.password()), Role.ADMIN_EMPRESA));
         pipelineService.createDefaultStages(tenant.getId());
@@ -80,9 +89,12 @@ public class AuthService {
         return issueTokens(admin, tenant);
     }
 
+    /** Sem empresa para o e-mail, nada é vinculado e a busca abaixo não encontra ninguém (RLS). */
     @Transactional
     public TokenResponse login(LoginRequest request) {
-        User user = userRepository.findByEmailIgnoreCase(request.email().trim())
+        String email = request.email().trim();
+        tenantLookup.byUserEmail(email).ifPresent(tenantScope::bind);
+        User user = userRepository.findByEmailIgnoreCase(email)
                 .filter(User::isActive)
                 .filter(candidate -> passwordEncoder.matches(request.password(), candidate.getPasswordHash()))
                 .orElseThrow(() -> new BusinessException("INVALID_CREDENTIALS", INVALID_CREDENTIALS,
@@ -97,7 +109,9 @@ public class AuthService {
      */
     @Transactional(noRollbackFor = BusinessException.class)
     public TokenResponse refresh(String rawRefreshToken) {
-        RefreshToken current = refreshTokenRepository.findByTokenHash(hash(rawRefreshToken))
+        String tokenHash = hash(rawRefreshToken);
+        tenantLookup.byRefreshTokenHash(tokenHash).ifPresent(tenantScope::bind);
+        RefreshToken current = refreshTokenRepository.findByTokenHash(tokenHash)
                 .orElseThrow(AuthService::invalidSession);
 
         if (current.getRevokedAt() != null) {
@@ -120,7 +134,9 @@ public class AuthService {
 
     @Transactional
     public void logout(String rawRefreshToken) {
-        refreshTokenRepository.findByTokenHash(hash(rawRefreshToken)).ifPresent(RefreshToken::revoke);
+        String tokenHash = hash(rawRefreshToken);
+        tenantLookup.byRefreshTokenHash(tokenHash).ifPresent(tenantScope::bind);
+        refreshTokenRepository.findByTokenHash(tokenHash).ifPresent(RefreshToken::revoke);
     }
 
     @Transactional(readOnly = true)
@@ -130,11 +146,11 @@ public class AuthService {
         return MeResponse.of(user, loadTenant(user));
     }
 
-    /** Remove diariamente tokens expirados há mais de 7 dias. */
+    /** Remove diariamente tokens expirados há mais de 7 dias, de todas as empresas. */
     @Scheduled(cron = "0 30 3 * * *")
     @Transactional
     public void purgeExpiredRefreshTokens() {
-        refreshTokenRepository.deleteExpiredBefore(Instant.now().minus(Duration.ofDays(7)));
+        refreshTokenRepository.purgeExpiredBefore(Instant.now().minus(Duration.ofDays(7)));
     }
 
     private TokenResponse issueTokens(User user, Tenant tenant) {

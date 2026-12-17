@@ -43,8 +43,10 @@ public abstract class IntegrationTest {
     @DynamicPropertySource
     static void properties(DynamicPropertyRegistry registry) {
         registry.add("spring.datasource.url", TestDatabase::jdbcUrl);
-        registry.add("spring.datasource.username", () -> "postgres");
-        registry.add("spring.datasource.password", () -> "postgres");
+        registry.add("spring.datasource.username", () -> TestDatabase.APP_USER);
+        registry.add("spring.datasource.password", () -> TestDatabase.APP_PASSWORD);
+        registry.add("spring.flyway.user", () -> TestDatabase.ADMIN_USER);
+        registry.add("spring.flyway.password", () -> "postgres");
         registry.add("app.jwt.secret", () -> Base64.getEncoder().encodeToString(
                 "chave-jwt-de-teste-com-mais-de-256-bits-para-hs256".getBytes(StandardCharsets.UTF_8)));
         registry.add("app.encryption.key", () -> Base64.getEncoder().encodeToString(
@@ -67,8 +69,11 @@ public abstract class IntegrationTest {
     @Autowired
     protected ObjectMapper mapper;
 
-    @Autowired
-    protected JdbcClient jdbc;
+    /**
+     * Conexão de superusuário, que ignora o RLS: para preparar cenários e conferir o banco. A aplicação usa outra
+     * conexão ({@code vaultra_app}), sujeita às políticas.
+     */
+    protected final JdbcClient jdbc = TestDatabase.adminJdbc();
 
     protected Api api;
 

@@ -50,8 +50,27 @@ Modelo **banco compartilhado, schema compartilhado, coluna `tenant_id`**.
 
 Filtros automáticos do Hibernate (`@TenantId`/`@Filter`) foram dispensados de propósito. O filtro explícito
 deixa claro em cada consulta de onde vem o tenant e funciona igual em JPA, JPQL e SQL nativo (dashboard).
-**Evolução recomendada**: ativar Row-Level Security no PostgreSQL (`SET app.tenant_id` por transação) como
-segunda camada de defesa.
+
+### Segunda camada: Row-Level Security (RLS) no PostgreSQL
+
+Se uma consulta esquecer o filtro por `tenant_id`, o próprio banco esconde e recusa as linhas de outra empresa.
+Fonte: [`V5__isolamento_por_empresa_com_rls.sql`](../backend/src/main/resources/db/migration/V5__isolamento_por_empresa_com_rls.sql).
+
+| Peça | Como funciona |
+|---|---|
+| Políticas | Toda tabela com `tenant_id` (e `tenants`, pelo `id`) tem RLS e a política `tenant_isolation`: `USING` filtra leituras, atualizações e exclusões; `WITH CHECK` recusa gravar linha de outra empresa. `stripe_events` não tem empresa e fica fora |
+| Papéis | A API conecta como `vaultra_app` (só DML, sem `BYPASSRLS`, não é dono das tabelas). As migrations rodam com o dono (`FLYWAY_USERNAME`), que não é afetado pelas políticas |
+| Empresa da transação | `TenantTransactionManager` executa `set_config('app.tenant_id', <tenant do JWT>, true)` logo após o `BEGIN`. O valor é local à transação: some no commit e funciona com o PgBouncer do Neon em modo transação |
+| Sem empresa | As tabelas aparecem vazias e não aceitam gravação (falha fechada). Toda consulta precisa estar numa transação; os métodos `find...` declarados nos repositórios não abrem uma sozinhos |
+| Fluxos sem JWT | Login, refresh, logout e webhooks descobrem a empresa com o `TenantLookup` (funções `SECURITY DEFINER` que devolvem só o `tenant_id`) e chamam `TenantScope.bind`. Uma transação pertence a uma única empresa; cada número do webhook do WhatsApp é processado na própria transação |
+| Verificação na subida | `RowLevelSecurityConfig` interrompe a inicialização se o usuário do banco ignorar o RLS (superusuário, `BYPASSRLS` ou dono das tabelas) |
+| Testes | `RowLevelSecurityIT` confere que toda tabela com `tenant_id` tem RLS e política, e que consultas sem filtro só enxergam a empresa da transação |
+
+Ao criar uma tabela com `tenant_id`, inclua na mesma migration o `enable row level security` e a política
+`tenant_isolation`. As permissões do `vaultra_app` já vêm por `alter default privileges`.
+
+O RLS protege contra erros de lógica na aplicação. Ele não protege contra SQL injection, que poderia trocar o
+`app.tenant_id`. Contra isso continuam valendo as consultas parametrizadas.
 
 ## 3. Autenticação e perfis (RBAC)
 
@@ -176,7 +195,7 @@ backend/src/main/java/com/vaultra/crm/
 │   └── whatsapp/  canal por empresa, gateway da Cloud API, webhook, assinatura HMAC
 ├── pipeline/      etapas do funil
 ├── realtime/      hub SSE por empresa
-├── security/      JWT, RBAC, bloqueio por assinatura, cifra de segredos
+├── security/      JWT, RBAC, bloqueio por assinatura, cifra de segredos, empresa da transação (RLS)
 ├── tenant/        empresa e status da assinatura
 └── user/          usuários e gestão da equipe
 
@@ -200,7 +219,7 @@ Cores, logo, tipografia e tom de voz da interface: [identidade-visual.md](identi
 |---|---|---|
 | **Scale to zero**: o compute suspende após ~5 min ocioso | A primeira requisição depois da pausa tem *cold start* (centenas de ms a poucos segundos) | `connection-timeout` de 30 s; `minimum-idle: 0` e `idle-timeout` curto deixam o pool esvaziar e o compute suspender |
 | **Limite de conexões** | Pools grandes esgotam o limite | Usar a URL **pooled** (`-pooler`, PgBouncer) e `maximum-pool-size` 5 |
-| **PgBouncer em modo transação** | Locks de sessão e alguns comandos não funcionam pelo pooler | Flyway usa a URL **direta** (`FLYWAY_URL`) |
+| **PgBouncer em modo transação** | Locks de sessão e alguns comandos não funcionam pelo pooler; um `SET` de sessão pode ir parar em outra conexão | Flyway usa a URL **direta** (`FLYWAY_URL`). A empresa do RLS é definida com `set_config(..., true)`, local à transação |
 | **Armazenamento e horas de compute limitados** | Histórico de mensagens cresce rápido | Monitorar; arquivar mensagens antigas ou migrar para plano pago |
 
 Alternativas gratuitas compatíveis (PostgreSQL puro, sem mudar código): **Supabase** (sem *scale to zero*,
@@ -224,7 +243,15 @@ Bugs e ajustes encontrados nos testes e ainda não resolvidos estão em [pendenc
 1. **Rodar localmente**: siga o [README](../README.md) com `BILLING_ENFORCE_SUBSCRIPTION=false`.
 2. **NeonDB**: crie o projeto (região `aws-sa-east-1`) e copie as duas connection strings. Use a *pooled* em
    `DATABASE_URL` (`jdbc:postgresql://ep-...-pooler.../vaultra?sslmode=require`) e a *direta* em `FLYWAY_URL`.
-   Suba a API e confira as migrations.
+   1. Em `FLYWAY_USERNAME`/`FLYWAY_PASSWORD`, use o papel padrão do projeto (dono das tabelas, ex.: `neondb_owner`).
+   2. Suba a API uma vez. As migrations rodam e a V5 cria o papel `vaultra_app` sem login. A API então para,
+      porque ainda não consegue conectar com ele.
+   3. No SQL Editor do Neon, como o dono, libere o login com uma senha forte (`openssl rand -base64 32`):
+      `alter role vaultra_app with login password '<senha>';`. Use esse papel criado por SQL, e não um papel
+      criado pelo console: os do console entram no `neon_superuser` com privilégios administrativos. Se o papel
+      ignorar o RLS, a API se recusa a subir.
+   4. Coloque `DATABASE_USERNAME=vaultra_app` e a senha em `DATABASE_PASSWORD`, suba a API de novo e confira no
+      log que ela iniciou (a verificação do RLS roda na inicialização).
 3. **Stripe (modo teste)**:
    1. Crie um produto com preço recorrente **por unidade** (assento) e coloque o `price_...` em `STRIPE_PRICE_ID`.
    2. Ative o Customer Portal em *Settings > Billing > Customer portal*, permitindo alterar a quantidade.
@@ -241,5 +268,6 @@ Bugs e ajustes encontrados nos testes e ainda não resolvidos estão em [pendenc
       teste e acompanhe a conversa aparecer em tempo real em Atendimento.
    5. Depois disso: templates aprovados (listar e enviar com variáveis), download de mídia, tratamento do nono
       dígito e Embedded Signup para cada empresa conectar o próprio número sem copiar token.
-5. **Endurecimento para produção**: RLS no Postgres, rate limiting no login, observabilidade (logs
-   estruturados e métricas), o broadcast do SSE entre instâncias e um pipeline de CI rodando `./mvnw verify`.
+5. **Endurecimento para produção**: rate limiting no login, observabilidade (logs estruturados e métricas), o
+   broadcast do SSE entre instâncias e um pipeline de CI rodando `./mvnw verify`. O RLS no Postgres já está
+   ativo (seção 2).

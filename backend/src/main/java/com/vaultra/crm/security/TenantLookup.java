@@ -1,0 +1,50 @@
+package com.vaultra.crm.security;
+
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Component;
+
+import java.util.Objects;
+import java.util.Optional;
+import java.util.UUID;
+
+/**
+ * Descobre a empresa dona de um identificador global (e-mail de login, refresh token, customer do Stripe, número
+ * do WhatsApp) antes de existir uma empresa na transação. Usa as funções SECURITY DEFINER da migration V5, que
+ * devolvem só o {@code tenant_id}: o restante do fluxo chama {@link TenantScope#bind(UUID)} e segue sujeito ao RLS.
+ */
+@Component
+public class TenantLookup {
+
+    private final JdbcClient jdbc;
+
+    public TenantLookup(JdbcClient jdbc) {
+        this.jdbc = jdbc;
+    }
+
+    /** Também responde se o e-mail já está em uso, já que ele é único na plataforma. */
+    public Optional<UUID> byUserEmail(String email) {
+        return lookup("select app_tenant_of_user_email(:value)", email);
+    }
+
+    public Optional<UUID> byRefreshTokenHash(String tokenHash) {
+        return lookup("select app_tenant_of_refresh_token(:value)", tokenHash);
+    }
+
+    public Optional<UUID> byStripeCustomer(String customerId) {
+        return lookup("select app_tenant_of_stripe_customer(:value)", customerId);
+    }
+
+    public Optional<UUID> byWhatsAppPhoneNumberId(String phoneNumberId) {
+        return lookup("select app_tenant_of_whatsapp_number(:value)", phoneNumberId);
+    }
+
+    private Optional<UUID> lookup(String sql, String value) {
+        if (value == null) {
+            return Optional.empty();
+        }
+        // A função devolve NULL quando não encontra: uma linha com valor nulo.
+        return jdbc.sql(sql).param("value", value).query(UUID.class).list().stream()
+                .filter(Objects::nonNull)
+                .findFirst();
+    }
+}

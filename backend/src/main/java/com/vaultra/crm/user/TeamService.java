@@ -3,6 +3,7 @@ package com.vaultra.crm.user;
 import com.vaultra.crm.common.exception.BusinessException;
 import com.vaultra.crm.common.exception.NotFoundException;
 import com.vaultra.crm.security.AuthenticatedUser;
+import com.vaultra.crm.security.TenantLookup;
 import com.vaultra.crm.tenant.Tenant;
 import com.vaultra.crm.tenant.TenantRepository;
 import com.vaultra.crm.user.TeamDtos.CreateMemberRequest;
@@ -22,12 +23,14 @@ public class TeamService {
     private final UserRepository userRepository;
     private final TenantRepository tenantRepository;
     private final PasswordEncoder passwordEncoder;
+    private final TenantLookup tenantLookup;
 
     public TeamService(UserRepository userRepository, TenantRepository tenantRepository,
-                       PasswordEncoder passwordEncoder) {
+                       PasswordEncoder passwordEncoder, TenantLookup tenantLookup) {
         this.userRepository = userRepository;
         this.tenantRepository = tenantRepository;
         this.passwordEncoder = passwordEncoder;
+        this.tenantLookup = tenantLookup;
     }
 
     @Transactional(readOnly = true)
@@ -40,7 +43,8 @@ public class TeamService {
     @Transactional
     public MemberResponse create(AuthenticatedUser actor, CreateMemberRequest request) {
         String email = request.email().trim().toLowerCase();
-        if (userRepository.existsByEmailIgnoreCase(email)) {
+        // O e-mail é único na plataforma: a checagem precisa enxergar todas as empresas, não só a do admin (RLS).
+        if (tenantLookup.byUserEmail(email).isPresent()) {
             throw new BusinessException("EMAIL_IN_USE", "Já existe uma conta com este e-mail", HttpStatus.CONFLICT);
         }
         ensureSeatAvailable(actor.tenantId());

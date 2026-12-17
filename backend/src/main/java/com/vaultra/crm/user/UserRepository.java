@@ -9,11 +9,9 @@ import java.util.UUID;
 
 public interface UserRepository extends JpaRepository<User, UUID> {
 
+    /** Só encontra usuários da empresa da transação (RLS). Para saber se o e-mail existe na plataforma, use o TenantLookup. */
     @Query("select u from User u where lower(u.email) = lower(:email)")
     Optional<User> findByEmailIgnoreCase(String email);
-
-    @Query("select count(u) > 0 from User u where lower(u.email) = lower(:email)")
-    boolean existsByEmailIgnoreCase(String email);
 
     Optional<User> findByIdAndTenantId(UUID id, UUID tenantId);
 

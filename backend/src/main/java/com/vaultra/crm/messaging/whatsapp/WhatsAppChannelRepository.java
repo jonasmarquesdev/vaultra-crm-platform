@@ -7,10 +7,8 @@ import java.util.UUID;
 
 public interface WhatsAppChannelRepository extends JpaRepository<WhatsAppChannel, UUID> {
 
-    /** Usado pelo webhook: o tenant é descoberto a partir do número que recebeu a mensagem. */
+    /** Usado pelo webhook, depois de vincular à transação a empresa dona do número (TenantLookup + RLS). */
     Optional<WhatsAppChannel> findByPhoneNumberIdAndActiveTrue(String phoneNumberId);
 
     Optional<WhatsAppChannel> findByTenantId(UUID tenantId);
-
-    boolean existsByPhoneNumberIdAndTenantIdNot(String phoneNumberId, UUID tenantId);
 }

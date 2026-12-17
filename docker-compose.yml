@@ -11,6 +11,8 @@ services:
       - "5432:5432"
     volumes:
       - vaultra-pgdata:/var/lib/postgresql/data
+      # Cria o papel vaultra_app (usado pela API) na primeira inicialização do volume.
+      - ./docker/postgres:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U vaultra -d vaultra"]
       interval: 5s

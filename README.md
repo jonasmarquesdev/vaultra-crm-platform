@@ -45,6 +45,14 @@ Pré-requisitos: JDK 21, Node.js 20+, Docker (ou um PostgreSQL 15+ acessível).
    docker compose up -d postgres
    ```
 
+   A API conecta com o papel `vaultra_app`, sujeito ao Row-Level Security, e as migrations usam o dono das
+   tabelas (`vaultra`). O compose cria o `vaultra_app` na primeira inicialização do volume. Se o volume já
+   existia antes da migration V5, crie o papel uma vez:
+
+   ```bash
+   docker compose exec -T postgres psql -U vaultra -d vaultra < docker/postgres/01-papel-da-api.sql
+   ```
+
 2. **API** (porta 8080). O Maven Wrapper baixa o Maven na primeira execução.
 
    ```bash
@@ -54,7 +62,9 @@ Pré-requisitos: JDK 21, Node.js 20+, Docker (ou um PostgreSQL 15+ acessível).
    ```
 
    As migrations do Flyway rodam na inicialização. Com `BILLING_ENFORCE_SUBSCRIPTION=false` o CRM funciona
-   sem Stripe configurado.
+   sem Stripe configurado. Se o seu `.env` é anterior ao RLS, ajuste `DATABASE_USERNAME`/`DATABASE_PASSWORD` para
+   `vaultra_app` e inclua `FLYWAY_USERNAME`/`FLYWAY_PASSWORD` (veja o `.env.example`). Com o dono das tabelas ou
+   um superusuário, a API se recusa a subir.
 
 3. **Web** (porta 3000)
 
@@ -78,13 +88,15 @@ cd ../frontend && npm run lint && npm run build
 
 Os testes de integração (`backend/src/test/java/com/vaultra/crm/integration`) sobem a aplicação completa em
 porta aleatória com `@SpringBootTest` e fazem chamadas HTTP reais. O banco é um **PostgreSQL 17 embutido**
-(embedded-postgres da Zonky; os binários vêm pelo Maven, sem Docker), com as migrations do Flyway aplicadas.
+(embedded-postgres da Zonky; os binários vêm pelo Maven, sem Docker), com as migrations do Flyway aplicadas
+pelo superusuário e a aplicação conectada como `vaultra_app`, como em produção.
 A WhatsApp Cloud API é simulada por um servidor HTTP local, e os webhooks do Stripe e da Meta são assinados
 com HMAC como em produção. Eles cobrem:
 
 - autenticação e refresh token;
 - bloqueio por assinatura e assentos;
 - isolamento entre empresas e RBAC;
+- Row-Level Security (toda tabela com `tenant_id` protegida, consultas sem filtro só veem a própria empresa);
 - leads, funil, follow-ups e dashboard;
 - WhatsApp (entrada, envio, status, janela de 24h);
 - SSE.

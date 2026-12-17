@@ -16,7 +16,7 @@ public interface RefreshTokenRepository extends JpaRepository<RefreshToken, UUID
     @Query("update RefreshToken t set t.revokedAt = :now where t.userId = :userId and t.revokedAt is null")
     int revokeAllForUser(UUID userId, Instant now);
 
-    @Modifying
-    @Query("delete from RefreshToken t where t.expiresAt < :threshold")
-    int deleteExpiredBefore(Instant threshold);
+    /** Limpeza de todas as empresas pela função SECURITY DEFINER da V5: a tarefa agendada não tem empresa (RLS). */
+    @Query(value = "select app_purge_expired_refresh_tokens(:threshold)", nativeQuery = true)
+    long purgeExpiredBefore(Instant threshold);
 }
