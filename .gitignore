@@ -18,6 +18,11 @@ frontend/out/
 frontend/next-env.d.ts
 frontend/*.tsbuildinfo
 
+# Documentação (Docusaurus)
+.doc/node_modules/
+.doc/build/
+.doc/.docusaurus/
+
 # IDEs e SO
 .idea/
 *.iml

@@ -1,0 +1,9 @@
+{
+  "label": "Regras de negócio",
+  "position": 2,
+  "collapsed": false,
+  "link": {
+    "type": "doc",
+    "id": "regras-de-negocio/visao-geral"
+  }
+}

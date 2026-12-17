@@ -1,0 +1,170 @@
+---
+title: Equipe, perfis e acesso
+sidebar_position: 9
+description: Cadastro da empresa, login e sessão, perfis de acesso e o que cada um pode fazer, gestão da equipe e isolamento entre empresas.
+---
+
+# Equipe, perfis e acesso
+
+Esta página reúne como uma empresa entra no Vaultra, como as pessoas acessam o CRM, o que cada perfil vê e faz, e como o administrador gerencia a equipe.
+
+## Cadastro da empresa
+
+- O cadastro é público, na tela de criar conta. Ele pede o nome da empresa, o nome da pessoa, e-mail, senha e uma sugestão inicial para o catálogo de serviços.
+- Quem cadastra a empresa vira o primeiro usuário, com o perfil Administrador (`ADMIN_EMPRESA`).
+- Junto com a empresa, o CRM cria:
+  - a assinatura em Aguardando ativação (`INCOMPLETE`), com 3 assentos (valor padrão; ver [Assinatura e cobrança](./assinatura-e-cobranca.md));
+  - o fuso horário `America/Sao_Paulo` (valor padrão), usado, por exemplo, no filtro de follow-ups de hoje;
+  - o funil padrão, com cinco etapas (ver [Funil e oportunidades](./funil-e-oportunidades.md));
+  - o catálogo inicial de serviços, com os itens ajustados na tela ou os da sugestão escolhida (ver [Catálogo de serviços](./catalogo-de-servicos.md)).
+- O e-mail não pode estar em uso em nenhuma empresa da plataforma: "Já existe uma conta com este e-mail". A comparação ignora maiúsculas e minúsculas.
+- Validações: nome da empresa com até 160 caracteres, nome da pessoa com até 120, e-mail válido com até 254 e senha de 8 a 72 caracteres.
+- Logo após o cadastro, a pessoa já está logada e vai para a tela Assinatura, com o aviso "Conta criada! Ative a assinatura para liberar o CRM para a equipe."
+
+## Login
+
+- O login pede só e-mail e senha. Como o e-mail é único na plataforma, não é preciso escolher a empresa.
+- O e-mail não diferencia maiúsculas de minúsculas.
+- E-mail inexistente, senha errada e usuário desativado recebem a mesma resposta: "E-mail ou senha inválidos".
+- O login funciona mesmo com a assinatura bloqueada. Nesse caso, a pessoa só consegue usar a tela Assinatura.
+- Cada login com senha atualiza o Último acesso mostrado na tela Equipe. A renovação automática da sessão não atualiza esse campo.
+- Depois do login, a pessoa volta para a página que tentava abrir. Sem página de destino, vai para o Dashboard.
+
+## Sessão
+
+- A sessão tem duas credenciais: a de acesso, válida por 15 minutos, e a de renovação, válida por 30 dias.
+- Quando o acesso vence, o CRM renova a sessão sozinho, sem pedir login.
+- Cada renovação troca a credencial de renovação por uma nova e reinicia a contagem de 30 dias. Quem usa o CRM pelo menos uma vez a cada 30 dias continua conectado. Depois de 30 dias sem uso, é preciso entrar de novo.
+- Cada credencial de renovação só pode ser usada uma vez:
+  - se uma credencial já trocada for apresentada de novo até 30 segundos depois da troca, ela só é recusada (isso acontece com requisições simultâneas do mesmo navegador);
+  - depois desses 30 segundos, o CRM trata o caso como possível vazamento e encerra todas as sessões do usuário, em todos os dispositivos.
+- Sair encerra só a sessão daquele navegador. Os outros dispositivos continuam conectados.
+- Quando a sessão acaba, a pessoa volta para a tela de login.
+- As credenciais ficam em cookies que o código da página não consegue ler (ver [arquitetura](../tecnico/arquitetura.md), seções 1 e 3).
+- Nota para devs: as durações vêm de `JWT_ACCESS_TOKEN_TTL` (padrão 15 min) e `JWT_REFRESH_TOKEN_TTL` (padrão 30 dias).
+
+## Perfis
+
+| Perfil | Valor | Papel |
+|---|---|---|
+| Administrador | `ADMIN_EMPRESA` | Vê todos os dados da empresa, gerencia equipe, assinatura, WhatsApp e catálogo, e atribui registros a qualquer membro. |
+| Vendedor | `VENDEDOR` | Trabalha os próprios leads, oportunidades e follow-ups. |
+| Atendente | `ATENDENTE` | Atende as conversas do WhatsApp e trabalha os próprios leads e follow-ups. |
+
+- Hoje Vendedor e Atendente têm exatamente as mesmas permissões. A diferença é só o nome (ver A confirmar).
+- Uma empresa pode ter mais de um Administrador.
+- O menu do Vendedor e do Atendente não mostra Equipe nem os itens de Configurações (Assinatura, WhatsApp e Serviços).
+- Se Vendedor ou Atendente abrirem Equipe, Configurações › WhatsApp ou Configurações › Serviços pelo endereço, a tela mostra "Acesso restrito" com o texto "Esta área é exclusiva do administrador da empresa."
+- A tela Assinatura é a exceção: todos os perfis podem abri-la para ver a situação, mas só o Administrador altera.
+
+## Quem pode fazer o quê
+
+Matriz por módulo. Nas linhas abaixo, "enxerga" quer dizer o que o perfil consegue ver naquele módulo, conforme a linha Ver.
+
+| Módulo | Ação | Administrador | Vendedor e Atendente |
+|---|---|---|---|
+| [Dashboard](./dashboard.md) | Ver indicadores | Da empresa inteira, com desempenho por membro | Só os próprios números |
+| [Leads](./leads.md) | Ver | Todos | Os próprios e os sem responsável |
+| Leads | Criar | Sim; o responsável padrão é quem cria | Sim; sempre como responsável |
+| Leads | Editar e excluir | Todos | Os que enxerga |
+| Leads | Definir o responsável | Qualquer membro ativo | Só a si mesmo |
+| [Funil e oportunidades](./funil-e-oportunidades.md) | Ver oportunidades | Todas, com filtro por responsável | Só aquelas em que é o responsável |
+| Funil e oportunidades | Criar, editar, mover de etapa e excluir | Todas | As próprias, em leads que enxerga |
+| Funil e oportunidades | Definir o responsável | Qualquer membro ativo | Só a si mesmo |
+| Funil e oportunidades | Etapas do funil | Só ver | Só ver |
+| [Follow-ups](./follow-ups.md) | Ver | Todos, com filtro por responsável | Só os atribuídos a si |
+| Follow-ups | Criar, editar, concluir, reabrir e excluir | Todos | Só os atribuídos a si |
+| Follow-ups | Atribuir a outro membro | Qualquer membro ativo | Não |
+| [Clientes e pós-venda](./clientes-e-pos-venda.md) | Ver clientes | Todos | Os próprios e os sem responsável |
+| Clientes e pós-venda | Ver tarefas de acompanhamento | Todas | Só as atribuídas a si |
+| Histórico do lead | Ver e registrar interações | Em qualquer lead | Nos leads que enxerga |
+| Histórico do lead | Excluir interação | Qualquer uma | Só as que registrou |
+| [Catálogo de serviços](./catalogo-de-servicos.md) | Ver itens ativos e inativos | Sim | Sim |
+| Catálogo de serviços | Criar, editar, ativar, desativar e reordenar | Sim | Não |
+| [Atendimento](./atendimento-whatsapp.md) | Ver todas as conversas, responder e abrir | Sim | Sim |
+| Atendimento | Iniciar conversa a partir de um lead | Qualquer lead | Leads que enxerga |
+| Configurações › WhatsApp | Ver e alterar o número | Sim | Não |
+| Equipe | Ver membros, criar, mudar perfil, ativar e desativar | Sim | Não |
+| Equipe | Escolher responsável e filtrar por responsável (lista de membros ativos) | Sim | Não aparece nas telas; a lista de nomes dos membros ativos fica disponível só pela API |
+| [Assinatura](./assinatura-e-cobranca.md) | Ver situação e assentos em uso | Sim | Sim |
+| Assinatura | Assinar e abrir o portal de pagamento | Sim | Não |
+
+## Gestão da equipe
+
+- Só o Administrador gerencia a equipe, na tela Equipe.
+- A lista mostra todos os membros, ativos e inativos, em ordem alfabética, com e-mail, perfil, Último acesso ("Nunca acessou" se a pessoa ainda não entrou) e a chave Ativo. A linha do próprio administrador tem a marca "Você".
+- Criar membro (botão Novo membro):
+  - campos: nome (até 120 caracteres), e-mail, senha inicial (8 a 72 caracteres) e perfil, com Vendedor já selecionado;
+  - o e-mail precisa ser único na plataforma ("Já existe uma conta com este e-mail") e é guardado em minúsculas;
+  - o administrador define a senha inicial e a repassa ao novo membro "por um canal seguro". O CRM não envia convite nem e-mail;
+  - o membro já nasce ativo e ocupa um assento. Sem assento livre, a criação é recusada (ver Assentos).
+- Na tela, o administrador muda o perfil e liga ou desliga Ativo de cada membro. Qualquer perfil pode virar qualquer outro, inclusive Administrador.
+- O administrador não pode alterar o próprio perfil ("Você não pode alterar o próprio perfil") nem desativar a própria conta ("Você não pode desativar a própria conta"). Na tela, esses controles ficam desabilitados na linha "Você".
+- Como nenhum administrador consegue rebaixar ou desativar a si mesmo, a empresa mantém pelo menos um administrador ativo. Há uma exceção, descrita em Limitações atuais.
+- Desativar um membro:
+  - impede novos logins e encerra a sessão dele na próxima renovação (ver Quando as mudanças passam a valer);
+  - libera o assento na hora;
+  - não apaga nem redistribui os leads, oportunidades e follow-ups dele. Eles continuam com ele como responsável e ficam visíveis para o administrador, que pode reatribuí-los;
+  - tira o membro das listas de responsável. Ele não pode ser escolhido como responsável de novos registros.
+- Reativar um membro exige assento livre.
+- Não existe exclusão de usuário, só desativação.
+
+## Assentos
+
+- Cada membro ativo ocupa um assento, inclusive os administradores. Membros desativados não contam.
+- O limite é conferido ao criar um membro e ao reativar um membro. Mudar o perfil não consome assento.
+- Sem assento livre, a ação é recusada com "Limite de N usuários do plano atingido. Aumente os assentos na assinatura."
+- O topo da tela Equipe mostra "X de Y assentos em uso". Com todos os assentos ocupados, o botão Novo membro fica desabilitado e aparece o aviso "Todos os assentos estão em uso. Aumente a quantidade em Configurações › Assinatura."
+- Como contratar mais assentos: [Assinatura e cobrança](./assinatura-e-cobranca.md).
+
+## Quando as mudanças passam a valer
+
+- O perfil fica gravado na credencial de acesso, que dura até 15 minutos.
+- Mudança de perfil e desativação passam a valer na próxima renovação da sessão, ou seja, em até 15 minutos. Até lá, a pessoa continua com as permissões anteriores.
+- Na renovação, o membro desativado tem a sessão encerrada e volta para o login, onde o acesso é recusado.
+- A tela Equipe mostra a mudança na hora.
+- Uma conexão de tempo real que já estava aberta continua recebendo os avisos da empresa até ser encerrada, o que pode levar até 30 minutos.
+
+## Isolamento entre empresas
+
+- Cada empresa só vê os próprios dados. Listas, buscas, indicadores e a caixa de atendimento nunca incluem dados de outra empresa.
+- Abrir, alterar ou excluir um registro de outra empresa pelo identificador responde "não encontrado", igual a um registro que não existe. O usuário não consegue saber se o registro existe em outra empresa.
+- O mesmo vale ao vincular registros: usar um lead, uma oportunidade, uma etapa do funil ou um membro de outra empresa responde "não encontrado".
+- Um administrador não consegue gerenciar usuários de outra empresa.
+- Dentro da empresa, um registro fora da visibilidade do perfil também responde "não encontrado". Exemplo: o lead de um colega, para um Vendedor.
+- Ações de administrador tentadas por outro perfil são recusadas como acesso negado.
+- Atribuir um registro a outro membro sem ser administrador é recusado. Exemplo: "Apenas o administrador pode atribuir leads a outros usuários". Oportunidades e follow-ups têm mensagens equivalentes.
+- Só dois dados são únicos na plataforma inteira e podem gerar conflito com outra empresa: o e-mail de login e o número de WhatsApp. A mensagem de conflito diz que o dado já está em uso, sem identificar a empresa.
+- O banco de dados também isola as empresas, como segunda camada de proteção (ver [arquitetura](../tecnico/arquitetura.md), seção 2).
+
+## Limitações atuais
+
+- Não há recuperação nem troca de senha. A senha inicial é definida pelo administrador e não pode ser alterada depois.
+- Não há convite por e-mail.
+- A tela Equipe não permite renomear um membro, e não existe forma de trocar o e-mail de login ([pendências](../pendencias.md), item 5).
+- Não é possível excluir um usuário, só desativá-lo.
+- Desativar um membro não redistribui os registros dele. O administrador precisa reatribuí-los um a um.
+- Mudança de perfil e desativação levam até 15 minutos para valer. Nesse intervalo, um administrador rebaixado ainda consegue executar ações de administrador, inclusive mudar o perfil de outros administradores. Se ele rebaixar quem o rebaixou, a empresa fica sem administrador.
+- Uma pessoa não pode participar de duas empresas com o mesmo e-mail.
+- Não há limite de tentativas de login.
+- Não há opção para o usuário encerrar as sessões em todos os dispositivos.
+- Não é possível alterar o nome da empresa nem o fuso horário depois do cadastro.
+- Vendedor e Atendente têm as mesmas permissões.
+
+## A confirmar
+
+- **Atendente x Vendedor.** A descrição dos perfis no código sugere que o Atendente cuida das conversas e dos próprios leads e follow-ups, sem mencionar oportunidades. Hoje ele tem exatamente as mesmas permissões do Vendedor, inclusive no funil. Definir se os perfis devem ser diferentes.
+- **Desativação imediata.** Desativar não encerra as sessões na hora: elas só falham na próxima renovação. Se o membro for reativado antes de o navegador dele tentar renovar, a sessão anterior volta a funcionar sem novo login. Definir se a desativação deve encerrar as sessões imediatamente.
+- **Administrador rebaixado.** Definir se a mudança de perfil de um administrador deve valer na hora, para evitar o caso de empresa sem administrador descrito em Limitações atuais.
+- **Renomear membro e trocar e-mail.** Já registrado em [pendências](../pendencias.md), item 5.
+
+## Onde está no código
+
+- [AuthService](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/auth/AuthService.java) e [AuthDtos](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/auth/AuthDtos.java): cadastro da empresa, login, renovação e saída.
+- [TeamService](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/user/TeamService.java), [TeamController](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/user/TeamController.java) e [TeamDtos](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/user/TeamDtos.java): gestão da equipe e assentos.
+- [Role](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/user/Role.java): perfis.
+- [SecurityConfig](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/security/SecurityConfig.java) e [JwtService](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/security/JwtService.java): rotas públicas, perfil na credencial de acesso.
+- Visibilidade por perfil: [LeadService](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/lead/LeadService.java), [DealService](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/deal/DealService.java), [FollowUpService](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/followup/FollowUpService.java), [CustomerService](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/customer/CustomerService.java), [InteractionService](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/interaction/InteractionService.java) e [CatalogController](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/catalog/CatalogController.java).
+- Telas: [features/team](https://github.com/jonasmarquesdev/vaultra-crm-platform/tree/development/frontend/src/features/team), [navigation.ts](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/frontend/src/features/shell/navigation.ts) (menu por perfil) e [backend.ts](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/frontend/src/lib/server/backend.ts) (cookies e renovação da sessão).
+- Testes: [AuthIT](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/test/java/com/vaultra/crm/integration/AuthIT.java) e [AccessControlIT](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/test/java/com/vaultra/crm/integration/AccessControlIT.java).
+- Códigos de erro (para devs): `EMAIL_IN_USE`, `INVALID_CREDENTIALS`, `INVALID_REFRESH_TOKEN`, `CANNOT_CHANGE_OWN_ROLE`, `CANNOT_DEACTIVATE_SELF`, `SEAT_LIMIT_REACHED`, `FORBIDDEN_ASSIGNMENT`, `NOT_FOUND`.

@@ -16,9 +16,11 @@ Cada empresa cliente tem dados isolados, equipe própria com perfis de acesso e 
 | Cobrança | Stripe (Checkout, Customer Portal, Webhooks) |
 | Mensageria | WhatsApp Business Cloud API |
 
-Arquitetura, modelo de dados e decisões técnicas: [.doc/arquitetura.md](.doc/arquitetura.md).
+Documentação (site Docusaurus em `.doc/`, veja [Documentação](#documentação)):
 
-Identidade visual (logo, cores, tipografia e tom de voz): [.doc/identidade-visual.md](.doc/identidade-visual.md).
+- Regras de negócio de cada módulo: [.doc/docs/regras-de-negocio](.doc/docs/regras-de-negocio/visao-geral.md).
+- Arquitetura, modelo de dados e decisões técnicas: [.doc/docs/tecnico/arquitetura.md](.doc/docs/tecnico/arquitetura.md).
+- Identidade visual (logo, cores, tipografia e tom de voz): [.doc/docs/identidade-visual.md](.doc/docs/identidade-visual.md).
 
 ## Apresentação
 
@@ -31,7 +33,7 @@ Vídeo de 1 min 12 s com dados fictícios: leads, funil de vendas, clientes e p�
 ```
 backend/    API Spring Boot (módulos por funcionalidade em com.vaultra.crm.*)
 frontend/   Aplicação Next.js (BFF + interface)
-.doc/       Documentação técnica
+.doc/       Documentação: site Docusaurus, páginas em .doc/docs/ e identidade visual
 docker-compose.yml   Postgres local
 ```
 
@@ -109,4 +111,17 @@ com HMAC como em produção. Eles cobrem:
   http://localhost:8080`) e cadastre `https://<túnel>/api/webhooks/whatsapp` no app da Meta, com o mesmo
   `WHATSAPP_VERIFY_TOKEN`.
 
-Passo a passo completo (NeonDB, Stripe e WhatsApp) em [.doc/arquitetura.md#próximos-passos](.doc/arquitetura.md#próximos-passos).
+Passo a passo completo (NeonDB, Stripe e WhatsApp) em [.doc/docs/tecnico/arquitetura.md#próximos-passos](.doc/docs/tecnico/arquitetura.md#próximos-passos).
+
+## Documentação
+
+As páginas ficam em `.doc/docs/` (Markdown) e viram um site com busca, menu por seção e diagramas Mermaid:
+
+```bash
+cd .doc
+npm install
+npm start        # http://localhost:3001 (a porta 3000 é do frontend)
+npm run build    # falha se houver link entre páginas ou imagem quebrada
+```
+
+Como escrever e organizar as páginas: [.doc/docs/index.md](.doc/docs/index.md).

@@ -1,3 +1,9 @@
+---
+sidebar_label: Arquitetura
+sidebar_position: 1
+description: Visão geral técnica, multi-tenancy e RLS, autenticação, integrações, modelo de dados e operação no NeonDB.
+---
+
 # Arquitetura — Vaultra CRM
 
 ## 1. Visão geral
@@ -54,7 +60,7 @@ deixa claro em cada consulta de onde vem o tenant e funciona igual em JPA, JPQL 
 ### Segunda camada: Row-Level Security (RLS) no PostgreSQL
 
 Se uma consulta esquecer o filtro por `tenant_id`, o próprio banco esconde e recusa as linhas de outra empresa.
-Fonte: [`V5__isolamento_por_empresa_com_rls.sql`](../backend/src/main/resources/db/migration/V5__isolamento_por_empresa_com_rls.sql).
+Fonte: [`V5__isolamento_por_empresa_com_rls.sql`](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/resources/db/migration/V5__isolamento_por_empresa_com_rls.sql).
 
 | Peça | Como funciona |
 |---|---|
@@ -90,11 +96,17 @@ O RLS protege contra erros de lógica na aplicação. Ele não protege contra SQ
 | Follow-ups | todos | os atribuídos a si |
 | Conversas (WhatsApp) | inbox compartilhada da empresa | inbox compartilhada da empresa |
 | Dashboard | empresa inteira + desempenho por membro | só os próprios números |
-| Equipe, assinatura, config. WhatsApp | sim | não (403) |
+| Ver o status da assinatura | sim | sim |
+| Equipe, contratar ou alterar a assinatura, config. WhatsApp | sim | não (403) |
+
+Regras completas de cada perfil, da sessão e da gestão da equipe:
+[Equipe, perfis e acesso](../regras-de-negocio/equipe-perfis-e-acesso.md).
 
 ## 4. Cobrança (Stripe)
 
-Plano **por assento**: o preço (`STRIPE_PRICE_ID`) é recorrente e a quantidade é o número de usuários.
+Plano **por assento**: o preço (`STRIPE_PRICE_ID`) é recorrente e a quantidade é o número de usuários. Esta seção
+trata da integração; o que cada status permite e o bloqueio estão em
+[Assinatura e cobrança](../regras-de-negocio/assinatura-e-cobranca.md).
 
 ```mermaid
 sequenceDiagram
@@ -124,6 +136,9 @@ Checkout e Portal prontos, webhooks maduros e assinatura por assento nativa. Com
 `StripeGateway` e `StripeWebhookService`, dá para incluir um segundo provedor depois sem mexer no domínio.
 
 ## 5. WhatsApp Business (Cloud API)
+
+Esta seção trata da integração; as regras do atendimento estão em
+[Atendimento pelo WhatsApp](../regras-de-negocio/atendimento-whatsapp.md).
 
 - Um único app da Meta e um único webhook (`/api/webhooks/whatsapp`) atendem todas as empresas. A empresa é
   identificada pelo `phone_number_id` da tabela `whatsapp_channels`.
@@ -176,7 +191,7 @@ erDiagram
 | `messages` | tenant_id, conversation_id, direction, type, body, external_id (`wamid`, único), status, sent_by_id, occurred_at |
 | `stripe_events` | id do evento (PK), type, processed_at |
 
-Fonte da verdade: [`V1__schema_inicial.sql`](../backend/src/main/resources/db/migration/V1__schema_inicial.sql).
+Fonte da verdade: [`V1__schema_inicial.sql`](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/resources/db/migration/V1__schema_inicial.sql).
 Toda alteração de schema entra como uma nova migration (`V2__...`). O Hibernate roda com `ddl-auto: validate`.
 
 ## 7. Estrutura de pastas
@@ -211,7 +226,7 @@ frontend/src/
 └── types/         tipos do contrato da API
 ```
 
-Cores, logo, tipografia e tom de voz da interface: [identidade-visual.md](identidade-visual.md).
+Cores, logo, tipografia e tom de voz da interface: [identidade-visual.md](../identidade-visual.md).
 
 ## 8. NeonDB: pontos de atenção (plano gratuito)
 
@@ -236,11 +251,11 @@ um Postgres gerenciado com instância sempre ligada elimina o *cold start*.
 - Mensagens de mídia (imagem, áudio, documento) são registradas, mas o conteúdo não é baixado.
 - O dashboard faz as agregações a cada requisição. Com volume alto, vale usar cache ou visões materializadas.
 
-Bugs e ajustes encontrados nos testes e ainda não resolvidos estão em [pendencias.md](pendencias.md).
+Bugs e ajustes encontrados nos testes e ainda não resolvidos estão em [pendencias.md](../pendencias.md).
 
 ## Próximos passos
 
-1. **Rodar localmente**: siga o [README](../README.md) com `BILLING_ENFORCE_SUBSCRIPTION=false`.
+1. **Rodar localmente**: siga o [README](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/README.md) com `BILLING_ENFORCE_SUBSCRIPTION=false`.
 2. **NeonDB**: crie o projeto (região `aws-sa-east-1`) e copie as duas connection strings. Use a *pooled* em
    `DATABASE_URL` (`jdbc:postgresql://ep-...-pooler.../vaultra?sslmode=require`) e a *direta* em `FLYWAY_URL`.
    1. Em `FLYWAY_USERNAME`/`FLYWAY_PASSWORD`, use o papel padrão do projeto (dono das tabelas, ex.: `neondb_owner`).

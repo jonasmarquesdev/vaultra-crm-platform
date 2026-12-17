@@ -1,0 +1,77 @@
+/*
+ * Cores e fonte da identidade Vaultra (ver docs/identidade-visual.md) aplicadas às variáveis do Infima,
+ * o CSS base do Docusaurus. Verde-cofre é a estrutura; o ouro fica restrito ao item ativo do menu.
+ */
+@import url('https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap');
+
+:root {
+  /* cofre-900 e variações para hover/ativo */
+  --ifm-color-primary: #0b3b31;
+  --ifm-color-primary-dark: #0a352c;
+  --ifm-color-primary-darker: #09322a;
+  --ifm-color-primary-darkest: #082922;
+  --ifm-color-primary-light: #0c4136;
+  --ifm-color-primary-lighter: #0d4438;
+  --ifm-color-primary-lightest: #0e4d40;
+
+  --ifm-background-color: #f7f6f2; /* papel */
+  --ifm-background-surface-color: #ffffff; /* card */
+  --ifm-font-color-base: #15201c; /* grafite */
+  --ifm-color-emphasis-300: #e0e4df; /* border */
+  --ifm-toc-border-color: #e0e4df;
+  --ifm-hr-border-color: #e0e4df;
+  --ifm-table-border-color: #e0e4df;
+  --ifm-footer-background-color: #0b3b31;
+  --vaultra-gold: #e3a72f; /* ouro-500 */
+
+  --ifm-font-family-base: 'Geist', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --ifm-font-family-monospace: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --ifm-heading-font-weight: 600;
+  --ifm-code-font-size: 90%;
+  --docusaurus-highlighted-code-line-bg: rgba(11, 59, 49, 0.08);
+}
+
+[data-theme='dark'] {
+  /* cofre-300 e variações */
+  --ifm-color-primary: #6fc3a6;
+  --ifm-color-primary-dark: #64b095;
+  --ifm-color-primary-darker: #5ea68d;
+  --ifm-color-primary-darkest: #4e8974;
+  --ifm-color-primary-light: #7dc9af;
+  --ifm-color-primary-lighter: #85ccb3;
+  --ifm-color-primary-lightest: #9bd5c1;
+
+  --ifm-background-color: #0b1311;
+  --ifm-background-surface-color: #111b18;
+  --ifm-font-color-base: #e6eeea;
+  --ifm-color-emphasis-300: #24312d;
+  --ifm-toc-border-color: #24312d;
+  --ifm-hr-border-color: #24312d;
+  --ifm-table-border-color: #24312d;
+  --ifm-footer-background-color: #071c17;
+  --docusaurus-highlighted-code-line-bg: rgba(111, 195, 166, 0.12);
+}
+
+/* Item ativo do menu lateral: a marca em ouro, como na barra lateral do app. */
+.menu__link--active:not(.menu__link--sublist) {
+  box-shadow: inset 3px 0 0 var(--vaultra-gold);
+}
+
+/* Números alinhados em tabelas de regras e indicadores. */
+.markdown table {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Logos dentro de tabelas (identidade visual) na altura de uma linha. */
+.markdown table img {
+  max-height: 32px;
+}
+
+/* Captura da barra lateral (512px, em 2x): exibida no tamanho real da tela. */
+.markdown img[alt='Barra lateral'] {
+  max-width: 256px;
+}
+
+.navbar__title {
+  font-weight: 500;
+}

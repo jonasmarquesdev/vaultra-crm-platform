@@ -1,6 +1,12 @@
+---
+sidebar_label: Identidade visual
+sidebar_position: 4
+description: Logo, cores, tipografia, componentes e tom de voz da interface do Vaultra.
+---
+
 # Identidade visual — Vaultra CRM
 
-![Capa da identidade Vaultra](identidade-visual/imagens/capa.png)
+![Capa da identidade Vaultra](../identidade-visual/imagens/capa.png)
 
 Vaultra é o CRM das consultorias financeiras: leads, funil de vendas, follow-ups e atendimento pelo WhatsApp num só
 lugar. A identidade junta as duas metades do nome, **cofre** (*vault*: guarda, sigilo, confiança) e **ultra** (ir além,
@@ -8,7 +14,7 @@ resultado): o verde-cofre dá a estrutura e o ouro marca o que rende.
 
 > Relacionamentos que rendem.
 
-No código, a fonte da verdade das cores é [globals.css](../frontend/src/app/globals.css). Esta página explica as
+No código, a fonte da verdade das cores é [globals.css](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/frontend/src/app/globals.css). Esta página explica as
 regras e onde cada peça está (seção [No código](#no-código)).
 
 ## Essência
@@ -32,16 +38,16 @@ pontas redondas. A assinatura não tem container e nunca repete o V: nada de sí
 
 | Versão | Arquivo | Quando usar |
 | --- | --- | --- |
-| <img src="identidade-visual/logos/vaultra-logo.svg" alt="Logo" height="32"> | [vaultra-logo.svg](identidade-visual/logos/vaultra-logo.svg) | Assinatura principal sobre fundos claros (`papel`, `card`, documentos): hastes e `aultra` em `cofre-900`, gota em `ouro-500`. |
-| <img src="identidade-visual/logos/vaultra-simbolo.svg" alt="Símbolo" height="32"> | [vaultra-simbolo.svg](identidade-visual/logos/vaultra-simbolo.svg) | Favicon, ícone do app, avatar em redes sociais. |
-| <img src="identidade-visual/logos/vaultra-simbolo-mono.svg" alt="Símbolo mono" height="32"> | [vaultra-simbolo-mono.svg](identidade-visual/logos/vaultra-simbolo-mono.svg) | Uma tinta só (`cofre-900`): impressão em uma cor, documentos em preto e branco. |
-| — | [vaultra-logo-negativo.svg](identidade-visual/logos/vaultra-logo-negativo.svg) | Sobre `brand`, `sidebar` e fundos escuros: hastes e `aultra` em `papel`, gota em `ouro-500`. É a versão da barra lateral aberta e do login. |
-| — | [vaultra-simbolo-negativo.svg](identidade-visual/logos/vaultra-simbolo-negativo.svg) | Símbolo sem container, sobre superfícies de marca (barra lateral recolhida). |
+| ![Logo](../identidade-visual/logos/vaultra-logo.svg) | [vaultra-logo.svg](../identidade-visual/logos/vaultra-logo.svg) | Assinatura principal sobre fundos claros (`papel`, `card`, documentos): hastes e `aultra` em `cofre-900`, gota em `ouro-500`. |
+| ![Símbolo](../identidade-visual/logos/vaultra-simbolo.svg) | [vaultra-simbolo.svg](../identidade-visual/logos/vaultra-simbolo.svg) | Favicon, ícone do app, avatar em redes sociais. |
+| ![Símbolo mono](../identidade-visual/logos/vaultra-simbolo-mono.svg) | [vaultra-simbolo-mono.svg](../identidade-visual/logos/vaultra-simbolo-mono.svg) | Uma tinta só (`cofre-900`): impressão em uma cor, documentos em preto e branco. |
+| — | [vaultra-logo-negativo.svg](../identidade-visual/logos/vaultra-logo-negativo.svg) | Sobre `brand`, `sidebar` e fundos escuros: hastes e `aultra` em `papel`, gota em `ouro-500`. É a versão da barra lateral aberta e do login. |
+| — | [vaultra-simbolo-negativo.svg](../identidade-visual/logos/vaultra-simbolo-negativo.svg) | Símbolo sem container, sobre superfícies de marca (barra lateral recolhida). |
 
 As versões negativas são claras e não aparecem sobre o fundo branco desta página; veja-as na
 [barra lateral](#componentes). A assinatura anterior (símbolo ao lado da palavra `vaultra`) fica guardada só como
-referência em [vaultra-logo-antigo.svg](identidade-visual/logos/vaultra-logo-antigo.svg) e
-[vaultra-logo-negativo-antigo.svg](identidade-visual/logos/vaultra-logo-negativo-antigo.svg); não use.
+referência em [vaultra-logo-antigo.svg](../identidade-visual/logos/vaultra-logo-antigo.svg) e
+[vaultra-logo-negativo-antigo.svg](../identidade-visual/logos/vaultra-logo-negativo-antigo.svg); não use.
 
 - **Tamanho mínimo:** símbolo com 16px de lado; assinatura com 96px de largura. Abaixo disso, só o símbolo.
 - **Área de proteção:** 25% da altura do símbolo em volta da marca (9px numa assinatura de 36px de altura).
@@ -120,7 +126,7 @@ Os nomes são os do shadcn/ui, então cada token vira classe do Tailwind (`bg-pr
 
 Badge sempre com o rótulo em texto: a cor reforça, nunca substitui.
 
-![Badges de status](identidade-visual/imagens/badges.png)
+![Badges de status](../identidade-visual/imagens/badges.png)
 
 | Contexto | Status | Variante do `Badge` |
 | --- | --- | --- |
@@ -156,7 +162,7 @@ tem tooltip.
 ## Tipografia
 
 **Geist** para tudo e **Geist Mono** só para identificadores técnicos, carregadas via `next/font` em
-[layout.tsx](../frontend/src/app/layout.tsx).
+[layout.tsx](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/frontend/src/app/layout.tsx).
 
 | Estilo | Tamanho / altura / peso | Tailwind no app | Uso |
 | --- | --- | --- | --- |
@@ -170,7 +176,7 @@ tem tooltip.
 | Mono | 13 / 20 / 400 | `font-mono` | Phone Number ID do WhatsApp, chaves. Nunca valores em reais. |
 
 - **Números** em colunas, cards e no funil usam `tabular-nums`, para os dígitos se alinharem.
-- **Formatos pt-BR** (helpers de [format.ts](../frontend/src/lib/format.ts)): moeda `R$ 15.000,50`; compacto
+- **Formatos pt-BR** (helpers de [format.ts](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/frontend/src/lib/format.ts)): moeda `R$ 15.000,50`; compacto
   `R$ 245,3 mil`; data `14/12/2026`; data e hora `14/12/2026, 15:30`; telefone `+55 (11) 98888-7777`; porcentagem
   `32,5%`; quantidades concordam com o número (`formatCount`: "1 atrasado", "2 atrasados").
 - **Caixa de frase** em títulos, botões e menus: "Nova oportunidade", não "Nova Oportunidade".
@@ -223,33 +229,33 @@ Referência visual no tema claro. No app são os componentes shadcn de `frontend
 
 **Botões:** primário (no máximo um por tela), outline, secundário, ghost, destrutivo e link; foco, carregando e só ícone.
 
-![Botões](identidade-visual/imagens/botoes.png)
+![Botões](../identidade-visual/imagens/botoes.png)
 
 **Cards de KPI:** rótulo e ícone em `muted-foreground`, valor em `tabular-nums`, dica de atenção em `warning`.
 
-![Cards de KPI](identidade-visual/imagens/cards-kpi.png)
+![Cards de KPI](../identidade-visual/imagens/cards-kpi.png)
 
 **Campos:** repouso com ajuda, foco e erro.
 
-![Campos de formulário](identidade-visual/imagens/campos.png)
+![Campos de formulário](../identidade-visual/imagens/campos.png)
 
 **Barra lateral:** assinatura negativa e nome da empresa (recolhida, só o símbolo), grupos Comercial e Configurações,
 item ativo com ícone em ouro e perfil no rodapé.
 
-<img src="identidade-visual/imagens/barra-lateral.png" alt="Barra lateral" width="256">
+![Barra lateral](../identidade-visual/imagens/barra-lateral.png)
 
 ## No código
 
 | O quê | Onde |
 | --- | --- |
-| Tokens de cor (`:root` claro, `.dark` escuro) e classes do Tailwind (`@theme inline`) | [globals.css](../frontend/src/app/globals.css) |
-| Logo: `VaultraLogo` (assinatura), `VaultraSymbol`; a assinatura antiga fica em [vaultra-logo-antigo.tsx](../frontend/src/components/brand/vaultra-logo-antigo.tsx), só como referência | [vaultra-logo.tsx](../frontend/src/components/brand/vaultra-logo.tsx) |
-| Favicon | [icon.svg](../frontend/src/app/icon.svg) |
-| Variantes `success`, `warning`, `info`, `muted` do `Badge`; `warning` do `Alert` | [badge.tsx](../frontend/src/components/ui/badge.tsx), [alert.tsx](../frontend/src/components/ui/alert.tsx) |
-| Mapa de status de lead e de assinatura | [lead-status-badge.tsx](../frontend/src/features/leads/components/lead-status-badge.tsx), [subscription-view.tsx](../frontend/src/features/billing/components/subscription-view.tsx) |
-| Cores das etapas nos gráficos e no funil | [pipeline-charts.tsx](../frontend/src/features/dashboard/components/pipeline-charts.tsx), [pipeline-column.tsx](../frontend/src/features/pipeline/components/pipeline-column.tsx) |
-| Barra lateral e menu do usuário | [app-sidebar.tsx](../frontend/src/features/shell/components/app-sidebar.tsx), [user-menu.tsx](../frontend/src/features/shell/components/user-menu.tsx) |
-| Login e cadastro sobre a superfície da marca | [layout.tsx](../frontend/src/app/%28auth%29/layout.tsx) |
+| Tokens de cor (`:root` claro, `.dark` escuro) e classes do Tailwind (`@theme inline`) | [globals.css](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/frontend/src/app/globals.css) |
+| Logo: `VaultraLogo` (assinatura), `VaultraSymbol`; a assinatura antiga fica em [vaultra-logo-antigo.tsx](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/frontend/src/components/brand/vaultra-logo-antigo.tsx), só como referência | [vaultra-logo.tsx](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/frontend/src/components/brand/vaultra-logo.tsx) |
+| Favicon | [icon.svg](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/frontend/src/app/icon.svg) |
+| Variantes `success`, `warning`, `info`, `muted` do `Badge`; `warning` do `Alert` | [badge.tsx](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/frontend/src/components/ui/badge.tsx), [alert.tsx](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/frontend/src/components/ui/alert.tsx) |
+| Mapa de status de lead e de assinatura | [lead-status-badge.tsx](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/frontend/src/features/leads/components/lead-status-badge.tsx), [subscription-view.tsx](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/frontend/src/features/billing/components/subscription-view.tsx) |
+| Cores das etapas nos gráficos e no funil | [pipeline-charts.tsx](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/frontend/src/features/dashboard/components/pipeline-charts.tsx), [pipeline-column.tsx](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/frontend/src/features/pipeline/components/pipeline-column.tsx) |
+| Barra lateral e menu do usuário | [app-sidebar.tsx](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/frontend/src/features/shell/components/app-sidebar.tsx), [user-menu.tsx](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/frontend/src/features/shell/components/user-menu.tsx) |
+| Login e cadastro sobre a superfície da marca | [layout.tsx](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/frontend/src/app/%28auth%29/layout.tsx) |
 
 - Cor nova entra como token em `globals.css` (nos dois temas) e no `@theme inline`; não use cores soltas do Tailwind
   (`bg-sky-500`, `text-emerald-700`) nem hex nos componentes. A exceção é o logo, que é arte de cor fixa.
