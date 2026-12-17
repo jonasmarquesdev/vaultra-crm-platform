@@ -17,7 +17,7 @@ para quem decide o produto.
 | --- | --- | --- |
 | [Regras de negócio](./regras-de-negocio/visao-geral.md) | O que o sistema faz em cada módulo, quem pode fazer o quê, limitações e decisões em aberto | Produto e desenvolvimento |
 | [Arquitetura](./tecnico/arquitetura.md) | Como o sistema é construído: multi-tenancy e RLS, autenticação, Stripe, WhatsApp, modelo de dados, NeonDB | Desenvolvimento |
-| [Identidade visual](./identidade-visual.md) | Logo, cores, tipografia, componentes e tom de voz da interface | Design, produto e frontend |
+| [Identidade visual](./identidade-visual.md) | Logo, cores, tipografia, componentes, textos da interface e voz das apresentações | Design, produto e frontend |
 | [Pendências](./pendencias.md) | Bugs, ajustes e decisões de produto encontrados nos testes e ainda não resolvidos | Todos |
 
 ## Como contribuir com a documentação

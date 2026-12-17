@@ -1,7 +1,7 @@
 ---
 sidebar_label: Identidade visual
 sidebar_position: 4
-description: Logo, cores, tipografia, componentes e tom de voz da interface do Vaultra.
+description: Logo, cores, tipografia, componentes, textos da interface e voz das apresentações do Vaultra.
 ---
 
 # Identidade visual — Vaultra CRM
@@ -204,7 +204,9 @@ tem tooltip.
 - Ícone sozinho só em botão quadrado com `aria-label` e tooltip (Atualizar).
 - **Sem emoji na interface**, nem em estados vazios nem em toasts: o tom vem das palavras.
 
-## Voz e tom
+## Textos da interface
+
+Como o app escreve nas telas. A voz das apresentações do produto está em [Voz e tom](#voz-e-tom).
 
 Português do Brasil, tratando por **você**, frases curtas, sem ponto de exclamação. Termos consagrados ficam em inglês
 (lead, follow-up, dashboard, WhatsApp); o resto em português.
@@ -243,6 +245,52 @@ Referência visual no tema claro. No app são os componentes shadcn de `frontend
 item ativo com ícone em ouro e perfil no rodapé.
 
 ![Barra lateral](../identidade-visual/imagens/barra-lateral.png)
+
+## Voz e tom
+
+Esta seção vale para a **geração de voz** nas apresentações do produto: a narração do
+[vídeo de apresentação](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/README.md#apresentação),
+demos gravadas e pitch. Serve para escolher e configurar a voz na ferramenta de IA e para escrever o roteiro. O texto
+das telas segue [Textos da interface](#textos-da-interface).
+
+| Atributo | Como soa |
+| --- | --- |
+| **Confiável** | Calma e firme, em ritmo estável. Soa como um consultor experiente explicando, não como locutor de comercial. |
+| **Direta** | Uma ideia por frase, sem rodeio e sem jargão de marketing. |
+| **Orientada a resultado** | A ênfase cai no ganho: o negócio fechado, o retorno que não foi esquecido. |
+
+**Configuração da voz**
+
+- Português do Brasil, sotaque neutro, sem regionalismo marcado.
+- Voz adulta, de timbre médio, e a mesma em todas as peças. Quando a voz for escolhida, registre aqui a ferramenta, o
+  nome da voz e os ajustes usados.
+- Ritmo de conversa, por volta de 140 a 160 palavras por minuto. Pausa curta entre frases e mais longa a cada troca
+  de tela.
+- Entonação estável, sem euforia. Nas ferramentas com esses controles, use estabilidade alta e expressividade baixa.
+
+**Roteiro**
+
+- Fale com **você**: o dono ou o gestor da consultoria.
+- Frases curtas, que caibam numa respiração. Prefira o ponto final à vírgula longa: a pausa sai no lugar certo.
+- Sem ponto de exclamação, nem no roteiro: a ferramenta de voz exagera a entonação.
+- Primeiro o resultado, depois o recurso: "Nenhum retorno fica esquecido. Os follow-ups aparecem no dia certo."
+- Use os nomes das telas como estão no app: Dashboard, Leads, Funil, Follow-ups, Atendimento.
+- Escreva números, valores e datas por extenso quando a ferramenta ler errado: "R$ 15.000" vira "quinze mil reais".
+- Feche com o slogan, sem variação: "Relacionamentos que rendem."
+
+**Pronúncia**
+
+| Termo | Como falar |
+| --- | --- |
+| Vaultra | vól-tra, com o *vault* do inglês |
+| CRM | cê-erre-eme |
+| lead, leads | líd, líds |
+| follow-up | fó-lou-âp |
+| dashboard | déch-bórd |
+| WhatsApp | uats-áp |
+
+Se a ferramenta pronunciar errado, escreva a forma falada só no texto enviado a ela. Legendas e telas mantêm a grafia
+normal.
 
 ## No código
 

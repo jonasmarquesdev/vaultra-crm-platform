@@ -20,7 +20,7 @@ Documentação (site Docusaurus em `.doc/`, veja [Documentação](#documentaçã
 
 - Regras de negócio de cada módulo: [.doc/docs/regras-de-negocio](.doc/docs/regras-de-negocio/visao-geral.md).
 - Arquitetura, modelo de dados e decisões técnicas: [.doc/docs/tecnico/arquitetura.md](.doc/docs/tecnico/arquitetura.md).
-- Identidade visual (logo, cores, tipografia e tom de voz): [.doc/docs/identidade-visual.md](.doc/docs/identidade-visual.md).
+- Identidade visual (logo, cores, tipografia, textos da interface e voz das apresentações): [.doc/docs/identidade-visual.md](.doc/docs/identidade-visual.md).
 
 ## Apresentação
 

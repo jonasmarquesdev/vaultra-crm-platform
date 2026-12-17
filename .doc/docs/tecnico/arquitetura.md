@@ -226,7 +226,7 @@ frontend/src/
 └── types/         tipos do contrato da API
 ```
 
-Cores, logo, tipografia e tom de voz da interface: [identidade-visual.md](../identidade-visual.md).
+Cores, logo, tipografia, textos da interface e voz das apresentações: [identidade-visual.md](../identidade-visual.md).
 
 ## 8. NeonDB: pontos de atenção (plano gratuito)
 
