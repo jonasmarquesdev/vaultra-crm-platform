@@ -5,11 +5,21 @@ sidebar_position: 1
 description: Documentação do Vaultra CRM, para desenvolvimento e produto.
 ---
 
+import video from '../identidade-visual/videos/vaultra-apresentacao-3d-v7.mp4';
+import capa from '../identidade-visual/videos/vaultra-apresentacao-capa.jpg';
+
 # Documentação do Vaultra CRM
 
 O Vaultra é um CRM multiempresa (SaaS B2B) para consultorias e empresas de serviços financeiros: leads, funil de
 vendas, follow-ups, pós-venda e atendimento pelo WhatsApp num só lugar. Esta documentação é para quem desenvolve e
 para quem decide o produto.
+
+## Apresentação
+
+<video className="video-apresentacao" controls preload="metadata" poster={capa} src={video} aria-label="Apresentação do Vaultra CRM" />
+
+Vídeo de 1 min 12 s com dados fictícios: leads, funil de vendas, clientes e pós-venda, atendimento pelo WhatsApp e
+dashboard. A narração das próximas versões segue [Voz e tom](./identidade-visual.md#voz-e-tom).
 
 ## Por onde começar
 
@@ -40,5 +50,6 @@ Convenções:
 - **Regra de negócio** é o que o sistema faz, não como: uma regra por item, verificável, com o rótulo da tela seguido
   do valor do código (ex.: Ganho (`WON`)). O que ainda depende de decisão vai em "A confirmar".
 - **Links para o código** usam a URL do GitHub (o site não enxerga arquivos fora de `.doc/docs`).
-- Os arquivos são Markdown puro (sem HTML nem JSX). Diagramas em blocos ` ```mermaid `.
+- Os arquivos são Markdown puro (sem HTML nem JSX). Diagramas em blocos ` ```mermaid `. Só a página que precisa de
+  um componente, como o vídeo desta página, vira `.mdx`.
 - Mudou uma regra no código? Atualize a página no mesmo PR.

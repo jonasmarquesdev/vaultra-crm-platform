@@ -249,7 +249,7 @@ item ativo com ícone em ouro e perfil no rodapé.
 ## Voz e tom
 
 Esta seção vale para a **geração de voz** nas apresentações do produto: a narração do
-[vídeo de apresentação](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/README.md#apresentação),
+[vídeo de apresentação](./index.mdx#apresentação),
 demos gravadas e pitch. Serve para escolher e configurar a voz na ferramenta de IA e para escrever o roteiro. O texto
 das telas segue [Textos da interface](#textos-da-interface).
 

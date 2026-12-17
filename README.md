@@ -22,12 +22,6 @@ Documentação (site Docusaurus em `.doc/`, veja [Documentação](#documentaçã
 - Arquitetura, modelo de dados e decisões técnicas: [.doc/docs/tecnico/arquitetura.md](.doc/docs/tecnico/arquitetura.md).
 - Identidade visual (logo, cores, tipografia, textos da interface e voz das apresentações): [.doc/docs/identidade-visual.md](.doc/docs/identidade-visual.md).
 
-## Apresentação
-
-<video controls poster=".doc/identidade-visual/videos/vaultra-apresentacao-capa.jpg" src="https://raw.githubusercontent.com/jonasmarquesdev/vaultra-crm-platform/development/.doc/identidade-visual/videos/vaultra-apresentacao-3d-v7.mp4"></video>
-
-Vídeo de 1 min 12 s com dados fictícios: leads, funil de vendas, clientes e pós-venda, atendimento pelo WhatsApp e dashboard.
-
 ## Estrutura
 
 ```
@@ -124,4 +118,4 @@ npm start        # http://localhost:3001 (a porta 3000 é do frontend)
 npm run build    # falha se houver link entre páginas ou imagem quebrada
 ```
 
-Como escrever e organizar as páginas: [.doc/docs/index.md](.doc/docs/index.md).
+Como escrever e organizar as páginas: [.doc/docs/index.mdx](.doc/docs/index.mdx).

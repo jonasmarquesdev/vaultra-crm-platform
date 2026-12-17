@@ -72,6 +72,14 @@
   max-width: 256px;
 }
 
+/* Vídeo de apresentação na página inicial: largura do texto, cantos como os cards do app. */
+.video-apresentacao {
+  display: block;
+  width: 100%;
+  border-radius: 12px;
+  background: #0b3b31;
+}
+
 .navbar__title {
   font-weight: 500;
 }
