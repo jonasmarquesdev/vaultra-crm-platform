@@ -22,9 +22,9 @@ Identidade visual (logo, cores, tipografia e tom de voz): [.doc/identidade-visua
 
 ## Apresentação
 
-[![Assista à apresentação do Vaultra (58 s)](.doc/identidade-visual/videos/vaultra-apresentacao-capa.jpg)](.doc/identidade-visual/videos/vaultra-apresentacao-3d-v3.mp4)
+<video controls poster=".doc/identidade-visual/videos/vaultra-apresentacao-capa.jpg" src="https://raw.githubusercontent.com/jonasmarquesdev/vaultra-crm-platform/development/.doc/identidade-visual/videos/vaultra-apresentacao-3d-v7.mp4"></video>
 
-Vídeo de 58 segundos com dados fictícios: leads, funil de vendas, atendimento pelo WhatsApp e dashboard.
+Vídeo de 1 min 12 s com dados fictícios: leads, funil de vendas, clientes e pós-venda, atendimento pelo WhatsApp e dashboard.
 
 ## Estrutura
 
