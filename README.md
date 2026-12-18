@@ -34,23 +34,9 @@ docker-compose.yml   Postgres local
 
 ## Rodando localmente
 
-Pré-requisitos: JDK 21, Node.js 20+, Docker (ou um PostgreSQL 15+ acessível).
+Pré-requisitos: JDK 21, Node.js 20+ e Docker (Docker Desktop no Windows e no macOS) aberto.
 
-1. **Banco**
-
-   ```bash
-   docker compose up -d postgres
-   ```
-
-   A API conecta com o papel `vaultra_app`, sujeito ao Row-Level Security, e as migrations usam o dono das
-   tabelas (`vaultra`). O compose cria o `vaultra_app` na primeira inicialização do volume. Se o volume já
-   existia antes da migration V5, crie o papel uma vez:
-
-   ```bash
-   docker compose exec -T postgres psql -U vaultra -d vaultra < docker/postgres/01-papel-da-api.sql
-   ```
-
-2. **API** (porta 8080). O Maven Wrapper baixa o Maven na primeira execução.
+1. **API** (porta 8080). O Maven Wrapper baixa o Maven na primeira execução.
 
    ```bash
    cd backend
@@ -58,10 +44,29 @@ Pré-requisitos: JDK 21, Node.js 20+, Docker (ou um PostgreSQL 15+ acessível).
    ./mvnw spring-boot:run   # Windows: mvnw.cmd spring-boot:run
    ```
 
-   As migrations do Flyway rodam na inicialização. Com `BILLING_ENFORCE_SUBSCRIPTION=false` o CRM funciona
-   sem Stripe configurado. Se o seu `.env` é anterior ao RLS, ajuste `DATABASE_USERNAME`/`DATABASE_PASSWORD` para
-   `vaultra_app` e inclua `FLYWAY_USERNAME`/`FLYWAY_PASSWORD` (veja o `.env.example`). Com o dono das tabelas ou
-   um superusuário, a API se recusa a subir.
+   O `spring-boot:run` ativa o perfil `dev` ([application-dev.yml](backend/src/main/resources/application-dev.yml)),
+   que usa o [suporte a Docker Compose do Spring Boot](https://docs.spring.io/spring-boot/reference/features/dev-services.html):
+   ao subir, a API roda `docker compose up` com o [docker-compose.yml](docker-compose.yml) da raiz e espera o
+   Postgres ficar pronto; ao encerrar, roda `docker compose stop`. Os dados ficam no volume e sobrevivem entre
+   execuções. Em seguida as migrations do Flyway rodam, e o perfil `dev` acrescenta os dados de demonstração.
+
+   A API conecta com o papel `vaultra_app`, sujeito ao Row-Level Security, e as migrations usam o dono das
+   tabelas (`vaultra`). O compose cria o `vaultra_app` na primeira inicialização do volume. Se o volume já
+   existia antes da migration V5, crie o papel uma vez com
+   `docker compose exec -T postgres psql -U vaultra -d vaultra < docker/postgres/01-papel-da-api.sql`.
+
+   **Porta 5432 ocupada** por um PostgreSQL instalado: copie o [.env.example](.env.example) da raiz para `.env` e
+   troque `POSTGRES_PORT`. O compose e o perfil `dev` leem a porta desse arquivo.
+
+2. **Dados de demonstração.** Na primeira subida entra a Ipê Consultoria do vídeo de apresentação: 248 leads,
+   funil, clientes e conversas, em [R__dados_de_demonstracao.sql](backend/src/main/resources/db/dev/R__dados_de_demonstracao.sql),
+   uma migration que só roda no perfil `dev`.
+
+   - **Login:** `helena.duarte@exemplo.com.br` (administradora), senha `vaultra-demo`. Os vendedores estão no
+     topo do arquivo.
+   - **Datas:** são relativas ao dia da carga. Para ter "hoje" de novo, recrie o banco:
+     `docker compose down -v` e suba a API.
+   - **WhatsApp:** o canal da demonstração fica inativo; enviar mensagem avisa que o WhatsApp não está configurado.
 
 3. **Web** (porta 3000)
 
@@ -72,7 +77,8 @@ Pré-requisitos: JDK 21, Node.js 20+, Docker (ou um PostgreSQL 15+ acessível).
    npm run dev
    ```
 
-   Acesse http://localhost:3000/cadastro para criar a primeira empresa (o usuário vira `ADMIN_EMPRESA`).
+   Acesse http://localhost:3000 e entre com o login de demonstração, ou crie outra empresa em
+   http://localhost:3000/cadastro (o usuário vira `ADMIN_EMPRESA`).
 
 ## Testes
 
