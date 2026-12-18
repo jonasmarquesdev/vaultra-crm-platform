@@ -88,7 +88,7 @@ const config: Config = {
     },
     footer: {
       style: 'dark',
-      copyright: 'Vaultra CRM. Relacionamentos que rendem.',
+      copyright: 'Vaultra CRM by <a href="https://github.com/jonasmarquesdev">jonasmarquesdev</a>',
     },
     prism: {
       theme: prismThemes.github,
