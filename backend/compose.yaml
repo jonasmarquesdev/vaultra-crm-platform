@@ -1,4 +1,7 @@
-# Postgres local para desenvolvimento. Em produção o banco é o NeonDB.
+# Postgres local para desenvolvimento, que o "mvnw spring-boot:run" sobe sozinho. Em produção o banco é o NeonDB.
+# Nome fixo: sem ele, o projeto e o volume levariam o nome da pasta (backend).
+name: vaultra
+
 services:
   postgres:
     image: postgres:17-alpine
@@ -8,7 +11,7 @@ services:
       POSTGRES_USER: vaultra
       POSTGRES_PASSWORD: vaultra
     ports:
-      # Porta no computador: defina POSTGRES_PORT no .env da raiz se a 5432 já estiver em uso.
+      # Porta no computador: defina POSTGRES_PORT no backend/.env se a 5432 já estiver em uso.
       - "${POSTGRES_PORT:-5432}:5432"
     labels:
       # O Spring Boot sobe este serviço, mas não cria a conexão a partir dele: ela usaria o POSTGRES_USER

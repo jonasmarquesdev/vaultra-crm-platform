@@ -9,7 +9,7 @@
 --
 -- Migration repetível: o Flyway a roda depois das versionadas e de novo sempre que este arquivo muda. Ela apaga e
 -- recria a empresa de demonstração, com tudo que foi feito nela. As datas são relativas ao dia da carga, nos
--- horários do vídeo; para ter "hoje" de novo, recrie o banco com docker compose down -v.
+-- horários do vídeo; para ter "hoje" de novo, recrie o banco com docker compose down -v (na pasta backend).
 -- O canal de WhatsApp fica inativo: sem número real, enviar mensagem avisa que o WhatsApp não está configurado.
 -- Gerado por script a partir de um sorteio fixo: 248 leads, 95 negócios, 16 conversas.
 

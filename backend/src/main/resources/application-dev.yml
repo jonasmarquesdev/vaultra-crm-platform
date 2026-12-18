@@ -1,16 +1,9 @@
-# Perfil de desenvolvimento local, ativado pelo "mvnw spring-boot:run" (ver pom.xml).
+# Perfil de desenvolvimento local, ativado pelo "mvnw spring-boot:run" (ver pom.xml). O suporte a Docker Compose
+# do Spring Boot sobe o compose.yaml desta pasta ao iniciar a API e o para ao encerrar.
 spring:
-  config:
-    # POSTGRES_PORT vem do .env da raiz, o mesmo arquivo que o docker compose lê.
-    import: optional:file:../.env[.properties]
-
-  docker:
-    compose:
-      # Sobe o Postgres do docker-compose.yml ao iniciar a API e o para ao encerrar.
-      file: ../docker-compose.yml
-
   # O serviço do compose tem o rótulo org.springframework.boot.ignore: a conexão vem daqui, com o papel
   # vaultra_app (sujeito ao RLS), e não do POSTGRES_USER do container, que é superusuário.
+  # POSTGRES_PORT vem do backend/.env, o mesmo arquivo que o docker compose lê.
   datasource:
     url: jdbc:postgresql://localhost:${POSTGRES_PORT:5432}/vaultra
     username: vaultra_app

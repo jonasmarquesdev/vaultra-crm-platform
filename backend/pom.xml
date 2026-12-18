@@ -88,7 +88,7 @@
             <artifactId>spring-boot-configuration-processor</artifactId>
             <optional>true</optional>
         </dependency>
-        <!-- Sobe o docker-compose.yml no "mvnw spring-boot:run" (perfil dev). Fica fora do jar e dos testes. -->
+        <!-- Sobe o compose.yaml no "mvnw spring-boot:run" (perfil dev). Fica fora do jar e dos testes. -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-docker-compose</artifactId>
