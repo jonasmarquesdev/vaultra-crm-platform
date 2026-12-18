@@ -26,10 +26,9 @@ Documentação (site Docusaurus em `.doc/`, veja [Documentação](#documentaçã
 ## Estrutura
 
 ```
-backend/    API Spring Boot (módulos por funcionalidade em com.vaultra.crm.*)
+backend/    API Spring Boot (módulos por funcionalidade em com.vaultra.crm.*) e o compose.yaml do Postgres local
 frontend/   Aplicação Next.js (BFF + interface)
 .doc/       Documentação: site Docusaurus, páginas em .doc/docs/ e identidade visual
-docker-compose.yml   Postgres local
 ```
 
 ## Rodando localmente
@@ -46,17 +45,19 @@ Pré-requisitos: JDK 21, Node.js 20+ e Docker (Docker Desktop no Windows e no ma
 
    O `spring-boot:run` ativa o perfil `dev` ([application-dev.yml](backend/src/main/resources/application-dev.yml)),
    que usa o [suporte a Docker Compose do Spring Boot](https://docs.spring.io/spring-boot/reference/features/dev-services.html):
-   ao subir, a API roda `docker compose up` com o [docker-compose.yml](docker-compose.yml) da raiz e espera o
-   Postgres ficar pronto; ao encerrar, roda `docker compose stop`. Os dados ficam no volume e sobrevivem entre
-   execuções. Em seguida as migrations do Flyway rodam, e o perfil `dev` acrescenta os dados de demonstração.
+   ao subir, a API roda `docker compose up` com o [compose.yaml](backend/compose.yaml) da pasta `backend` e
+   espera o Postgres ficar pronto; ao encerrar, roda `docker compose stop`. Os dados ficam no volume e sobrevivem
+   entre execuções. Em seguida as migrations do Flyway rodam, e o perfil `dev` acrescenta os dados de demonstração.
+   A subida leva uns 30 segundos: espere `Started VaultraCrmApplication` no terminal antes de entrar na web.
 
    A API conecta com o papel `vaultra_app`, sujeito ao Row-Level Security, e as migrations usam o dono das
-   tabelas (`vaultra`). O compose cria o `vaultra_app` na primeira inicialização do volume. Se o volume já
-   existia antes da migration V5, crie o papel uma vez com
+   tabelas (`vaultra`). O script [01-papel-da-api.sql](backend/docker/postgres/01-papel-da-api.sql) cria o
+   `vaultra_app` na primeira inicialização do volume. Se o volume já existia antes da migration V5, crie o papel
+   uma vez, na pasta `backend`, com
    `docker compose exec -T postgres psql -U vaultra -d vaultra < docker/postgres/01-papel-da-api.sql`.
 
-   **Porta 5432 ocupada** por um PostgreSQL instalado: copie o [.env.example](.env.example) da raiz para `.env` e
-   troque `POSTGRES_PORT`. O compose e o perfil `dev` leem a porta desse arquivo.
+   **Porta 5432 ocupada** por um PostgreSQL instalado: defina `POSTGRES_PORT` no `backend/.env`. O compose e o
+   perfil `dev` leem a porta desse arquivo.
 
 2. **Dados de demonstração.** Na primeira subida entra a Ipê Consultoria do vídeo de apresentação: 248 leads,
    funil, clientes e conversas, em [R__dados_de_demonstracao.sql](backend/src/main/resources/db/dev/R__dados_de_demonstracao.sql),
@@ -64,8 +65,8 @@ Pré-requisitos: JDK 21, Node.js 20+ e Docker (Docker Desktop no Windows e no ma
 
    - **Login:** `helena.duarte@exemplo.com.br` (administradora), senha `vaultra-demo`. Os vendedores estão no
      topo do arquivo.
-   - **Datas:** são relativas ao dia da carga. Para ter "hoje" de novo, recrie o banco:
-     `docker compose down -v` e suba a API.
+   - **Datas:** são relativas ao dia da carga. Para ter "hoje" de novo, recrie o banco com
+     `docker compose down -v`, na pasta `backend`, e suba a API.
    - **WhatsApp:** o canal da demonstração fica inativo; enviar mensagem avisa que o WhatsApp não está configurado.
 
 3. **Web** (porta 3000)
