@@ -2,7 +2,7 @@
 
 import { ChevronsUpDownIcon, LogOutIcon } from "lucide-react";
 
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { PersonAvatar } from "@/components/person-avatar";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -13,7 +13,6 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "@/components/ui/sidebar";
 import { logout } from "@/features/auth/api";
-import { initials } from "@/lib/format";
 import { roleLabels } from "@/lib/labels";
 import type { MeResponse } from "@/types/api";
 
@@ -24,11 +23,11 @@ export function UserMenu({ me }: { me: MeResponse }) {
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <SidebarMenuButton size="lg" className="data-[state=open]:bg-sidebar-accent">
-              <Avatar className="size-8 rounded-lg">
-                <AvatarFallback className="rounded-lg bg-sidebar-accent text-sidebar-accent-foreground">
-                  {initials(me.name)}
-                </AvatarFallback>
-              </Avatar>
+              <PersonAvatar
+                name={me.name}
+                seed={me.id}
+                fallbackClassName="bg-sidebar-accent text-sidebar-accent-foreground"
+              />
               <span className="grid flex-1 text-left text-sm leading-tight">
                 <span className="truncate font-medium">{me.name}</span>
                 <span className="truncate text-xs text-sidebar-muted-foreground">{roleLabels[me.role]}</span>

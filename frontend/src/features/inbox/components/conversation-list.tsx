@@ -3,12 +3,12 @@
 import { MessagesSquareIcon, SearchIcon } from "lucide-react";
 
 import { EmptyState } from "@/components/empty-state";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { PersonAvatar } from "@/components/person-avatar";
 import { Badge } from "@/components/ui/badge";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Skeleton } from "@/components/ui/skeleton";
-import { formatPhone, formatRelative, initials } from "@/lib/format";
+import { formatPhone, formatRelative } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { ConversationSummary } from "@/types/api";
 
@@ -71,9 +71,11 @@ export function ConversationList({
                       selectedId === conversation.id && "bg-muted",
                     )}
                   >
-                    <Avatar className="size-9">
-                      <AvatarFallback>{initials(name)}</AvatarFallback>
-                    </Avatar>
+                    <PersonAvatar
+                      className="size-9"
+                      name={conversation.contactName}
+                      seed={conversation.lead?.id ?? conversation.contactPhone}
+                    />
                     <span className="grid min-w-0 flex-1 grid-cols-1 gap-0.5">
                       <span className="flex items-center justify-between gap-2">
                         <span className="truncate text-sm font-medium">{name}</span>

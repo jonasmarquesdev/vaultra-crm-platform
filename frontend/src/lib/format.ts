@@ -115,13 +115,17 @@ export function formatPhone(digits: string | null | undefined): string {
   return `+${digits}`;
 }
 
+/** Primeira e última inicial do nome, ignorando sinais: "Ana (Ipê) Souza" → "AS". */
 export function initials(name: string | null | undefined): string {
   if (!name) {
     return "?";
   }
-  const parts = name.trim().split(/\s+/);
-  const first = parts[0]?.[0] ?? "";
-  const last = parts.length > 1 ? (parts[parts.length - 1]?.[0] ?? "") : "";
+  const parts = name
+    .split(/\s+/)
+    .map((part) => /[\p{L}\p{N}]/u.exec(part)?.[0] ?? "")
+    .filter(Boolean);
+  const first = parts[0] ?? "";
+  const last = parts.length > 1 ? parts[parts.length - 1] : "";
   return (first + last).toUpperCase() || "?";
 }
 

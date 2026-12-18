@@ -20,6 +20,8 @@
   --color-warning-soft: var(--warning-soft);
   --color-info: var(--info);
   --color-info-soft: var(--info-soft);
+  --color-avatar-violet: var(--avatar-violet);
+  --color-avatar-violet-soft: var(--avatar-violet-soft);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-accent: var(--sidebar-accent);
@@ -100,6 +102,9 @@
   --warning-soft: #fbefd3;
   --info: #1d5e8a;
   --info-soft: #e2eef7;
+  /* Só para avatares: o quinto tom de identificação, além de info, warning, success e muted. */
+  --avatar-violet: #6b3f99;
+  --avatar-violet-soft: #efe7f6;
 }
 
 .dark {
@@ -143,6 +148,8 @@
   --warning-soft: #2e2410;
   --info: #8dc3ea;
   --info-soft: #10283a;
+  --avatar-violet: #c9a8ea;
+  --avatar-violet-soft: #231a31;
 }
 
 @layer base {
