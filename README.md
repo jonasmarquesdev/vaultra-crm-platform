@@ -33,15 +33,19 @@ frontend/   Aplicação Next.js (BFF + interface)
 
 ## Rodando localmente
 
-Pré-requisitos: JDK 21, Node.js 20+ e Docker (Docker Desktop no Windows e no macOS) aberto.
+Pré-requisitos: JDK 21, Node.js 20+ e Docker (Docker Desktop no Windows e no macOS).
 
-1. **API** (porta 8080). O Maven Wrapper baixa o Maven na primeira execução.
+1. **API** (porta 8080). Um comando abre o Docker Desktop, se estiver fechado, e sobe o Postgres e a API:
 
    ```bash
    cd backend
-   cp .env.example .env    # preencha JWT_SECRET e APP_ENCRYPTION_KEY (comandos openssl no arquivo)
-   ./mvnw spring-boot:run   # Windows: mvnw.cmd spring-boot:run
+   docker desktop start && ./mvnw spring-boot:run
    ```
+
+   Funciona no bash, no zsh e no PowerShell 7; no cmd, troque `./mvnw` por `mvnw`. Com o Docker Engine no Linux,
+   sem o Docker Desktop, rode só `./mvnw spring-boot:run`. O Maven Wrapper baixa o Maven na primeira execução.
+   O `backend/.env` é opcional: o perfil `dev` já traz chaves de desenvolvimento, e o arquivo só serve para trocar
+   alguma configuração (modelo em [.env.example](backend/.env.example)).
 
    O `spring-boot:run` ativa o perfil `dev` ([application-dev.yml](backend/src/main/resources/application-dev.yml)),
    que usa o [suporte a Docker Compose do Spring Boot](https://docs.spring.io/spring-boot/reference/features/dev-services.html):
