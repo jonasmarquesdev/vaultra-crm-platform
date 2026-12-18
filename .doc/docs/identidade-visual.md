@@ -108,6 +108,7 @@ Os nomes são os do shadcn/ui, então cada token vira classe do Tailwind (`bg-pr
 | `success` / `success-soft` | `#16704F` / `#DFF2E9` | `#7ED6B2` / `#0F2E24` | Qualificado, assinatura Ativa, conexão ativa. |
 | `warning` / `warning-soft` | `#875A0A` / `#FBEFD3` | `#F2C266` / `#2E2410` | Em contato, Pagamento pendente, atrasos. |
 | `info` / `info-soft` | `#1D5E8A` / `#E2EEF7` | `#8DC3EA` / `#10283A` | Lead Novo. |
+| `avatar-violet` / `avatar-violet-soft` | `#6B3F99` / `#EFE7F6` | `#C9A8EA` / `#231A31` | Só avatares: o quinto tom de identificação. |
 
 ### Regras
 
@@ -159,6 +160,15 @@ A paleta foi validada nos dois temas: faixa de luminosidade, croma, separação 
 `card`. Com duas séries ou mais há legenda; valores e rótulos usam as cores de texto, nunca a cor da série; toda barra
 tem tooltip.
 
+### Avatares
+
+Pessoas (leads, clientes, contatos e usuários) aparecem com o componente `PersonAvatar`: círculo com as iniciais em
+peso 500 sobre um de cinco tons, nesta ordem: `info`, `warning`, `success`, `avatar-violet` e `muted` (texto no tom,
+fundo no `-soft`). O tom sai de um hash do id da pessoa, então ela tem a mesma cor em todas as telas; sem id, sai do
+nome. Vermelho fica de fora, porque `destructive` é só para erro. Na barra lateral o avatar usa `sidebar-accent`, como
+manda a regra 3. Sem nome, mostra o ícone `User`. A cor só identifica, nunca indica status. O avatar é decorativo
+quando o nome aparece ao lado.
+
 ## Tipografia
 
 **Geist** para tudo e **Geist Mono** só para identificadores técnicos, carregadas via `next/font` em
@@ -184,9 +194,9 @@ tem tooltip.
 
 ## Forma e espaço
 
-- **Raios:** `rounded-lg` (10px) em botões, campos, selects e avatares; `rounded-xl` (14px) em cards, colunas do funil,
-  sheets e diálogos; `rounded-md` (8px) em itens de menu e da barra lateral; pílula só em badges, ecoando as pontas
-  redondas do símbolo.
+- **Raios:** `rounded-lg` (10px) em botões, campos e selects; `rounded-xl` (14px) em cards, colunas do funil, sheets e
+  diálogos; `rounded-md` (8px) em itens de menu e da barra lateral; pílula só em badges e círculo só em avatares,
+  ecoando as pontas redondas do símbolo.
 - **Espaço** em passos de 4px: `gap-2` (8px) entre ícone e texto, `gap-3` (12px) entre campos, `p-4`/`gap-4` (16px) em
   cards e entre cards, `p-6` (24px) nas margens da página.
 - **Densidade:** controles com 32px de altura (`h-8`); linhas de tabela compactas. É uma ferramenta de uso diário.
