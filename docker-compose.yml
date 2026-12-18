@@ -8,7 +8,12 @@ services:
       POSTGRES_USER: vaultra
       POSTGRES_PASSWORD: vaultra
     ports:
-      - "5432:5432"
+      # Porta no computador: defina POSTGRES_PORT no .env da raiz se a 5432 já estiver em uso.
+      - "${POSTGRES_PORT:-5432}:5432"
+    labels:
+      # O Spring Boot sobe este serviço, mas não cria a conexão a partir dele: ela usaria o POSTGRES_USER
+      # (superusuário) e a API conecta com vaultra_app, sujeito ao RLS. A conexão está em application-dev.yml.
+      org.springframework.boot.ignore: "true"
     volumes:
       - vaultra-pgdata:/var/lib/postgresql/data
       # Cria o papel vaultra_app (usado pela API) na primeira inicialização do volume.

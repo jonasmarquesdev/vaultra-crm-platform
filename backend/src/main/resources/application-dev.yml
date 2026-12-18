@@ -1,0 +1,29 @@
+# Perfil de desenvolvimento local, ativado pelo "mvnw spring-boot:run" (ver pom.xml).
+spring:
+  config:
+    # POSTGRES_PORT vem do .env da raiz, o mesmo arquivo que o docker compose lê.
+    import: optional:file:../.env[.properties]
+
+  docker:
+    compose:
+      # Sobe o Postgres do docker-compose.yml ao iniciar a API e o para ao encerrar.
+      file: ../docker-compose.yml
+
+  # O serviço do compose tem o rótulo org.springframework.boot.ignore: a conexão vem daqui, com o papel
+  # vaultra_app (sujeito ao RLS), e não do POSTGRES_USER do container, que é superusuário.
+  datasource:
+    url: jdbc:postgresql://localhost:${POSTGRES_PORT:5432}/vaultra
+    username: vaultra_app
+    password: vaultra_app
+
+  flyway:
+    url: jdbc:postgresql://localhost:${POSTGRES_PORT:5432}/vaultra
+    user: vaultra
+    password: vaultra
+    # db/dev guarda os dados de demonstração (a Ipê Consultoria do vídeo), que só entram neste perfil.
+    locations: classpath:db/migration,classpath:db/dev
+
+app:
+  billing:
+    # Sem Stripe em desenvolvimento; o .env ainda pode ligar a cobrança.
+    enforce-subscription: ${BILLING_ENFORCE_SUBSCRIPTION:false}

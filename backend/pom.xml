@@ -88,6 +88,12 @@
             <artifactId>spring-boot-configuration-processor</artifactId>
             <optional>true</optional>
         </dependency>
+        <!-- Sobe o docker-compose.yml no "mvnw spring-boot:run" (perfil dev). Fica fora do jar e dos testes. -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-docker-compose</artifactId>
+            <optional>true</optional>
+        </dependency>
 
         <dependency>
             <groupId>org.springframework.boot</groupId>
@@ -113,6 +119,12 @@
             <plugin>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
+                <configuration>
+                    <!-- "mvnw spring-boot:run" é desenvolvimento local; troque com -Dspring-boot.run.profiles=... -->
+                    <profiles>
+                        <profile>dev</profile>
+                    </profiles>
+                </configuration>
             </plugin>
             <!-- Testes *IT.java rodam no "mvn verify"; "mvn test" executa só os unitários. -->
             <plugin>
