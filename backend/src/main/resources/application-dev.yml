@@ -17,6 +17,12 @@ spring:
     locations: classpath:db/migration,classpath:db/dev
 
 app:
+  # Chaves só de desenvolvimento, públicas no repositório, para o perfil subir sem backend/.env. Decodificadas,
+  # dizem o que são. Fora deste perfil JWT_SECRET e APP_ENCRYPTION_KEY continuam obrigatórios.
+  jwt:
+    secret: ${JWT_SECRET:dmF1bHRyYS1kZXYtand0LXNvbWVudGUtbG9jYWwtbmFvLXVzZS1lbS1wcm9kdWNhbw==}
+  encryption:
+    key: ${APP_ENCRYPTION_KEY:dmF1bHRyYS1kZXYtYWVzLXNvLWxvY2FsLTMyYnl0ZXM=}
   billing:
     # Sem Stripe em desenvolvimento; o .env ainda pode ligar a cobrança.
     enforce-subscription: ${BILLING_ENFORCE_SUBSCRIPTION:false}
