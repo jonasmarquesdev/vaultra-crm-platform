@@ -6,6 +6,8 @@ description: Visão geral técnica, multi-tenancy e RLS, autenticação, integra
 
 # Arquitetura — Vaultra CRM
 
+As versões e o papel de cada biblioteca estão em [Tecnologias](./tecnologias.md).
+
 ## 1. Visão geral
 
 ```mermaid
