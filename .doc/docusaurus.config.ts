@@ -9,8 +9,11 @@ const config: Config = {
   tagline: 'Regras de negócio e documentação técnica',
   favicon: 'vaultra-simbolo.svg',
 
-  // Ajuste url e baseUrl quando o site for publicado (ex.: GitHub Pages em /vaultra-crm-platform/).
-  url: 'https://jonasmarquesdev.github.io',
+  // Endereço usado no canonical e no sitemap. A Vercel informa o domínio de produção do projeto no build; fora dela,
+  // vale o endereço do "npm start".
+  url: process.env.VERCEL_PROJECT_PRODUCTION_URL
+    ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+    : 'http://localhost:3001',
   baseUrl: '/',
 
   // Link quebrado derruba o build: com a documentação crescendo, é assim que renomear uma página não passa batido.
