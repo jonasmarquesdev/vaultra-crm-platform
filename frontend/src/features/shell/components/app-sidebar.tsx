@@ -12,34 +12,77 @@ import {
   SidebarGroupLabel,
   SidebarHeader,
   SidebarMenu,
+  SidebarMenuBadge,
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarRail,
 } from "@/components/ui/sidebar";
 import { VaultraLogo, VaultraSymbol } from "@/components/brand/vaultra-logo";
-import type { MeResponse } from "@/types/api";
+import { formatCount } from "@/lib/format";
+import { cn } from "@/lib/utils";
+import type { MeResponse, NavigationCounts } from "@/types/api";
 
-import { mainNavigation, settingsNavigation, type NavItem } from "../navigation";
+import { useNavigationCounts } from "../api";
+import { mainNavigation, settingsNavigation, type NavCounter, type NavItem } from "../navigation";
 import { UserMenu } from "./user-menu";
 
-function NavList({ items, pathname }: { items: NavItem[]; pathname: string }) {
+const MAX_COUNT = 99;
+
+const COUNTER_TONES: Record<NavCounter["tone"], string> = {
+  warning: "bg-warning-soft text-warning",
+  highlight: "bg-sidebar-primary text-sidebar-primary-foreground",
+};
+
+/** Número ao lado do item; com o menu recolhido, um ponto sobre o ícone. O texto para leitor de tela fica no link. */
+function NavCounterBadge({ count, tone }: { count: number; tone: NavCounter["tone"] }) {
+  return (
+    <>
+      <SidebarMenuBadge aria-hidden className="px-0">
+        <span
+          className={cn(
+            "flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 font-semibold",
+            COUNTER_TONES[tone],
+          )}
+        >
+          {count > MAX_COUNT ? `${MAX_COUNT}+` : count}
+        </span>
+      </SidebarMenuBadge>
+      <span
+        aria-hidden
+        className={cn(
+          "pointer-events-none absolute top-1 right-1 hidden size-2 rounded-full group-data-[collapsible=icon]:block",
+          COUNTER_TONES[tone],
+        )}
+      />
+    </>
+  );
+}
+
+function NavList({ items, pathname, counts }: { items: NavItem[]; pathname: string; counts?: NavigationCounts }) {
   return (
     <SidebarMenu>
       {items.map((item) => {
         const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
+        const count = item.counter && counts ? counts[item.counter.key] : 0;
+        const countLabel =
+          item.counter && count > 0 ? formatCount(count, item.counter.singular, item.counter.plural) : null;
         return (
           <SidebarMenuItem key={item.href}>
             <SidebarMenuButton
               asChild
               isActive={active}
-              tooltip={item.title}
+              tooltip={countLabel ? `${item.title}: ${countLabel}` : item.title}
               className="data-active:[&>svg]:text-sidebar-primary"
             >
               <Link href={item.href}>
                 <item.icon />
-                <span>{item.title}</span>
+                <span>
+                  {item.title}
+                  {countLabel && <span className="sr-only">, {countLabel}</span>}
+                </span>
               </Link>
             </SidebarMenuButton>
+            {item.counter && count > 0 && <NavCounterBadge count={count} tone={item.counter.tone} />}
           </SidebarMenuItem>
         );
       })}
@@ -49,6 +92,7 @@ function NavList({ items, pathname }: { items: NavItem[]; pathname: string }) {
 
 export function AppSidebar({ me }: { me: MeResponse }) {
   const pathname = usePathname();
+  const { data: counts } = useNavigationCounts();
   const isAdmin = me.role === "ADMIN_EMPRESA";
   const main = mainNavigation.filter((item) => !item.adminOnly || isAdmin);
   const settings = settingsNavigation.filter((item) => !item.adminOnly || isAdmin);
@@ -75,7 +119,7 @@ export function AppSidebar({ me }: { me: MeResponse }) {
         <SidebarGroup>
           <SidebarGroupLabel className="text-sidebar-muted-foreground">Comercial</SidebarGroupLabel>
           <SidebarGroupContent>
-            <NavList items={main} pathname={pathname} />
+            <NavList items={main} pathname={pathname} counts={counts} />
           </SidebarGroupContent>
         </SidebarGroup>
         {settings.length > 0 && (

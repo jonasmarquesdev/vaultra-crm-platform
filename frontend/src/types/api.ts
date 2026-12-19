@@ -169,6 +169,12 @@ export type DealRequest = {
 };
 
 // Follow-ups
+/** Contadores do menu: tarefas atrasadas visíveis ao usuário e conversas (não mensagens) não lidas. */
+export type NavigationCounts = {
+  overdueFollowUps: number;
+  unreadConversations: number;
+};
+
 export type FollowUpFilter = "TODAY" | "OVERDUE" | "UPCOMING" | "PENDING" | "DONE" | "ALL";
 export type FollowUpStatus = "PENDING" | "DONE";
 export type FollowUpKind = "FOLLOW_UP" | "REVIEW" | "RENEWAL" | "CHECK_IN";

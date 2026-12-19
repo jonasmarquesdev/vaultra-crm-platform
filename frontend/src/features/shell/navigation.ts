@@ -12,11 +12,22 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
+import type { NavigationCounts } from "@/types/api";
+
+/** Contador ao lado do item: "warning" para o que passou do prazo, "highlight" para o que espera resposta. */
+export type NavCounter = {
+  key: keyof NavigationCounts;
+  tone: "warning" | "highlight";
+  singular: string;
+  plural: string;
+};
+
 export type NavItem = {
   title: string;
   href: string;
   icon: LucideIcon;
   adminOnly?: boolean;
+  counter?: NavCounter;
 };
 
 export const mainNavigation: NavItem[] = [
@@ -24,8 +35,23 @@ export const mainNavigation: NavItem[] = [
   { title: "Leads", href: "/leads", icon: UserRoundSearchIcon },
   { title: "Funil", href: "/funil", icon: KanbanSquareIcon },
   { title: "Clientes", href: "/clientes", icon: HeartHandshakeIcon },
-  { title: "Follow-ups", href: "/follow-ups", icon: CalendarClockIcon },
-  { title: "Atendimento", href: "/atendimento", icon: MessagesSquareIcon },
+  {
+    title: "Follow-ups",
+    href: "/follow-ups",
+    icon: CalendarClockIcon,
+    counter: { key: "overdueFollowUps", tone: "warning", singular: "tarefa atrasada", plural: "tarefas atrasadas" },
+  },
+  {
+    title: "Atendimento",
+    href: "/atendimento",
+    icon: MessagesSquareIcon,
+    counter: {
+      key: "unreadConversations",
+      tone: "highlight",
+      singular: "conversa não lida",
+      plural: "conversas não lidas",
+    },
+  },
   { title: "Equipe", href: "/equipe", icon: UsersIcon, adminOnly: true },
 ];
 
