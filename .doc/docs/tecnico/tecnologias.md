@@ -91,3 +91,4 @@ O frontend pede Node.js 20.9 ou superior.
 | Docusaurus | 3.10.2 | Este site, gerado a partir dos arquivos Markdown em `.doc/docs`. |
 | Mermaid | Do Docusaurus | Diagramas escritos em texto, dentro das páginas. |
 | docusaurus-search-local | 0.55.3 | Busca em português, sem serviço externo. |
+| Vercel | Serviço | Publica este site em [vaultra-docs.vercel.app](https://vaultra-docs.vercel.app) a cada push na `development`. |
