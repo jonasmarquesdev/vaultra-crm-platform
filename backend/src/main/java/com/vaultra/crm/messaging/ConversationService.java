@@ -75,6 +75,12 @@ public class ConversationService {
         return ConversationSummary.of(load(user, conversationId), Instant.now());
     }
 
+    /** Quantidade de conversas com mensagem não lida. A caixa de entrada é comum: vale para toda a equipe. */
+    @Transactional(readOnly = true)
+    public long countUnread(AuthenticatedUser user) {
+        return conversationRepository.countByTenantIdAndUnreadCountGreaterThan(user.tenantId(), 0);
+    }
+
     /** Histórico em ordem cronológica. Para páginas anteriores, envie {@code before} = occurredAt mais antigo. */
     @Transactional(readOnly = true)
     public List<MessageResponse> history(AuthenticatedUser user, UUID conversationId, Instant before, int limit) {

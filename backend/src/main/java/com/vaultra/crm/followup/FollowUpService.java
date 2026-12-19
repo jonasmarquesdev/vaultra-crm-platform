@@ -81,6 +81,16 @@ public class FollowUpService {
                 .toList();
     }
 
+    /** Quantidade de tarefas atrasadas, com a mesma visibilidade do filtro {@code OVERDUE} de {@link #list}. */
+    @Transactional(readOnly = true)
+    public long countOverdue(AuthenticatedUser user) {
+        return followUpRepository.count(Specification.allOf(
+                ofTenant(user.tenantId()),
+                assignedTo(user.isAdmin() ? null : user.userId()),
+                hasStatus(FollowUpStatus.PENDING),
+                dueBefore(Instant.now())));
+    }
+
     @Transactional
     public FollowUpResponse create(AuthenticatedUser user, FollowUpRequest request) {
         User assignee = resolveAssignee(user, request.assigneeId() == null ? user.userId() : request.assigneeId());

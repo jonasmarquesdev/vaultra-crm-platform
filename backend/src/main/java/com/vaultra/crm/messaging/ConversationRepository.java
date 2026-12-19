@@ -16,6 +16,8 @@ public interface ConversationRepository extends JpaRepository<Conversation, UUID
 
     Optional<Conversation> findByTenantIdAndContactWaId(UUID tenantId, String contactWaId);
 
+    long countByTenantIdAndUnreadCountGreaterThan(UUID tenantId, int unreadCount);
+
     @EntityGraph(attributePaths = "lead")
     @Query("""
             select c from Conversation c
