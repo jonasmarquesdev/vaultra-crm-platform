@@ -16,7 +16,9 @@ Cada empresa cliente tem dados isolados, equipe própria com perfis de acesso e 
 | Cobrança | Stripe (Checkout, Customer Portal, Webhooks) |
 | Mensageria | WhatsApp Business Cloud API |
 
-Documentação (site Docusaurus em `.doc/`, veja [Documentação](#documentação)):
+**Documentação e vídeo de apresentação: [vaultra-docs.vercel.app](https://vaultra-docs.vercel.app)**
+
+As mesmas páginas, aqui no repositório (site Docusaurus em `.doc/`, veja [Documentação](#documentação)):
 
 - Regras de negócio de cada módulo: [.doc/docs/regras-de-negocio](.doc/docs/regras-de-negocio/visao-geral.md).
 - Arquitetura, modelo de dados e decisões técnicas: [.doc/docs/tecnico/arquitetura.md](.doc/docs/tecnico/arquitetura.md).
@@ -121,7 +123,10 @@ Passo a passo completo (NeonDB, Stripe e WhatsApp) em [.doc/docs/tecnico/arquite
 
 ## Documentação
 
-As páginas ficam em `.doc/docs/` (Markdown) e viram um site com busca, menu por seção e diagramas Mermaid:
+As páginas ficam em `.doc/docs/` (Markdown) e viram um site com busca, menu por seção e diagramas Mermaid, no ar em
+[vaultra-docs.vercel.app](https://vaultra-docs.vercel.app). A Vercel publica de novo a cada push na `development` (Root Directory: `.doc`).
+
+Para rodar localmente:
 
 ```bash
 cd .doc
