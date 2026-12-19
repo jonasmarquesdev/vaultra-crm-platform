@@ -12,7 +12,8 @@ services:
       POSTGRES_PASSWORD: vaultra
     ports:
       # Porta no computador: defina POSTGRES_PORT no backend/.env se a 5432 já estiver em uso.
-      - "${POSTGRES_PORT:-5432}:5432"
+      # Só no 127.0.0.1: em todas as interfaces, qualquer um na mesma rede entraria com o superusuário acima.
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
     labels:
       # O Spring Boot sobe este serviço, mas não cria a conexão a partir dele: ela usaria o POSTGRES_USER
       # (superusuário) e a API conecta com vaultra_app, sujeito ao RLS. A conexão está em application-dev.yml.
