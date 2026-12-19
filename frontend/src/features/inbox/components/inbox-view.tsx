@@ -4,11 +4,11 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 
 import { Badge } from "@/components/ui/badge";
+import { useRealtimeStatus, type RealtimeStatus } from "@/features/realtime/realtime-provider";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { cn } from "@/lib/utils";
 
 import { useConversation, useConversations } from "../api";
-import { useRealtime, type RealtimeStatus } from "../use-realtime";
 import { ConversationList } from "./conversation-list";
 import { ConversationPane } from "./conversation-pane";
 
@@ -25,7 +25,7 @@ export function InboxView() {
   const selectedId = searchParams.get("c");
   const [search, setSearch] = useState("");
   const debouncedSearch = useDebouncedValue(search);
-  const realtime = useRealtime();
+  const realtime = useRealtimeStatus();
 
   const { data: page, isPending } = useConversations(debouncedSearch);
   const fromList = page?.content.find((item) => item.id === selectedId) ?? null;

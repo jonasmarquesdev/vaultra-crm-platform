@@ -62,6 +62,14 @@ export function markConversationAsRead(conversationId: string): Promise<void> {
 
 // ---- Atualização do cache (compartilhada entre SSE e mutações) ----
 
+/** Recarrega conversas e mensagens; usado quando a conexão de tempo real volta, pois eventos podem ter se perdido. */
+export function invalidateInbox(queryClient: QueryClient) {
+  return Promise.all([
+    queryClient.invalidateQueries({ queryKey: inboxKeys.all }),
+    queryClient.invalidateQueries({ queryKey: ["messages"] }),
+  ]);
+}
+
 /** Insere ou substitui a mensagem mantendo a ordem cronológica. */
 export function upsertMessage(queryClient: QueryClient, message: Message): void {
   queryClient.setQueryData<Message[]>(inboxKeys.messages(message.conversationId), (current) => {

@@ -11,6 +11,8 @@ import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/s
 import { Skeleton } from "@/components/ui/skeleton";
 import { useMe } from "@/features/auth/api";
 import { SessionProvider } from "@/features/auth/session-context";
+import { useInboxRealtime } from "@/features/inbox/use-inbox-realtime";
+import { RealtimeProvider } from "@/features/realtime/realtime-provider";
 import { ApiError, errorMessage } from "@/lib/api-client";
 
 import { titleForPath } from "../navigation";
@@ -34,9 +36,15 @@ function ShellSkeleton() {
   );
 }
 
+/** Mantém atualizado, em qualquer tela, o que vale para o app inteiro. Não exibe nada. */
+function RealtimeSync() {
+  useInboxRealtime();
+  return null;
+}
+
 /**
- * Estrutura autenticada: carrega o usuário atual (GET /auth/me) e monta sidebar, cabeçalho e banner de
- * assinatura. Erros 401 são tratados globalmente (redireciona ao login).
+ * Estrutura autenticada: carrega o usuário atual (GET /auth/me), abre a conexão de tempo real e monta sidebar,
+ * cabeçalho e banner de assinatura. Erros 401 são tratados globalmente (redireciona ao login).
  */
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
@@ -61,20 +69,23 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <SessionProvider me={me}>
-      <SidebarProvider>
-        <AppSidebar me={me} />
-        <SidebarInset className="min-w-0">
-          <header className="sticky top-0 z-10 flex h-14 shrink-0 items-center gap-2 border-b bg-background/95 px-4 backdrop-blur">
-            <SidebarTrigger className="-ml-1" />
-            <Separator orientation="vertical" className="mr-2 data-[orientation=vertical]:h-4" />
-            <h1 className="text-sm font-medium">{titleForPath(pathname)}</h1>
-          </header>
-          <main className="flex flex-1 flex-col p-4 md:p-6">
-            <SubscriptionBanner me={me} />
-            {children}
-          </main>
-        </SidebarInset>
-      </SidebarProvider>
+      <RealtimeProvider>
+        <RealtimeSync />
+        <SidebarProvider>
+          <AppSidebar me={me} />
+          <SidebarInset className="min-w-0">
+            <header className="sticky top-0 z-10 flex h-14 shrink-0 items-center gap-2 border-b bg-background/95 px-4 backdrop-blur">
+              <SidebarTrigger className="-ml-1" />
+              <Separator orientation="vertical" className="mr-2 data-[orientation=vertical]:h-4" />
+              <h1 className="text-sm font-medium">{titleForPath(pathname)}</h1>
+            </header>
+            <main className="flex flex-1 flex-col p-4 md:p-6">
+              <SubscriptionBanner me={me} />
+              {children}
+            </main>
+          </SidebarInset>
+        </SidebarProvider>
+      </RealtimeProvider>
     </SessionProvider>
   );
 }
