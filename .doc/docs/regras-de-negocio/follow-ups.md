@@ -64,6 +64,12 @@ Um follow-up é uma tarefa ou lembrete com data e hora, atribuído a um membro d
 - Um follow-up está **atrasado** quando está pendente e o prazo é anterior a agora. A tela mostra a etiqueta "Atrasado".
 - Uma tarefa concluída nunca está atrasada.
 
+### Contador no menu
+
+- O item Follow-ups do menu mostra quantas tarefas atrasadas o usuário vê: o administrador, as da empresa inteira; vendedor e atendente, só as próprias. É o mesmo número da aba Atrasados sem filtro de responsável.
+- O contador some quando não há atraso e mostra "99+" acima de 99. Com o menu recolhido, vira um ponto sobre o ícone.
+- Ele muda na hora quando alguém da empresa cria, altera, conclui, reabre ou exclui uma tarefa. Uma tarefa que acabou de vencer entra na conta em até 1 minuto.
+
 ## Filtros
 
 A tela Follow-ups abre na aba Hoje.
@@ -137,7 +143,7 @@ flowchart TD
 - Excluir apaga a tarefa de vez, depois de confirmação. Não há lixeira.
 - Excluir uma tarefa que já gerou a próxima ocorrência não apaga a próxima.
 - Na tela Follow-ups, excluir fica no menu de ações da linha. A aba Tarefas da ficha do cliente não tem exclusão.
-- Toda criação, edição, conclusão, reabertura ou exclusão avisa as telas abertas da empresa. A tela [Clientes](./clientes-e-pos-venda.md) se atualiza sozinha; a tela Follow-ups, não.
+- Toda criação, edição, conclusão, reabertura ou exclusão avisa as telas abertas da empresa. O contador do menu e a tela [Clientes](./clientes-e-pos-venda.md) se atualizam sozinhos; a tela Follow-ups, não.
 
 ## Quem pode fazer o quê
 
@@ -156,7 +162,7 @@ Vendedor e atendente seguem as mesmas regras. Perfis em [Equipe, perfis e acesso
 
 ## Limitações atuais
 
-- Não há lembrete ativo: nenhum e-mail, push ou notificação quando o prazo chega. A pessoa precisa abrir a tela.
+- Não há lembrete ativo: nenhum e-mail, push ou notificação quando o prazo chega. Só o contador do menu muda.
 - A tela não tem abas para Pendentes (`PENDING`) e Todos (`ALL`); esses filtros só existem na API (Todos é usado na ficha do cliente).
 - Não há filtro por tipo.
 - A lista não é paginada: cada filtro devolve todos os registros, inclusive Concluídos.
@@ -181,7 +187,8 @@ Vendedor e atendente seguem as mesmas regras. Perfis em [Equipe, perfis e acesso
 - Tipos: [FollowUpKind.java](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/followup/FollowUpKind.java)
 - Filtros, validações e resposta (inclui o cálculo de atrasado): [FollowUpDtos.java](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/followup/FollowUpDtos.java)
 - Endpoints `GET/POST /api/follow-ups`, `PUT/DELETE /api/follow-ups/{id}`, `PATCH .../complete` e `PATCH .../reopen`: [FollowUpController.java](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/followup/FollowUpController.java)
+- Contador do menu: [NavigationController.java](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/navigation/NavigationController.java) (`GET /api/navigation/counts`) e [app-sidebar.tsx](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/frontend/src/features/shell/components/app-sidebar.tsx)
 - Critérios de consulta: [FollowUpSpecifications.java](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/followup/FollowUpSpecifications.java)
 - Tipo, repetição e índice que impede duas próximas ocorrências: [V4__pos_venda.sql](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/resources/db/migration/V4__pos_venda.sql)
 - Tela: [follow-ups-view.tsx](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/frontend/src/features/follow-ups/components/follow-ups-view.tsx), [follow-up-form-dialog.tsx](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/frontend/src/features/follow-ups/components/follow-up-form-dialog.tsx), [schemas.ts](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/frontend/src/features/follow-ups/schemas.ts)
-- Testes: [CrmIT.java](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/test/java/com/vaultra/crm/integration/CrmIT.java) (filtros no fuso da empresa, vínculo com oportunidade), [CustomerIT.java](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/test/java/com/vaultra/crm/integration/CustomerIT.java) (recorrência gerada uma vez só)
+- Testes: [CrmIT.java](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/test/java/com/vaultra/crm/integration/CrmIT.java) (filtros no fuso da empresa, vínculo com oportunidade), [CustomerIT.java](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/test/java/com/vaultra/crm/integration/CustomerIT.java) (recorrência gerada uma vez só), [NavigationIT.java](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/test/java/com/vaultra/crm/integration/NavigationIT.java) (contador do menu)

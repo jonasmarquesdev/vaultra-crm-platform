@@ -43,7 +43,9 @@ flowchart LR
   eles ficam em cookies httpOnly, e um proxy (`/api/backend/*`) repassa as chamadas para a API com o
   `Authorization: Bearer`.
 - **Tempo real**: SSE (Server-Sent Events), e não WebSocket. O fluxo é unidirecional (servidor → cliente),
-  atravessa proxies HTTP comuns e reconecta sozinho. Os envios continuam por REST.
+  atravessa proxies HTTP comuns e reconecta sozinho. Os envios continuam por REST. Cada aba abre **uma** conexão,
+  no `RealtimeProvider`, e as telas assinam os eventos dela. Em HTTP/1.1 o navegador aceita 6 conexões por domínio
+  somando as abas, então a partir da sexta aba as outras chamadas ficam presas; em produção, sirva a web por HTTP/2.
 
 ## 2. Multi-tenancy
 
@@ -210,6 +212,7 @@ backend/src/main/java/com/vaultra/crm/
 ├── lead/          CRUD e busca de leads
 ├── messaging/     conversas e mensagens
 │   └── whatsapp/  canal por empresa, gateway da Cloud API, webhook, assinatura HMAC
+├── navigation/    contadores do menu (follow-ups atrasados, conversas não lidas)
 ├── pipeline/      etapas do funil
 ├── realtime/      hub SSE por empresa
 ├── security/      JWT, RBAC, bloqueio por assinatura, cifra de segredos, empresa da transação (RLS)

@@ -14,6 +14,7 @@ A tela Atendimento é a caixa de entrada do WhatsApp Business da empresa. Ela re
 - Cada contato tem uma única conversa na empresa, com todo o histórico. Um mesmo número nunca abre duas conversas.
 - A lista mostra primeiro a conversa com a mensagem mais recente.
 - Cada item da lista mostra o nome do contato, a prévia da última mensagem, há quanto tempo ela chegou e quantas mensagens não foram lidas.
+- O item Atendimento do menu mostra, em qualquer tela, quantas **conversas** têm mensagem não lida (não o total de mensagens). O número é o mesmo para toda a equipe e muda em tempo real quando chega mensagem ou alguém abre a conversa.
 - O nome do contato vem do perfil do WhatsApp ou, nas conversas iniciadas pelo CRM, do nome do lead. Sem nome, a lista mostra o telefone.
 - A busca procura no nome do contato e no telefone.
 - Ao abrir uma conversa, aparecem as 50 mensagens mais recentes. O botão "Carregar mensagens anteriores" traz as anteriores.
@@ -193,4 +194,5 @@ Os perfis e a matriz completa por módulo estão em [Equipe, perfis e acesso](./
 - [WhatsAppCloudApiGateway](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/messaging/whatsapp/WhatsAppCloudApiGateway.java): envio pela Cloud API da Meta.
 - Telas: [features/inbox](https://github.com/jonasmarquesdev/vaultra-crm-platform/tree/development/frontend/src/features/inbox) e [whatsapp-settings-form.tsx](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/frontend/src/features/settings/components/whatsapp-settings-form.tsx).
 - Testes: [WhatsAppIT](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/test/java/com/vaultra/crm/integration/WhatsAppIT.java) e [MessageStatusTest](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/test/java/com/vaultra/crm/messaging/MessageStatusTest.java).
+- Contador do menu: [NavigationController](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/navigation/NavigationController.java) (`GET /api/navigation/counts`), [app-sidebar.tsx](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/frontend/src/features/shell/components/app-sidebar.tsx) e [NavigationIT](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/test/java/com/vaultra/crm/integration/NavigationIT.java).
 - Códigos de erro (para devs): `OUTSIDE_SERVICE_WINDOW`, `WHATSAPP_NOT_CONFIGURED`, `LEAD_WITHOUT_PHONE`, `PHONE_NUMBER_IN_USE`, `ACCESS_TOKEN_REQUIRED`.
