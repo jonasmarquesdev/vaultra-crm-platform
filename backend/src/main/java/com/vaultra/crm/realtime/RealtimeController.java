@@ -19,10 +19,11 @@ public class RealtimeController {
 
     /**
      * Stream SSE com eventos da empresa ({@code message.created}, {@code message.status},
-     * {@code conversation.updated}). O cliente se reconecta automaticamente quando a conexão expira.
+     * {@code conversation.updated}) e os endereçados só a quem está conectado ({@code notification.created}).
+     * O cliente se reconecta automaticamente quando a conexão expira.
      */
     @GetMapping(value = "/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public SseEmitter stream(AuthenticatedUser user) {
-        return hub.subscribe(user.tenantId());
+        return hub.subscribe(user);
     }
 }

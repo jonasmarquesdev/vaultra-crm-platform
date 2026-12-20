@@ -1,5 +1,6 @@
 package com.vaultra.crm.realtime;
 
+import com.vaultra.crm.security.AuthenticatedUser;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.event.ContextClosedEvent;
@@ -19,7 +20,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArraySet;
 
 /**
- * Mantém as conexões SSE abertas por empresa e distribui eventos.
+ * Mantém as conexões SSE abertas por empresa e distribui eventos a todos dela ou só ao destinatário do evento.
  * <p>
  * Limitação conhecida: o registro é em memória, então funciona com uma única instância da API. Para escalar
  * horizontalmente, publique os eventos em um canal compartilhado (Postgres LISTEN/NOTIFY ou Redis Pub/Sub)
@@ -31,14 +32,16 @@ public class RealtimeHub {
     private static final Logger log = LoggerFactory.getLogger(RealtimeHub.class);
     private static final long EMITTER_TIMEOUT_MS = Duration.ofMinutes(30).toMillis();
 
-    private final Map<UUID, Set<SseEmitter>> emittersByTenant = new ConcurrentHashMap<>();
+    private final Map<UUID, Set<Connection>> connectionsByTenant = new ConcurrentHashMap<>();
 
-    public SseEmitter subscribe(UUID tenantId) {
+    public SseEmitter subscribe(AuthenticatedUser user) {
         SseEmitter emitter = new SseEmitter(EMITTER_TIMEOUT_MS);
-        Set<SseEmitter> emitters = emittersByTenant.computeIfAbsent(tenantId, id -> new CopyOnWriteArraySet<>());
-        emitters.add(emitter);
+        Connection connection = new Connection(user.userId(), emitter);
+        Set<Connection> connections = connectionsByTenant.computeIfAbsent(user.tenantId(),
+                id -> new CopyOnWriteArraySet<>());
+        connections.add(connection);
 
-        Runnable remove = () -> emitters.remove(emitter);
+        Runnable remove = () -> connections.remove(connection);
         emitter.onCompletion(remove);
         emitter.onTimeout(remove);
         emitter.onError(error -> remove.run());
@@ -53,15 +56,18 @@ public class RealtimeHub {
 
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
     public void onEvent(RealtimeEvent event) {
-        Set<SseEmitter> emitters = emittersByTenant.get(event.tenantId());
-        if (emitters == null) {
+        Set<Connection> connections = connectionsByTenant.get(event.tenantId());
+        if (connections == null) {
             return;
         }
-        for (SseEmitter emitter : emitters) {
+        for (Connection connection : connections) {
+            if (event.recipientId() != null && !event.recipientId().equals(connection.userId())) {
+                continue;
+            }
             try {
-                emitter.send(SseEmitter.event().name(event.name()).data(event.payload()));
+                connection.emitter().send(SseEmitter.event().name(event.name()).data(event.payload()));
             } catch (IOException | IllegalStateException e) {
-                emitters.remove(emitter);
+                connections.remove(connection);
                 log.debug("Conexão SSE encerrada pelo cliente: {}", e.getMessage());
             }
         }
@@ -73,19 +79,23 @@ public class RealtimeHub {
      */
     @EventListener(ContextClosedEvent.class)
     public void completeAll() {
-        emittersByTenant.values().forEach(emitters -> emitters.forEach(SseEmitter::complete));
-        emittersByTenant.clear();
+        connectionsByTenant.values()
+                .forEach(connections -> connections.forEach(connection -> connection.emitter().complete()));
+        connectionsByTenant.clear();
     }
 
     /** Comentário periódico para manter a conexão viva através de proxies e balanceadores. */
     @Scheduled(fixedRate = 25_000)
     public void heartbeat() {
-        emittersByTenant.values().forEach(emitters -> emitters.forEach(emitter -> {
+        connectionsByTenant.values().forEach(connections -> connections.forEach(connection -> {
             try {
-                emitter.send(SseEmitter.event().comment("ping"));
+                connection.emitter().send(SseEmitter.event().comment("ping"));
             } catch (IOException | IllegalStateException e) {
-                emitters.remove(emitter);
+                connections.remove(connection);
             }
         }));
+    }
+
+    private record Connection(UUID userId, SseEmitter emitter) {
     }
 }

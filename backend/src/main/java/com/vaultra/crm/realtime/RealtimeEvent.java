@@ -1,14 +1,16 @@
 package com.vaultra.crm.realtime;
 
+import java.util.Objects;
 import java.util.UUID;
 
 /**
- * Evento para os clientes conectados de uma empresa. Publicado via {@code ApplicationEventPublisher} e enviado
- * por SSE somente após o commit da transação (ver {@link RealtimeHub}).
+ * Evento para os clientes conectados de uma empresa ou, com {@code recipientId}, de uma única pessoa dela. Publicado
+ * via {@code ApplicationEventPublisher} e enviado por SSE somente após o commit da transação (ver {@link RealtimeHub}).
  *
- * @param name nome do evento SSE (ex.: {@code message.created}, {@code message.status}, {@code conversation.updated})
+ * @param recipientId destinatário; nulo entrega a todos os conectados da empresa
+ * @param name        nome do evento SSE (ex.: {@code message.created}, {@code message.status}, {@code conversation.updated})
  */
-public record RealtimeEvent(UUID tenantId, String name, Object payload) {
+public record RealtimeEvent(UUID tenantId, UUID recipientId, String name, Object payload) {
 
     public static final String MESSAGE_CREATED = "message.created";
     public static final String MESSAGE_STATUS = "message.status";
@@ -17,4 +19,18 @@ public record RealtimeEvent(UUID tenantId, String name, Object payload) {
     public static final String INTERACTION_UPDATED = "interaction.updated";
     /** Tarefa/follow-up criada, alterada, concluída, reaberta ou excluída. */
     public static final String FOLLOW_UP_UPDATED = "follow-up.updated";
+    /** Notificação nova no sino. Só para o destinatário. */
+    public static final String NOTIFICATION_CREATED = "notification.created";
+    /** A pessoa marcou notificações como lidas, talvez em outra aba. Só para ela, sem conteúdo. */
+    public static final String NOTIFICATION_READ = "notification.read";
+
+    /** Evento para a empresa inteira. */
+    public RealtimeEvent(UUID tenantId, String name, Object payload) {
+        this(tenantId, null, name, payload);
+    }
+
+    /** Evento para uma pessoa, em todas as abas e aparelhos em que ela estiver conectada. */
+    public static RealtimeEvent toUser(UUID tenantId, UUID recipientId, String name, Object payload) {
+        return new RealtimeEvent(tenantId, Objects.requireNonNull(recipientId, "recipientId"), name, payload);
+    }
 }
