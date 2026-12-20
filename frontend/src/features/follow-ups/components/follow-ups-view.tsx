@@ -12,6 +12,7 @@ import {
   Trash2Icon,
 } from "lucide-react";
 import Link from "next/link";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -48,10 +49,18 @@ const TABS: { value: FollowUpFilter; label: string; empty: string }[] = [
   { value: "DONE", label: "Concluídos", empty: "Nenhuma tarefa concluída ainda." },
 ];
 
+const DEFAULT_FILTER: FollowUpFilter = "TODAY";
+
 export function FollowUpsView() {
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
   const { isAdmin } = useSession();
   const queryClient = useQueryClient();
-  const [filter, setFilter] = useState<FollowUpFilter>("TODAY");
+  // A aba fica na URL para a notificação de tarefa no prazo abrir direto em "Atrasados".
+  const filter = TABS.find((tab) => tab.value === searchParams.get("filter"))?.value ?? DEFAULT_FILTER;
+  const setFilter = (value: string) =>
+    router.replace(value === DEFAULT_FILTER ? pathname : `${pathname}?filter=${value}`, { scroll: false });
   const [assignee, setAssignee] = useState(NO_USER);
   const [dialog, setDialog] = useState<{ followUp: FollowUp | null } | null>(null);
   const [deleting, setDeleting] = useState<FollowUp | null>(null);
@@ -101,7 +110,7 @@ export function FollowUpsView() {
         }
       />
 
-      <Tabs value={filter} onValueChange={(value) => setFilter(value as FollowUpFilter)} className="mb-4">
+      <Tabs value={filter} onValueChange={setFilter} className="mb-4">
         <TabsList>
           {TABS.map((tab) => (
             <TabsTrigger key={tab.value} value={tab.value}>
