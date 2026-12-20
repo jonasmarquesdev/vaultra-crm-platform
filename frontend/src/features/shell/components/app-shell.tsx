@@ -16,6 +16,7 @@ import { RealtimeProvider } from "@/features/realtime/realtime-provider";
 import { ApiError, errorMessage } from "@/lib/api-client";
 
 import { titleForPath } from "../navigation";
+import { AppBreadcrumb } from "./app-breadcrumb";
 import { AppSidebar } from "./app-sidebar";
 import { SubscriptionBanner } from "./subscription-banner";
 
@@ -77,7 +78,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <header className="sticky top-0 z-10 flex h-14 shrink-0 items-center gap-2 border-b bg-background/95 px-4 backdrop-blur">
               <SidebarTrigger className="-ml-1" />
               <Separator orientation="vertical" className="mr-2 data-vertical:h-4 data-vertical:self-center" />
-              <h1 className="text-sm font-medium">{titleForPath(pathname)}</h1>
+              <AppBreadcrumb tenantName={me.tenant.name} title={titleForPath(pathname)} />
             </header>
             <main className="flex flex-1 flex-col p-4 md:p-6">
               <SubscriptionBanner me={me} />
