@@ -18,12 +18,14 @@ public interface ConversationRepository extends JpaRepository<Conversation, UUID
 
     long countByTenantIdAndUnreadCountGreaterThan(UUID tenantId, int unreadCount);
 
+    /** {@code search} e {@code phone} já vêm com os curingas do LIKE; vazios são ignorados. */
     @EntityGraph(attributePaths = "lead")
     @Query("""
             select c from Conversation c
             where c.tenantId = :tenantId
-              and (:search = '' or lower(c.contactName) like :search or c.contactWaId like :search)
+              and (:search = '' or lower(c.contactName) like :search
+                   or (:phone <> '' and c.contactWaId like :phone))
             order by c.lastMessageAt desc nulls last
             """)
-    Page<Conversation> findInbox(UUID tenantId, String search, Pageable pageable);
+    Page<Conversation> findInbox(UUID tenantId, String search, String phone, Pageable pageable);
 }

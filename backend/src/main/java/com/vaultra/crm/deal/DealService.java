@@ -2,6 +2,7 @@ package com.vaultra.crm.deal;
 
 import com.vaultra.crm.common.exception.BusinessException;
 import com.vaultra.crm.common.exception.NotFoundException;
+import com.vaultra.crm.deal.DealDtos.DealMatch;
 import com.vaultra.crm.deal.DealDtos.DealRequest;
 import com.vaultra.crm.deal.DealDtos.DealResponse;
 import com.vaultra.crm.lead.LeadService;
@@ -12,6 +13,7 @@ import com.vaultra.crm.pipeline.StageType;
 import com.vaultra.crm.security.AuthenticatedUser;
 import com.vaultra.crm.user.User;
 import com.vaultra.crm.user.UserRepository;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -41,6 +43,15 @@ public class DealService {
         UUID effectiveOwner = user.isAdmin() ? ownerId : user.userId();
         return dealRepository.findBoard(user.tenantId(), effectiveOwner, leadId).stream()
                 .map(DealResponse::of)
+                .toList();
+    }
+
+    /** Busca pelo título ou pelo nome do lead, com a mesma visibilidade de {@link #board}. */
+    @Transactional(readOnly = true)
+    public List<DealMatch> search(AuthenticatedUser user, String term, Pageable pageable) {
+        UUID ownerId = user.isAdmin() ? null : user.userId();
+        return dealRepository.search(user.tenantId(), ownerId, term, pageable).stream()
+                .map(DealMatch::of)
                 .toList();
     }
 

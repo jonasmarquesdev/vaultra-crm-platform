@@ -1,5 +1,6 @@
 package com.vaultra.crm.messaging;
 
+import com.vaultra.crm.common.PhoneNumbers;
 import com.vaultra.crm.common.exception.BusinessException;
 import com.vaultra.crm.common.exception.NotFoundException;
 import com.vaultra.crm.common.web.PageResponse;
@@ -65,8 +66,10 @@ public class ConversationService {
     @Transactional(readOnly = true)
     public PageResponse<ConversationSummary> inbox(AuthenticatedUser user, String search, Pageable pageable) {
         String term = search == null || search.isBlank() ? "" : "%" + search.trim().toLowerCase() + "%";
+        String digits = PhoneNumbers.searchDigits(search);
+        String phone = digits == null ? "" : "%" + digits + "%";
         Instant now = Instant.now();
-        return PageResponse.of(conversationRepository.findInbox(user.tenantId(), term, pageable),
+        return PageResponse.of(conversationRepository.findInbox(user.tenantId(), term, phone, pageable),
                 conversation -> ConversationSummary.of(conversation, now));
     }
 

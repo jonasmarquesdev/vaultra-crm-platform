@@ -3,6 +3,7 @@ package com.vaultra.crm.deal;
 import com.vaultra.crm.catalog.CatalogDtos.CatalogRef;
 import com.vaultra.crm.common.web.UserRef;
 import com.vaultra.crm.lead.LeadDtos.LeadRef;
+import com.vaultra.crm.pipeline.StageType;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotBlank;
@@ -52,6 +53,16 @@ public final class DealDtos {
                     LeadRef.of(deal.getLead()), CatalogRef.of(deal.getLead().getInterest()),
                     UserRef.of(deal.getOwner()), deal.getExpectedCloseDate(),
                     deal.getClosedAt(), deal.getCreatedAt(), deal.getUpdatedAt());
+        }
+    }
+
+    /** Resultado da busca global: já traz o nome da etapa, que fora do quadro não está carregado. */
+    public record DealMatch(UUID id, String title, BigDecimal value, LeadRef lead, String stageName,
+                            StageType stageType) {
+
+        public static DealMatch of(Deal deal) {
+            return new DealMatch(deal.getId(), deal.getTitle(), deal.getValue(), LeadRef.of(deal.getLead()),
+                    deal.getStage().getName(), deal.getStage().getType());
         }
     }
 
