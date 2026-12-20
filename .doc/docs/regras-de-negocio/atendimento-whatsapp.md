@@ -16,7 +16,7 @@ A tela Atendimento é a caixa de entrada do WhatsApp Business da empresa. Ela re
 - Cada item da lista mostra o nome do contato, a prévia da última mensagem, há quanto tempo ela chegou e quantas mensagens não foram lidas.
 - O item Atendimento do menu mostra, em qualquer tela, quantas **conversas** têm mensagem não lida (não o total de mensagens). O número é o mesmo para toda a equipe e muda em tempo real quando chega mensagem ou alguém abre a conversa.
 - O nome do contato vem do perfil do WhatsApp ou, nas conversas iniciadas pelo CRM, do nome do lead. Sem nome, a lista mostra o telefone.
-- A busca procura no nome do contato e no telefone.
+- A busca procura no nome do contato e no telefone, que pode ser digitado com ou sem formatação: "(21) 97777" e "2197777" encontram o mesmo contato.
 - Ao abrir uma conversa, aparecem as 50 mensagens mais recentes. O botão "Carregar mensagens anteriores" traz as anteriores.
 - Mensagens novas e mudanças de status aparecem em tempo real para toda a equipe. O selo no topo da tela mostra a conexão: Tempo real ativo, Conectando... ou Desconectado.
 - Cada mensagem enviada registra quem a enviou, e o nome dessa pessoa aparece no balão.
@@ -168,7 +168,6 @@ Os perfis e a matriz completa por módulo estão em [Equipe, perfis e acesso](./
 - Não há atribuição de conversa a um atendente nem filtro por não lidas ou por responsável.
 - Não é possível encerrar ou arquivar conversas. O status de conversa encerrada (`CLOSED`) existe no modelo de dados, mas nenhuma tela ou regra o usa.
 - O contador de não lidas é único para a equipe. Não existe "não lida" por usuário nem "marcar como não lida".
-- A busca por telefone só encontra os dígitos digitados sem formatação: "2197777" encontra, "(21) 9777" não.
 - Uma mensagem que falhou não pode ser reenviada. É preciso escrever de novo.
 - Só um número de WhatsApp por empresa.
 - Com o canal desativado, as mensagens recebidas se perdem.

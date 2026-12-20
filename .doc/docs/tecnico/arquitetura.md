@@ -215,6 +215,7 @@ backend/src/main/java/com/vaultra/crm/
 ├── navigation/    contadores do menu (follow-ups atrasados, conversas não lidas)
 ├── pipeline/      etapas do funil
 ├── realtime/      hub SSE por empresa
+├── search/        busca global (consulta os serviços de leads, conversas e oportunidades)
 ├── security/      JWT, RBAC, bloqueio por assinatura, cifra de segredos, empresa da transação (RLS)
 ├── tenant/        empresa e status da assinatura
 └── user/          usuários e gestão da equipe

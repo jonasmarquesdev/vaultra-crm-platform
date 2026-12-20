@@ -53,5 +53,6 @@ flowchart LR
 | [Atendimento pelo WhatsApp](./atendimento-whatsapp.md) | Caixa de entrada, janela de 24 h, vínculo com leads |
 | [Equipe, perfis e acesso](./equipe-perfis-e-acesso.md) | Cadastro da empresa, login, perfis e permissões |
 | [Assinatura e cobrança](./assinatura-e-cobranca.md) | Plano por assento, status e bloqueio |
+| [Busca global](./busca-global.md) | O que a busca do topo encontra e para quem |
 
 Decisões de produto ainda em aberto ficam na seção "A confirmar" de cada página e em [Pendências](../pendencias.md).

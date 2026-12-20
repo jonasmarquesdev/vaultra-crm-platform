@@ -88,6 +88,7 @@ Matriz por módulo. Nas linhas abaixo, "enxerga" quer dizer o que o perfil conse
 | Equipe | Escolher responsável e filtrar por responsável (lista de membros ativos) | Sim | Não aparece nas telas; a lista de nomes dos membros ativos fica disponível só pela API |
 | [Assinatura](./assinatura-e-cobranca.md) | Ver situação e assentos em uso | Sim | Sim |
 | Assinatura | Assinar e abrir o portal de pagamento | Sim | Não |
+| [Busca global](./busca-global.md) | Encontrar leads, conversas e negócios | Da empresa inteira | O que enxerga em cada módulo |
 
 ## Gestão da equipe
 
