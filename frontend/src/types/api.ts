@@ -244,6 +244,36 @@ export type SendMessageRequest = {
   languageCode?: string;
 };
 
+// Notificações
+export type NotificationType =
+  | "LEAD_CREATED"
+  | "LEAD_ASSIGNED"
+  | "FOLLOW_UP_DUE"
+  | "CONVERSATION_STARTED"
+  | "MESSAGE_FAILED"
+  | "DEAL_WON"
+  | "PAYMENT_FAILED";
+
+/** O texto é montado na tela a partir do tipo; os ids dizem o que a notificação abre. */
+export type AppNotification = {
+  id: string;
+  type: NotificationType;
+  /** De quem ou do que se trata: nome do lead, título da tarefa. */
+  subject: string | null;
+  /** Complemento: prévia da mensagem, título da oportunidade. */
+  detail: string | null;
+  amount: number | null;
+  leadId: string | null;
+  dealId: string | null;
+  followUpId: string | null;
+  conversationId: string | null;
+  /** Quando o fato aconteceu; numa tarefa, o prazo. */
+  occurredAt: string;
+  read: boolean;
+};
+
+export type UnreadNotifications = { unread: number };
+
 // Busca global
 export type LeadMatch = Pick<Lead, "id" | "name" | "phone" | "email" | "status">;
 export type ConversationMatch = Pick<

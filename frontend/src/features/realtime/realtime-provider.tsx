@@ -12,7 +12,7 @@ import {
   type ReactNode,
 } from "react";
 
-import type { ConversationSummary, Message } from "@/types/api";
+import type { AppNotification, ConversationSummary, Message } from "@/types/api";
 
 export type RealtimeStatus = "connecting" | "open" | "closed";
 
@@ -23,6 +23,10 @@ export type RealtimeEvents = {
   "conversation.updated": ConversationSummary;
   "interaction.updated": { id: string; leadId: string };
   "follow-up.updated": { id: string; leadId: string | null };
+  /** Só chega a quem é o destinatário. */
+  "notification.created": AppNotification;
+  /** A própria pessoa marcou notificações como lidas, talvez em outra aba. */
+  "notification.read": Record<string, never>;
 };
 
 export type RealtimeEventName = keyof RealtimeEvents;
@@ -45,6 +49,8 @@ const EVENT_NAMES: readonly RealtimeEventName[] = [
   "conversation.updated",
   "interaction.updated",
   "follow-up.updated",
+  "notification.created",
+  "notification.read",
 ];
 /** O EventSource reconecta sozinho quando a conexão cai, mas desiste se a resposta for um erro HTTP. */
 const REOPEN_DELAY_MS = 15_000;
