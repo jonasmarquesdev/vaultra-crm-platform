@@ -3,6 +3,7 @@ package com.vaultra.crm.integration;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.vaultra.crm.integration.support.IntegrationTest;
 import com.vaultra.crm.integration.support.Session;
+import com.vaultra.crm.user.Role;
 import org.junit.jupiter.api.Test;
 
 import java.io.BufferedReader;
@@ -16,6 +17,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
@@ -65,6 +67,41 @@ class RealtimeIT extends IntegrationTest {
             assertThat(mapper.readTree(conversation.data()).path("contactPhone").asText()).isEqualTo(waId);
 
             assertThat(other.nextEvent(Duration.ofMillis(800))).as("evento vazou para outra empresa").isNull();
+        }
+    }
+
+    @Test
+    void notificacaoEhEntregueSomenteAoDestinatario() throws Exception {
+        Session admin = registerActiveTenant();
+        Session seller = createMember(admin, Role.VENDEDOR);
+        Session otherSeller = createMember(admin, Role.VENDEDOR);
+        UUID lead = createLead(admin, "Lead repassado", null);
+
+        try (SseConnection recipient = SseConnection.open(this, seller);
+             SseConnection secondTab = SseConnection.open(this, seller);
+             SseConnection colleague = SseConnection.open(this, otherSeller);
+             SseConnection actor = SseConnection.open(this, admin)) {
+            for (SseConnection connection : List.of(recipient, secondTab, colleague, actor)) {
+                assertThat(connection.nextEvent(Duration.ofSeconds(5))).isEqualTo(new SseEvent("ready", "ok"));
+            }
+
+            api.put("/api/leads/" + lead, Map.of("name", "Lead repassado", "source", "REFERRAL",
+                    "ownerId", seller.userId()), admin.accessToken());
+
+            SseEvent created = recipient.nextEvent(Duration.ofSeconds(5));
+            assertThat(created).isNotNull();
+            assertThat(created.name()).isEqualTo("notification.created");
+            JsonNode notification = mapper.readTree(created.data());
+            assertThat(notification.path("type").asText()).isEqualTo("LEAD_ASSIGNED");
+            assertThat(notification.path("subject").asText()).isEqualTo("Lead repassado");
+            assertThat(secondTab.nextEvent(Duration.ofSeconds(5)).name()).isEqualTo("notification.created");
+
+            // Ler numa aba apaga o ponto do sino na outra.
+            api.post("/api/notifications/" + notification.path("id").asText() + "/read", null, seller.accessToken());
+            assertThat(secondTab.nextEvent(Duration.ofSeconds(5)).name()).isEqualTo("notification.read");
+
+            assertThat(colleague.nextEvent(Duration.ofMillis(800))).as("notificação vazou para um colega").isNull();
+            assertThat(actor.nextEvent(Duration.ofMillis(100))).as("notificação vazou para quem atribuiu").isNull();
         }
     }
 

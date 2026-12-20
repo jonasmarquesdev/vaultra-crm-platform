@@ -8,6 +8,9 @@ import com.stripe.model.StripeObject;
 import com.stripe.model.Subscription;
 import com.stripe.model.SubscriptionItem;
 import com.stripe.model.checkout.Session;
+import com.vaultra.crm.notification.NotificationContent;
+import com.vaultra.crm.notification.NotificationService;
+import com.vaultra.crm.notification.NotificationType;
 import com.vaultra.crm.security.TenantLookup;
 import com.vaultra.crm.security.TenantScope;
 import com.vaultra.crm.tenant.SubscriptionStatus;
@@ -39,15 +42,18 @@ public class StripeWebhookService {
     private final StripeGateway stripeGateway;
     private final TenantLookup tenantLookup;
     private final TenantScope tenantScope;
+    private final NotificationService notificationService;
 
     public StripeWebhookService(TenantRepository tenantRepository,
                                 ProcessedStripeEventRepository processedEventRepository, StripeGateway stripeGateway,
-                                TenantLookup tenantLookup, TenantScope tenantScope) {
+                                TenantLookup tenantLookup, TenantScope tenantScope,
+                                NotificationService notificationService) {
         this.tenantRepository = tenantRepository;
         this.processedEventRepository = processedEventRepository;
         this.stripeGateway = stripeGateway;
         this.tenantLookup = tenantLookup;
         this.tenantScope = tenantScope;
+        this.notificationService = notificationService;
     }
 
     @Transactional
@@ -108,10 +114,20 @@ public class StripeWebhookService {
     private void onInvoicePaymentFailed(Invoice invoice) {
         findTenant(invoice.getCustomer())
                 .filter(tenant -> tenant.getSubscriptionStatus() == SubscriptionStatus.ACTIVE)
-                .ifPresent(tenant -> tenant.setSubscriptionStatus(SubscriptionStatus.PAST_DUE));
+                .ifPresent(tenant -> {
+                    tenant.setSubscriptionStatus(SubscriptionStatus.PAST_DUE);
+                    notifyPaymentFailed(tenant);
+                });
+    }
+
+    /** Só na passagem para "pagamento pendente": o Stripe manda mais de um evento para a mesma cobrança recusada. */
+    private void notifyPaymentFailed(Tenant tenant) {
+        notificationService.notifyAdmins(tenant.getId(), null,
+                NotificationContent.of(NotificationType.PAYMENT_FAILED, null, null));
     }
 
     private void apply(Tenant tenant, Subscription subscription) {
+        SubscriptionStatus previous = tenant.getSubscriptionStatus();
         long seats = 0;
         Long periodEnd = null;
         for (SubscriptionItem item : subscription.getItems().getData()) {
@@ -122,6 +138,9 @@ public class StripeWebhookService {
                 (int) Math.max(seats, 1), periodEnd == null ? null : Instant.ofEpochSecond(periodEnd));
         log.info("Assinatura da empresa {} atualizada: status={}, assentos={}", tenant.getId(),
                 tenant.getSubscriptionStatus(), tenant.getSeatLimit());
+        if (previous != SubscriptionStatus.PAST_DUE && tenant.getSubscriptionStatus() == SubscriptionStatus.PAST_DUE) {
+            notifyPaymentFailed(tenant);
+        }
     }
 
     /** Webhook não tem JWT: a empresa vem do customer e é vinculada à transação antes da busca (RLS). */

@@ -17,5 +17,7 @@ public interface UserRepository extends JpaRepository<User, UUID> {
 
     List<User> findAllByTenantIdOrderByNameAsc(UUID tenantId);
 
+    List<User> findAllByTenantIdAndRoleAndActiveTrue(UUID tenantId, Role role);
+
     long countByTenantIdAndActiveTrue(UUID tenantId);
 }

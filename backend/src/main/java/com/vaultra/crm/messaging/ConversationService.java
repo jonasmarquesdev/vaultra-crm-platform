@@ -47,11 +47,13 @@ public class ConversationService {
     private final SecretCipher secretCipher;
     private final ApplicationEventPublisher events;
     private final TransactionTemplate transactionTemplate;
+    private final ConversationNotifier notifier;
 
     public ConversationService(ConversationRepository conversationRepository, MessageRepository messageRepository,
                                WhatsAppChannelRepository channelRepository, UserRepository userRepository,
                                LeadService leadService, WhatsAppGateway whatsAppGateway, SecretCipher secretCipher,
-                               ApplicationEventPublisher events, TransactionTemplate transactionTemplate) {
+                               ApplicationEventPublisher events, TransactionTemplate transactionTemplate,
+                               ConversationNotifier notifier) {
         this.conversationRepository = conversationRepository;
         this.messageRepository = messageRepository;
         this.channelRepository = channelRepository;
@@ -61,6 +63,7 @@ public class ConversationService {
         this.secretCipher = secretCipher;
         this.events = events;
         this.transactionTemplate = transactionTemplate;
+        this.notifier = notifier;
     }
 
     @Transactional(readOnly = true)
@@ -145,6 +148,9 @@ public class ConversationService {
             }
             MessageResponse response = MessageResponse.of(message);
             events.publishEvent(new RealtimeEvent(user.tenantId(), RealtimeEvent.MESSAGE_STATUS, response));
+            if (sentId == null) {
+                notifier.messageFailed(message, user.userId());
+            }
             return response;
         });
     }

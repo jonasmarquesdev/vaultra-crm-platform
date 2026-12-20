@@ -7,6 +7,9 @@ import com.vaultra.crm.deal.DealDtos.DealRequest;
 import com.vaultra.crm.deal.DealDtos.DealResponse;
 import com.vaultra.crm.lead.LeadService;
 import com.vaultra.crm.lead.LeadStatus;
+import com.vaultra.crm.notification.NotificationContent;
+import com.vaultra.crm.notification.NotificationService;
+import com.vaultra.crm.notification.NotificationType;
 import com.vaultra.crm.pipeline.PipelineService;
 import com.vaultra.crm.pipeline.PipelineStage;
 import com.vaultra.crm.pipeline.StageType;
@@ -28,13 +31,15 @@ public class DealService {
     private final LeadService leadService;
     private final PipelineService pipelineService;
     private final UserRepository userRepository;
+    private final NotificationService notificationService;
 
     public DealService(DealRepository dealRepository, LeadService leadService, PipelineService pipelineService,
-                       UserRepository userRepository) {
+                       UserRepository userRepository, NotificationService notificationService) {
         this.dealRepository = dealRepository;
         this.leadService = leadService;
         this.pipelineService = pipelineService;
         this.userRepository = userRepository;
+        this.notificationService = notificationService;
     }
 
     /** Administrador vê o funil da empresa (opcionalmente filtrado por responsável); os demais, apenas o próprio. */
@@ -69,13 +74,15 @@ public class DealService {
         deal.setValue(request.value());
         deal.setExpectedCloseDate(request.expectedCloseDate());
         deal.setOwner(resolveOwner(user, request.ownerId() == null ? user.userId() : request.ownerId()));
-        markCustomerIfWon(deal);
-        return DealResponse.of(dealRepository.save(deal));
+        dealRepository.save(deal);
+        registerWin(user, deal, false);
+        return DealResponse.of(deal);
     }
 
     @Transactional
     public DealResponse update(AuthenticatedUser user, UUID dealId, DealRequest request) {
         Deal deal = loadAccessible(user, dealId);
+        boolean alreadyWon = isWon(deal);
         deal.setTitle(request.title().trim());
         deal.setValue(request.value());
         deal.setExpectedCloseDate(request.expectedCloseDate());
@@ -88,7 +95,7 @@ public class DealService {
         if (request.ownerId() != null) {
             deal.setOwner(resolveOwner(user, request.ownerId()));
         }
-        markCustomerIfWon(deal);
+        registerWin(user, deal, alreadyWon);
         return DealResponse.of(deal);
     }
 
@@ -96,8 +103,9 @@ public class DealService {
     @Transactional
     public DealResponse moveToStage(AuthenticatedUser user, UUID dealId, UUID stageId) {
         Deal deal = loadAccessible(user, dealId);
+        boolean alreadyWon = isWon(deal);
         deal.moveTo(pipelineService.get(user.tenantId(), stageId));
-        markCustomerIfWon(deal);
+        registerWin(user, deal, alreadyWon);
         return DealResponse.of(deal);
     }
 
@@ -116,11 +124,25 @@ public class DealService {
         return deal;
     }
 
-    /** Oportunidade em "Fechado Ganho" transforma o lead em cliente, que passa a aparecer no pós-venda. */
-    private static void markCustomerIfWon(Deal deal) {
-        if (deal.getStage().getType() == StageType.WON) {
-            deal.getLead().setStatus(LeadStatus.CUSTOMER);
+    /**
+     * Oportunidade em "Fechado Ganho" transforma o lead em cliente, que passa a aparecer no pós-venda. Ao entrar na
+     * etapa, os administradores são avisados; editar um negócio que já estava ganho não avisa de novo.
+     */
+    private void registerWin(AuthenticatedUser user, Deal deal, boolean alreadyWon) {
+        if (!isWon(deal)) {
+            return;
         }
+        deal.getLead().setStatus(LeadStatus.CUSTOMER);
+        if (!alreadyWon) {
+            notificationService.notifyAdmins(user.tenantId(), user.userId(),
+                    NotificationContent.of(NotificationType.DEAL_WON, deal.getLead().getName(), deal.getTitle())
+                            .withAmount(deal.getValue())
+                            .withDeal(deal.getId()));
+        }
+    }
+
+    private static boolean isWon(Deal deal) {
+        return deal.getStage().getType() == StageType.WON;
     }
 
     private User resolveOwner(AuthenticatedUser user, UUID ownerId) {

@@ -8,6 +8,9 @@ import com.vaultra.crm.common.exception.NotFoundException;
 import com.vaultra.crm.common.web.PageResponse;
 import com.vaultra.crm.lead.LeadDtos.LeadRequest;
 import com.vaultra.crm.lead.LeadDtos.LeadResponse;
+import com.vaultra.crm.notification.NotificationContent;
+import com.vaultra.crm.notification.NotificationService;
+import com.vaultra.crm.notification.NotificationType;
 import com.vaultra.crm.security.AuthenticatedUser;
 import com.vaultra.crm.user.User;
 import com.vaultra.crm.user.UserRepository;
@@ -17,6 +20,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Objects;
 import java.util.UUID;
 
 @Service
@@ -25,11 +29,14 @@ public class LeadService {
     private final LeadRepository leadRepository;
     private final UserRepository userRepository;
     private final CatalogService catalogService;
+    private final NotificationService notificationService;
 
-    public LeadService(LeadRepository leadRepository, UserRepository userRepository, CatalogService catalogService) {
+    public LeadService(LeadRepository leadRepository, UserRepository userRepository, CatalogService catalogService,
+                       NotificationService notificationService) {
         this.leadRepository = leadRepository;
         this.userRepository = userRepository;
         this.catalogService = catalogService;
+        this.notificationService = notificationService;
     }
 
     @Transactional(readOnly = true)
@@ -58,15 +65,21 @@ public class LeadService {
             // Cadastro manual: o responsável padrão é quem criou (leads sem responsável vêm do WhatsApp).
             lead.setOwner(resolveOwner(user, user.userId()));
         }
-        return LeadResponse.of(leadRepository.save(lead));
+        leadRepository.save(lead);
+        notifyAssignment(user, lead);
+        return LeadResponse.of(lead);
     }
 
     @Transactional
     public LeadResponse update(AuthenticatedUser user, UUID leadId, LeadRequest request) {
         Lead lead = loadAccessible(user, leadId);
+        User previousOwner = lead.getOwner();
         lead.setName(request.name().trim());
         lead.setSource(request.source());
         apply(user, lead, request);
+        if (!Objects.equals(previousOwner, lead.getOwner())) {
+            notifyAssignment(user, lead);
+        }
         return LeadResponse.of(lead);
     }
 
@@ -87,6 +100,13 @@ public class LeadService {
             throw new NotFoundException("Lead");
         }
         return lead;
+    }
+
+    /** Quem assume o próprio lead não é avisado: o {@code NotificationService} ignora o autor da ação. */
+    private void notifyAssignment(AuthenticatedUser user, Lead lead) {
+        notificationService.notifyOwner(user.tenantId(), lead.getOwner(), user.userId(),
+                NotificationContent.of(NotificationType.LEAD_ASSIGNED, lead.getName(),
+                        lead.getInterest() == null ? null : lead.getInterest().getName()).withLead(lead.getId()));
     }
 
     private void apply(AuthenticatedUser user, Lead lead, LeadRequest request) {

@@ -6,6 +6,7 @@ import com.vaultra.crm.lead.LeadSource;
 import com.vaultra.crm.messaging.Conversation;
 import com.vaultra.crm.messaging.ConversationDtos.ConversationSummary;
 import com.vaultra.crm.messaging.ConversationDtos.MessageResponse;
+import com.vaultra.crm.messaging.ConversationNotifier;
 import com.vaultra.crm.messaging.ConversationRepository;
 import com.vaultra.crm.messaging.Message;
 import com.vaultra.crm.messaging.MessageEnums.MessageStatus;
@@ -47,12 +48,13 @@ public class WhatsAppWebhookService {
     private final TenantLookup tenantLookup;
     private final TenantScope tenantScope;
     private final TransactionTemplate transactionTemplate;
+    private final ConversationNotifier notifier;
 
     public WhatsAppWebhookService(WhatsAppChannelRepository channelRepository,
                                   ConversationRepository conversationRepository, MessageRepository messageRepository,
                                   LeadRepository leadRepository, ApplicationEventPublisher events,
                                   TenantLookup tenantLookup, TenantScope tenantScope,
-                                  TransactionTemplate transactionTemplate) {
+                                  TransactionTemplate transactionTemplate, ConversationNotifier notifier) {
         this.channelRepository = channelRepository;
         this.conversationRepository = conversationRepository;
         this.messageRepository = messageRepository;
@@ -61,6 +63,7 @@ public class WhatsAppWebhookService {
         this.tenantLookup = tenantLookup;
         this.tenantScope = tenantScope;
         this.transactionTemplate = transactionTemplate;
+        this.notifier = notifier;
     }
 
     /**
@@ -101,10 +104,13 @@ public class WhatsAppWebhookService {
         if (inbound.id() == null || messageRepository.existsByExternalId(inbound.id())) {
             return; // a Meta reenvia webhooks; a mensagem já foi registrada
         }
-        Conversation conversation = conversationRepository
-                .findByTenantIdAndContactWaId(channel.getTenantId(), inbound.from())
-                .orElseGet(() -> conversationRepository.save(new Conversation(channel.getTenantId(), channel,
-                        inbound.from(), contactName, findOrCreateLead(channel, inbound.from(), contactName))));
+        Optional<Conversation> existing = conversationRepository
+                .findByTenantIdAndContactWaId(channel.getTenantId(), inbound.from());
+        Optional<Lead> knownLead = existing.isPresent() ? Optional.empty() : leadRepository
+                .findFirstByTenantIdAndPhoneOrderByCreatedAtAsc(channel.getTenantId(), inbound.from());
+        Conversation conversation = existing.orElseGet(() -> conversationRepository.save(
+                new Conversation(channel.getTenantId(), channel, inbound.from(), contactName,
+                        knownLead.orElseGet(() -> createLead(channel, inbound.from(), contactName)))));
         if (conversation.getContactName() == null && contactName != null) {
             conversation.setContactName(contactName);
         }
@@ -122,6 +128,9 @@ public class WhatsAppWebhookService {
                 MessageResponse.of(message)));
         events.publishEvent(new RealtimeEvent(channel.getTenantId(), RealtimeEvent.CONVERSATION_UPDATED,
                 ConversationSummary.of(conversation, Instant.now())));
+        if (existing.isEmpty()) {
+            notifier.contactWrote(conversation, knownLead.isEmpty());
+        }
     }
 
     private void handleStatus(WhatsAppChannel channel, Status status) {
@@ -133,22 +142,22 @@ public class WhatsAppWebhookService {
                     if (message.applyDeliveryStatus(MessageStatus.fromWhatsApp(status.status()), error)) {
                         events.publishEvent(new RealtimeEvent(channel.getTenantId(), RealtimeEvent.MESSAGE_STATUS,
                                 MessageResponse.of(message)));
+                        if (message.getStatus() == MessageStatus.FAILED) {
+                            notifier.messageFailed(message, null);
+                        }
                     }
                 });
     }
 
     /**
-     * Vincula o contato a um lead existente pelo telefone ou cria um novo lead sem responsável (visível a toda a
-     * equipe). Atenção: para números do Brasil o {@code wa_id} pode vir sem o nono dígito.
+     * Lead novo para um contato cujo telefone não está em nenhum lead, sem responsável (visível a toda a equipe).
+     * Atenção: para números do Brasil o {@code wa_id} pode vir sem o nono dígito, e o lead existente não é achado.
      */
-    private Lead findOrCreateLead(WhatsAppChannel channel, String waId, String contactName) {
-        return leadRepository.findFirstByTenantIdAndPhoneOrderByCreatedAtAsc(channel.getTenantId(), waId)
-                .orElseGet(() -> {
-                    Lead lead = new Lead(channel.getTenantId(), contactName == null ? "+" + waId : contactName,
-                            LeadSource.WHATSAPP);
-                    lead.setPhone(waId);
-                    return leadRepository.save(lead);
-                });
+    private Lead createLead(WhatsAppChannel channel, String waId, String contactName) {
+        Lead lead = new Lead(channel.getTenantId(), contactName == null ? "+" + waId : contactName,
+                LeadSource.WHATSAPP);
+        lead.setPhone(waId);
+        return leadRepository.save(lead);
     }
 
     private static String contactName(List<Contact> contacts, String waId) {
