@@ -53,7 +53,8 @@ export function Providers({ children }: { children: ReactNode }) {
     <QueryClientProvider client={queryClient}>
       <TooltipProvider delayDuration={200}>
         {children}
-        <Toaster richColors position="top-right" />
+        {/* Abaixo do cabeçalho (h-14), para não cobrir a busca e o sino. */}
+        <Toaster richColors position="top-right" offset={{ top: 64 }} mobileOffset={{ top: 64 }} />
       </TooltipProvider>
     </QueryClientProvider>
   );
