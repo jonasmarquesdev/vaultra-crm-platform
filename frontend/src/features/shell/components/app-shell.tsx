@@ -11,6 +11,7 @@ import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/s
 import { Skeleton } from "@/components/ui/skeleton";
 import { useMe } from "@/features/auth/api";
 import { SessionProvider } from "@/features/auth/session-context";
+import { GlobalSearch } from "@/features/search/components/global-search";
 import { useInboxRealtime } from "@/features/inbox/use-inbox-realtime";
 import { RealtimeProvider } from "@/features/realtime/realtime-provider";
 import { ApiError, errorMessage } from "@/lib/api-client";
@@ -79,6 +80,9 @@ export function AppShell({ children }: { children: ReactNode }) {
               <SidebarTrigger className="-ml-1" />
               <Separator orientation="vertical" className="mr-2 data-vertical:h-4 data-vertical:self-center" />
               <AppBreadcrumb tenantName={me.tenant.name} title={titleForPath(pathname)} />
+              <div className="ml-auto flex shrink-0 items-center gap-1">
+                <GlobalSearch />
+              </div>
             </header>
             <main className="flex flex-1 flex-col p-4 md:p-6">
               <SubscriptionBanner me={me} />

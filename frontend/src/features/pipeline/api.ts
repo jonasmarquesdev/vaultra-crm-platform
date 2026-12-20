@@ -24,6 +24,14 @@ export function useDeals(ownerId: string | null) {
   });
 }
 
+export function useDeal(id: string | null) {
+  return useQuery({
+    queryKey: ["deals", "detail", id] as const,
+    queryFn: ({ signal }) => api<Deal>(`/deals/${id}`, { signal }),
+    enabled: id !== null,
+  });
+}
+
 export function createDeal(body: DealRequest): Promise<Deal> {
   return api<Deal>("/deals", { method: "POST", body });
 }

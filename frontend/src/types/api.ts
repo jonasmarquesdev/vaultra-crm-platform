@@ -244,6 +244,21 @@ export type SendMessageRequest = {
   languageCode?: string;
 };
 
+// Busca global
+export type LeadMatch = Pick<Lead, "id" | "name" | "phone" | "email" | "status">;
+export type ConversationMatch = Pick<
+  ConversationSummary,
+  "id" | "contactName" | "contactPhone" | "lastMessagePreview" | "lastMessageAt"
+>;
+export type DealMatch = Pick<Deal, "id" | "title" | "value" | "lead"> & { stageName: string; stageType: StageType };
+
+/** Até 5 resultados de cada tipo, só do que o perfil da pessoa já vê nas telas. */
+export type SearchResponse = {
+  leads: LeadMatch[];
+  conversations: ConversationMatch[];
+  deals: DealMatch[];
+};
+
 // Dashboard
 export type StageMetric = {
   stageId: string;

@@ -12,6 +12,7 @@ import {
 } from "@dnd-kit/core";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { KanbanSquareIcon, PlusIcon } from "lucide-react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 
@@ -29,7 +30,7 @@ import { errorMessage } from "@/lib/api-client";
 import { formatCurrency } from "@/lib/format";
 import type { Deal } from "@/types/api";
 
-import { deleteDeal, moveDeal, pipelineKeys, useDeals, useStages } from "../api";
+import { deleteDeal, moveDeal, pipelineKeys, useDeal, useDeals, useStages } from "../api";
 import { DealCardContent } from "./deal-card";
 import { DealFormDialog } from "./deal-form-dialog";
 import { PipelineColumn } from "./pipeline-column";
@@ -37,6 +38,9 @@ import { PipelineColumn } from "./pipeline-column";
 type MoveVariables = { deal: Deal; stageId: string };
 
 export function PipelineBoard() {
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
   const { isAdmin } = useSession();
   const queryClient = useQueryClient();
   const [ownerFilter, setOwnerFilter] = useState(NO_USER);
@@ -56,9 +60,20 @@ export function PipelineBoard() {
     [allDeals, interestFilter],
   );
 
+  // "?deal=<id>" (ex.: resultado da busca global) abre a oportunidade direto no formulário de edição.
+  const linkedDealId = searchParams.get("deal");
+  const { data: linkedDeal } = useDeal(linkedDealId);
+
   const [activeDeal, setActiveDeal] = useState<Deal | null>(null);
   const [dialog, setDialog] = useState<{ deal: Deal | null; stageId?: string } | null>(null);
   const [deleting, setDeleting] = useState<Deal | null>(null);
+
+  const closeDialog = () => {
+    setDialog(null);
+    if (linkedDealId) {
+      router.replace(pathname, { scroll: false });
+    }
+  };
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
@@ -111,7 +126,7 @@ export function PipelineBoard() {
     onSuccess: async () => {
       toast.success("Oportunidade excluída");
       setDeleting(null);
-      setDialog(null);
+      closeDialog();
       await queryClient.invalidateQueries({ queryKey: pipelineKeys.allDeals });
     },
     onError: (error) => toast.error(errorMessage(error)),
@@ -198,10 +213,10 @@ export function PipelineBoard() {
 
       {stages && (
         <DealFormDialog
-          open={dialog !== null}
-          onOpenChange={(open) => !open && setDialog(null)}
+          open={dialog !== null || linkedDeal !== undefined}
+          onOpenChange={(open) => !open && closeDialog()}
           stages={stages}
-          deal={dialog?.deal}
+          deal={linkedDeal ?? dialog?.deal}
           defaultStageId={dialog?.stageId}
           onDelete={setDeleting}
         />
