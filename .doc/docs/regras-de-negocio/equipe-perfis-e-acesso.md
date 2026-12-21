@@ -21,6 +21,14 @@ Esta página reúne como uma empresa entra no Vaultra, como as pessoas acessam o
 - Validações: nome da empresa com até 160 caracteres, nome da pessoa com até 120, e-mail válido com até 254 e senha de 8 a 72 caracteres.
 - Logo após o cadastro, a pessoa já está logada e vai para a tela Assinatura, com o aviso "Conta criada! Ative a assinatura para liberar o CRM para a equipe."
 
+## Dados da empresa
+
+- Em Configurações › Empresa, o Administrador informa a cidade e o estado da empresa.
+- A cidade aparece sob o nome da empresa na barra lateral, para toda a equipe, no formato "São Paulo, SP". Para os outros membros, a mudança aparece quando a tela é recarregada.
+- Os dois campos são opcionais, mas andam juntos: não dá para salvar só a cidade ou só o estado. Deixar os dois vazios apaga a informação.
+- A cidade é texto livre, com até 80 caracteres. Ela não muda o fuso horário da empresa.
+- O cadastro da empresa não pede a cidade. Uma empresa sem cidade mostra só o nome.
+
 ## Login
 
 - O login pede só e-mail e senha. Como o e-mail é único na plataforma, não é preciso escolher a empresa.
@@ -53,8 +61,8 @@ Esta página reúne como uma empresa entra no Vaultra, como as pessoas acessam o
 
 - Hoje Vendedor e Atendente têm exatamente as mesmas permissões. A diferença é só o nome (ver A confirmar).
 - Uma empresa pode ter mais de um Administrador.
-- O menu do Vendedor e do Atendente não mostra Equipe nem os itens de Configurações (Assinatura, WhatsApp e Serviços).
-- Se Vendedor ou Atendente abrirem Equipe, Configurações › WhatsApp ou Configurações › Serviços pelo endereço, a tela mostra "Acesso restrito" com o texto "Esta área é exclusiva do administrador da empresa."
+- O menu do Vendedor e do Atendente não mostra Equipe nem os itens de Configurações (Empresa, Assinatura, WhatsApp e Serviços).
+- Se Vendedor ou Atendente abrirem Equipe, Configurações › Empresa, Configurações › WhatsApp ou Configurações › Serviços pelo endereço, a tela mostra "Acesso restrito" com o texto "Esta área é exclusiva do administrador da empresa."
 - A tela Assinatura é a exceção: todos os perfis podem abri-la para ver a situação, mas só o Administrador altera.
 
 ## Quem pode fazer o quê
@@ -83,6 +91,7 @@ Matriz por módulo. Nas linhas abaixo, "enxerga" quer dizer o que o perfil conse
 | Catálogo de serviços | Criar, editar, ativar, desativar e reordenar | Sim | Não |
 | [Atendimento](./atendimento-whatsapp.md) | Ver todas as conversas, responder e abrir | Sim | Sim |
 | Atendimento | Iniciar conversa a partir de um lead | Qualquer lead | Leads que enxerga |
+| Configurações › Empresa | Alterar a cidade e o estado | Sim | Não; vê a cidade na barra lateral |
 | Configurações › WhatsApp | Ver e alterar o número | Sim | Não |
 | Equipe | Ver membros, criar, mudar perfil, ativar e desativar | Sim | Não |
 | Equipe | Escolher responsável e filtrar por responsável (lista de membros ativos) | Sim | Não aparece nas telas; a lista de nomes dos membros ativos fica disponível só pela API |
@@ -164,9 +173,10 @@ Matriz por módulo. Nas linhas abaixo, "enxerga" quer dizer o que o perfil conse
 
 - [AuthService](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/auth/AuthService.java) e [AuthDtos](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/auth/AuthDtos.java): cadastro da empresa, login, renovação e saída.
 - [TeamService](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/user/TeamService.java), [TeamController](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/user/TeamController.java) e [TeamDtos](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/user/TeamDtos.java): gestão da equipe e assentos.
+- [CompanySettingsController](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/tenant/CompanySettingsController.java) (`PUT /api/settings/company`) e [company-settings-form.tsx](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/frontend/src/features/settings/components/company-settings-form.tsx): cidade e estado da empresa.
 - [Role](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/user/Role.java): perfis.
 - [SecurityConfig](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/security/SecurityConfig.java) e [JwtService](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/security/JwtService.java): rotas públicas, perfil na credencial de acesso.
 - Visibilidade por perfil: [LeadService](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/lead/LeadService.java), [DealService](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/deal/DealService.java), [FollowUpService](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/followup/FollowUpService.java), [CustomerService](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/customer/CustomerService.java), [InteractionService](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/interaction/InteractionService.java) e [CatalogController](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/catalog/CatalogController.java).
 - Telas: [features/team](https://github.com/jonasmarquesdev/vaultra-crm-platform/tree/development/frontend/src/features/team), [navigation.ts](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/frontend/src/features/shell/navigation.ts) (menu por perfil) e [backend.ts](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/frontend/src/lib/server/backend.ts) (cookies e renovação da sessão).
-- Testes: [AuthIT](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/test/java/com/vaultra/crm/integration/AuthIT.java) e [AccessControlIT](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/test/java/com/vaultra/crm/integration/AccessControlIT.java).
-- Códigos de erro (para devs): `EMAIL_IN_USE`, `INVALID_CREDENTIALS`, `INVALID_REFRESH_TOKEN`, `CANNOT_CHANGE_OWN_ROLE`, `CANNOT_DEACTIVATE_SELF`, `SEAT_LIMIT_REACHED`, `FORBIDDEN_ASSIGNMENT`, `NOT_FOUND`.
+- Testes: [AuthIT](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/test/java/com/vaultra/crm/integration/AuthIT.java), [AccessControlIT](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/test/java/com/vaultra/crm/integration/AccessControlIT.java) e [CompanySettingsIT](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/test/java/com/vaultra/crm/integration/CompanySettingsIT.java).
+- Códigos de erro (para devs): `EMAIL_IN_USE`, `INVALID_CREDENTIALS`, `INVALID_REFRESH_TOKEN`, `CANNOT_CHANGE_OWN_ROLE`, `CANNOT_DEACTIVATE_SELF`, `SEAT_LIMIT_REACHED`, `FORBIDDEN_ASSIGNMENT`, `INCOMPLETE_LOCATION`, `NOT_FOUND`.

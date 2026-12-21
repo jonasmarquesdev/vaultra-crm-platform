@@ -103,7 +103,7 @@ O RLS protege contra erros de lógica na aplicação. Ele não protege contra SQ
 | Conversas (WhatsApp) | inbox compartilhada da empresa | inbox compartilhada da empresa |
 | Dashboard | empresa inteira + desempenho por membro | só os próprios números |
 | Ver o status da assinatura | sim | sim |
-| Equipe, contratar ou alterar a assinatura, config. WhatsApp | sim | não (403) |
+| Equipe, contratar ou alterar a assinatura, dados da empresa, config. WhatsApp | sim | não (403) |
 
 Regras completas de cada perfil, da sessão e da gestão da equipe:
 [Equipe, perfis e acesso](../regras-de-negocio/equipe-perfis-e-acesso.md).
@@ -186,7 +186,7 @@ erDiagram
 
 | Tabela | Campos principais |
 |---|---|
-| `tenants` | name, timezone, subscription_status, seat_limit, stripe_customer_id, stripe_subscription_id, current_period_end |
+| `tenants` | name, city, state (UF), timezone, subscription_status, seat_limit, stripe_customer_id, stripe_subscription_id, current_period_end |
 | `users` | tenant_id, name, email (único global), password_hash, role, active, last_login_at |
 | `refresh_tokens` | user_id, token_hash, expires_at, revoked_at |
 | `pipeline_stages` | tenant_id, name, position, type (`OPEN`/`WON`/`LOST`) |
@@ -222,7 +222,7 @@ backend/src/main/java/com/vaultra/crm/
 ├── realtime/      hub SSE por empresa e por usuário
 ├── search/        busca global (consulta os serviços de leads, conversas e oportunidades)
 ├── security/      JWT, RBAC, bloqueio por assinatura, cifra de segredos, empresa da transação (RLS)
-├── tenant/        empresa e status da assinatura
+├── tenant/        empresa, dados dela e status da assinatura
 └── user/          usuários e gestão da equipe
 
 backend/src/main/resources/

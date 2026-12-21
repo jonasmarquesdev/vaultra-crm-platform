@@ -252,7 +252,7 @@ Referência visual no tema claro. No app são os componentes shadcn de `frontend
 
 ![Campos de formulário](../identidade-visual/imagens/campos.png)
 
-**Barra lateral:** assinatura negativa e nome da empresa (recolhida, só o símbolo), grupos Comercial e Configurações,
+**Barra lateral:** assinatura negativa, nome e cidade da empresa (recolhida, só o símbolo), grupos Comercial e Configurações,
 item ativo com ícone em ouro e perfil no rodapé.
 
 ![Barra lateral](../identidade-visual/imagens/barra-lateral.png)
