@@ -20,29 +20,38 @@ $$ select (now() at time zone 'America/Sao_Paulo')::date + dias $$;
 
 do $$
 begin
-    if exists (select 1 from users where lower(email) in ('helena.duarte@exemplo.com.br', 'arthur.ribeiro@exemplo.com.br', 'camila.souza@exemplo.com.br') and tenant_id <> 'f798ba8e-699d-4af6-af2a-f43b53fff864') then
-        raise exception 'Os e-mails da demonstração já são usados por outra empresa neste banco.';
+    if exists (select 1 from users where lower(email) in ('helena.duarte@exemplo.com.br', 'arthur.ribeiro@exemplo.com.br', 'camila.souza@exemplo.com.br') and id not in ('d3413c94-a84d-4db6-b6a3-e20b096bca55', '64a97009-546c-4308-9062-802e154a5212', '6066e44d-49b3-4180-8dae-9352ec551785')) then
+        raise exception 'Os e-mails da demonstração já são usados por outra conta neste banco.';
     end if;
 end
 $$;
 
-delete from messages where tenant_id = 'f798ba8e-699d-4af6-af2a-f43b53fff864';
-delete from conversations where tenant_id = 'f798ba8e-699d-4af6-af2a-f43b53fff864';
-delete from follow_ups where tenant_id = 'f798ba8e-699d-4af6-af2a-f43b53fff864';
-delete from interactions where tenant_id = 'f798ba8e-699d-4af6-af2a-f43b53fff864';
-delete from deals where tenant_id = 'f798ba8e-699d-4af6-af2a-f43b53fff864';
-delete from leads where tenant_id = 'f798ba8e-699d-4af6-af2a-f43b53fff864';
-delete from catalog_items where tenant_id = 'f798ba8e-699d-4af6-af2a-f43b53fff864';
-delete from pipeline_stages where tenant_id = 'f798ba8e-699d-4af6-af2a-f43b53fff864';
-delete from whatsapp_channels where tenant_id = 'f798ba8e-699d-4af6-af2a-f43b53fff864';
-delete from refresh_tokens where tenant_id = 'f798ba8e-699d-4af6-af2a-f43b53fff864';
-delete from users where tenant_id = 'f798ba8e-699d-4af6-af2a-f43b53fff864';
-delete from tenants where id = 'f798ba8e-699d-4af6-af2a-f43b53fff864';
+create temp table demo_people on commit drop as
+    select distinct user_id from memberships where tenant_id in ('f798ba8e-699d-4af6-af2a-f43b53fff864');
+delete from notifications where tenant_id in ('f798ba8e-699d-4af6-af2a-f43b53fff864');
+delete from messages where tenant_id in ('f798ba8e-699d-4af6-af2a-f43b53fff864');
+delete from conversations where tenant_id in ('f798ba8e-699d-4af6-af2a-f43b53fff864');
+delete from follow_ups where tenant_id in ('f798ba8e-699d-4af6-af2a-f43b53fff864');
+delete from interactions where tenant_id in ('f798ba8e-699d-4af6-af2a-f43b53fff864');
+delete from deals where tenant_id in ('f798ba8e-699d-4af6-af2a-f43b53fff864');
+delete from leads where tenant_id in ('f798ba8e-699d-4af6-af2a-f43b53fff864');
+delete from catalog_items where tenant_id in ('f798ba8e-699d-4af6-af2a-f43b53fff864');
+delete from pipeline_stages where tenant_id in ('f798ba8e-699d-4af6-af2a-f43b53fff864');
+delete from whatsapp_channels where tenant_id in ('f798ba8e-699d-4af6-af2a-f43b53fff864');
+delete from refresh_tokens where tenant_id in ('f798ba8e-699d-4af6-af2a-f43b53fff864');
+delete from memberships where tenant_id in ('f798ba8e-699d-4af6-af2a-f43b53fff864');
+-- Quem também foi incluído em outra empresa deste banco continua com a conta.
+delete from users u using demo_people p
+    where u.id = p.user_id and not exists (select 1 from memberships m where m.user_id = u.id);
+delete from tenants where id in ('f798ba8e-699d-4af6-af2a-f43b53fff864');
 
 insert into tenants (id, name, city, state, timezone, subscription_status, seat_limit, current_period_end, created_at, updated_at) values ('f798ba8e-699d-4af6-af2a-f43b53fff864', 'Ipê Consultoria', 'São Paulo', 'SP', 'America/Sao_Paulo', 'ACTIVE', 3, pg_temp.ts(21, '17:00:00'), pg_temp.ts(-1018, '10:00:07'), pg_temp.ts(-1018, '10:00:07'));
-insert into users (id, tenant_id, name, email, password_hash, role, active, last_login_at, created_at, updated_at) values ('d3413c94-a84d-4db6-b6a3-e20b096bca55', 'f798ba8e-699d-4af6-af2a-f43b53fff864', 'Helena Duarte', 'helena.duarte@exemplo.com.br', '$2a$10$xtO6LvJUhHPW32eRDEyItuVI9TqCb7HitWQnICmvrsgEVGgenR4S6', 'ADMIN_EMPRESA', true, pg_temp.ts(0, '17:00:00'), pg_temp.ts(-1018, '10:00:12'), pg_temp.ts(-1018, '10:00:12'));
-insert into users (id, tenant_id, name, email, password_hash, role, active, last_login_at, created_at, updated_at) values ('64a97009-546c-4308-9062-802e154a5212', 'f798ba8e-699d-4af6-af2a-f43b53fff864', 'Arthur Ribeiro', 'arthur.ribeiro@exemplo.com.br', '$2a$10$xtO6LvJUhHPW32eRDEyItuVI9TqCb7HitWQnICmvrsgEVGgenR4S6', 'VENDEDOR', true, pg_temp.ts(0, '08:30:47'), pg_temp.ts(-1011, '09:00:36'), pg_temp.ts(-1011, '09:00:36'));
-insert into users (id, tenant_id, name, email, password_hash, role, active, last_login_at, created_at, updated_at) values ('6066e44d-49b3-4180-8dae-9352ec551785', 'f798ba8e-699d-4af6-af2a-f43b53fff864', 'Camila Souza', 'camila.souza@exemplo.com.br', '$2a$10$xtO6LvJUhHPW32eRDEyItuVI9TqCb7HitWQnICmvrsgEVGgenR4S6', 'VENDEDOR', true, pg_temp.ts(0, '08:30:25'), pg_temp.ts(-927, '09:00:56'), pg_temp.ts(-927, '09:00:56'));
+insert into users (id, name, email, password_hash, created_at, updated_at) values ('d3413c94-a84d-4db6-b6a3-e20b096bca55', 'Helena Duarte', 'helena.duarte@exemplo.com.br', '$2a$10$xtO6LvJUhHPW32eRDEyItuVI9TqCb7HitWQnICmvrsgEVGgenR4S6', pg_temp.ts(-1018, '10:00:12'), pg_temp.ts(-1018, '10:00:12')) on conflict (id) do update set name = excluded.name, email = excluded.email, password_hash = excluded.password_hash;
+insert into users (id, name, email, password_hash, created_at, updated_at) values ('64a97009-546c-4308-9062-802e154a5212', 'Arthur Ribeiro', 'arthur.ribeiro@exemplo.com.br', '$2a$10$xtO6LvJUhHPW32eRDEyItuVI9TqCb7HitWQnICmvrsgEVGgenR4S6', pg_temp.ts(-1011, '09:00:36'), pg_temp.ts(-1011, '09:00:36')) on conflict (id) do update set name = excluded.name, email = excluded.email, password_hash = excluded.password_hash;
+insert into users (id, name, email, password_hash, created_at, updated_at) values ('6066e44d-49b3-4180-8dae-9352ec551785', 'Camila Souza', 'camila.souza@exemplo.com.br', '$2a$10$xtO6LvJUhHPW32eRDEyItuVI9TqCb7HitWQnICmvrsgEVGgenR4S6', pg_temp.ts(-927, '09:00:56'), pg_temp.ts(-927, '09:00:56')) on conflict (id) do update set name = excluded.name, email = excluded.email, password_hash = excluded.password_hash;
+insert into memberships (id, tenant_id, user_id, role, active, last_login_at, created_at, updated_at) values ('9805366c-dc6a-4bc3-9852-94f496fc4d0b', 'f798ba8e-699d-4af6-af2a-f43b53fff864', 'd3413c94-a84d-4db6-b6a3-e20b096bca55', 'ADMIN_EMPRESA', true, pg_temp.ts(0, '17:00:00'), pg_temp.ts(-1018, '10:00:12'), pg_temp.ts(-1018, '10:00:12'));
+insert into memberships (id, tenant_id, user_id, role, active, last_login_at, created_at, updated_at) values ('514c3cf4-82da-489b-86ff-7d3fb5ee0fc7', 'f798ba8e-699d-4af6-af2a-f43b53fff864', '64a97009-546c-4308-9062-802e154a5212', 'VENDEDOR', true, pg_temp.ts(0, '08:30:47'), pg_temp.ts(-1011, '09:00:36'), pg_temp.ts(-1011, '09:00:36'));
+insert into memberships (id, tenant_id, user_id, role, active, last_login_at, created_at, updated_at) values ('9e846cae-af91-4b58-a80f-af498a85dfc4', 'f798ba8e-699d-4af6-af2a-f43b53fff864', '6066e44d-49b3-4180-8dae-9352ec551785', 'VENDEDOR', true, pg_temp.ts(0, '08:30:25'), pg_temp.ts(-927, '09:00:56'), pg_temp.ts(-927, '09:00:56'));
 insert into pipeline_stages (id, tenant_id, name, position, type, created_at, updated_at) values ('b516a86d-124b-4f26-a9b0-c745bea9a3d0', 'f798ba8e-699d-4af6-af2a-f43b53fff864', 'Novo Lead', 0, 'OPEN', pg_temp.ts(-1018, '10:00:07'), pg_temp.ts(-1018, '10:00:07'));
 insert into pipeline_stages (id, tenant_id, name, position, type, created_at, updated_at) values ('55a6c2e8-4bf8-47d0-9ad2-d07dc21dde1a', 'f798ba8e-699d-4af6-af2a-f43b53fff864', 'Contato Feito', 1, 'OPEN', pg_temp.ts(-1018, '10:00:07'), pg_temp.ts(-1018, '10:00:07'));
 insert into pipeline_stages (id, tenant_id, name, position, type, created_at, updated_at) values ('eaf0877d-2a88-437a-805f-55117dc175a0', 'f798ba8e-699d-4af6-af2a-f43b53fff864', 'Proposta/Diagnóstico', 2, 'OPEN', pg_temp.ts(-1018, '10:00:07'), pg_temp.ts(-1018, '10:00:07'));

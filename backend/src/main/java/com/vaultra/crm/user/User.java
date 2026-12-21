@@ -1,60 +1,41 @@
 package com.vaultra.crm.user;
 
-import com.vaultra.crm.common.domain.TenantScopedEntity;
+import com.vaultra.crm.common.domain.BaseEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
 import jakarta.persistence.Table;
 
-import java.time.Instant;
-import java.util.UUID;
-
+/**
+ * Identidade de uma pessoa: nome, e-mail e senha, os mesmos em todas as empresas em que ela está. O que muda de uma
+ * empresa para outra (perfil, situação) fica em {@link Membership}.
+ * <p>
+ * Sem setters de propósito: nenhuma empresa pode alterar a identidade (o banco também recusa, migration V8).
+ */
 @Entity
 @Table(name = "users")
-public class User extends TenantScopedEntity {
+public class User extends BaseEntity {
 
-    @Column(nullable = false, length = 120)
+    @Column(nullable = false, updatable = false, length = 120)
     private String name;
 
     /** Único em toda a plataforma: o login não precisa informar a empresa. */
-    @Column(nullable = false, length = 254)
+    @Column(nullable = false, updatable = false, length = 254)
     private String email;
 
-    @Column(name = "password_hash", nullable = false, length = 100)
+    @Column(name = "password_hash", nullable = false, updatable = false, length = 100)
     private String passwordHash;
-
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 20)
-    private Role role;
-
-    @Column(nullable = false)
-    private boolean active = true;
-
-    @Column(name = "last_login_at")
-    private Instant lastLoginAt;
 
     protected User() {
     }
 
-    public User(UUID tenantId, String name, String email, String passwordHash, Role role) {
-        super(tenantId);
+    public User(String name, String email, String passwordHash) {
         this.name = name;
         this.email = email;
         this.passwordHash = passwordHash;
-        this.role = role;
-    }
-
-    public void registerLogin() {
-        this.lastLoginAt = Instant.now();
     }
 
     public String getName() {
         return name;
-    }
-
-    public void setName(String name) {
-        this.name = name;
     }
 
     public String getEmail() {
@@ -63,29 +44,5 @@ public class User extends TenantScopedEntity {
 
     public String getPasswordHash() {
         return passwordHash;
-    }
-
-    public void setPasswordHash(String passwordHash) {
-        this.passwordHash = passwordHash;
-    }
-
-    public Role getRole() {
-        return role;
-    }
-
-    public void setRole(Role role) {
-        this.role = role;
-    }
-
-    public boolean isActive() {
-        return active;
-    }
-
-    public void setActive(boolean active) {
-        this.active = active;
-    }
-
-    public Instant getLastLoginAt() {
-        return lastLoginAt;
     }
 }

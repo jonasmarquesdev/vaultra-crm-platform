@@ -50,7 +50,7 @@ class RowLevelSecurityIT extends IntegrationTest {
                         from pg_class c
                         join pg_namespace n on n.oid = c.relnamespace
                         where n.nspname = 'public' and c.relkind = 'r'
-                          and (c.relname = 'tenants' or exists (
+                          and (c.relname in ('tenants', 'users') or exists (
                                 select 1 from information_schema.columns col
                                 where col.table_schema = 'public' and col.table_name = c.relname
                                   and col.column_name = 'tenant_id'))
@@ -124,6 +124,26 @@ class RowLevelSecurityIT extends IntegrationTest {
         assertThat(updated).isZero();
         assertThat(jdbc.sql("select name from leads where id = :id").param("id", leadB).query(String.class).single())
                 .isEqualTo("Lead da empresa B");
+    }
+
+    /** A identidade não tem empresa: quem a vê é quem tem vínculo com a pessoa, e nenhuma empresa a altera. */
+    @Test
+    void empresaSoVeAsPessoasDaPropriaEquipeENaoMudaAIdentidade() {
+        Session tenantA = registerActiveTenant();
+        Session tenantB = registerActiveTenant();
+
+        List<UUID> people = transactions.execute(status -> {
+            tenantScope.bind(tenantA.tenantId());
+            return appJdbc.sql("select id from users").query(UUID.class).list();
+        });
+        Integer changed = transactions.execute(status -> {
+            tenantScope.bind(tenantA.tenantId());
+            return appJdbc.sql("update users set name = 'Invadido' where id in (:ids)")
+                    .param("ids", List.of(tenantA.userId(), tenantB.userId())).update();
+        });
+
+        assertThat(people).containsExactly(tenantA.userId());
+        assertThat(changed).isZero();
     }
 
     @Test

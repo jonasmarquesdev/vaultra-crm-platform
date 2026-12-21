@@ -5,6 +5,8 @@ import com.vaultra.crm.catalog.CatalogService;
 import com.vaultra.crm.common.Uf;
 import com.vaultra.crm.tenant.SubscriptionStatus;
 import com.vaultra.crm.tenant.Tenant;
+import com.vaultra.crm.user.AccountDirectory.ActiveTenant;
+import com.vaultra.crm.user.Membership;
 import com.vaultra.crm.user.Role;
 import com.vaultra.crm.user.User;
 import jakarta.validation.constraints.Email;
@@ -49,12 +51,20 @@ public final class AuthDtos {
     ) {
     }
 
-    public record MeResponse(UUID id, String name, String email, Role role, TenantSummary tenant) {
+    /**
+     * @param role    perfil na empresa ativa
+     * @param tenant  empresa ativa: todos os dados da sessão são dela
+     * @param tenants empresas em que a pessoa pode entrar, incluindo a ativa
+     */
+    public record MeResponse(UUID id, String name, String email, Role role, TenantSummary tenant,
+                             List<ActiveTenant> tenants) {
 
-        public static MeResponse of(User user, Tenant tenant) {
-            return new MeResponse(user.getId(), user.getName(), user.getEmail(), user.getRole(),
+        public static MeResponse of(Membership membership, Tenant tenant, List<ActiveTenant> tenants) {
+            User user = membership.getUser();
+            return new MeResponse(user.getId(), user.getName(), user.getEmail(), membership.getRole(),
                     new TenantSummary(tenant.getId(), tenant.getName(), tenant.getCity(), tenant.getState(),
-                            tenant.getSubscriptionStatus(), tenant.getSeatLimit(), tenant.getTimezone()));
+                            tenant.getSubscriptionStatus(), tenant.getSeatLimit(), tenant.getTimezone()),
+                    tenants);
         }
     }
 

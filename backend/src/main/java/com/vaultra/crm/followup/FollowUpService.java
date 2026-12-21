@@ -12,8 +12,8 @@ import com.vaultra.crm.lead.LeadService;
 import com.vaultra.crm.realtime.RealtimeEvent;
 import com.vaultra.crm.security.AuthenticatedUser;
 import com.vaultra.crm.tenant.TenantRepository;
+import com.vaultra.crm.user.MembershipRepository;
 import com.vaultra.crm.user.User;
-import com.vaultra.crm.user.UserRepository;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
@@ -40,17 +40,17 @@ public class FollowUpService {
     private final FollowUpRepository followUpRepository;
     private final LeadService leadService;
     private final DealService dealService;
-    private final UserRepository userRepository;
+    private final MembershipRepository membershipRepository;
     private final TenantRepository tenantRepository;
     private final ApplicationEventPublisher events;
 
     public FollowUpService(FollowUpRepository followUpRepository, LeadService leadService, DealService dealService,
-                           UserRepository userRepository, TenantRepository tenantRepository,
+                           MembershipRepository membershipRepository, TenantRepository tenantRepository,
                            ApplicationEventPublisher events) {
         this.followUpRepository = followUpRepository;
         this.leadService = leadService;
         this.dealService = dealService;
-        this.userRepository = userRepository;
+        this.membershipRepository = membershipRepository;
         this.tenantRepository = tenantRepository;
         this.events = events;
     }
@@ -178,8 +178,7 @@ public class FollowUpService {
             throw new BusinessException("FORBIDDEN_ASSIGNMENT",
                     "Apenas o administrador pode criar follow-ups para outros usuários", HttpStatus.FORBIDDEN);
         }
-        return userRepository.findByIdAndTenantId(assigneeId, user.tenantId())
-                .filter(User::isActive)
+        return membershipRepository.findActiveUser(user.tenantId(), assigneeId)
                 .orElseThrow(() -> new NotFoundException("Responsável"));
     }
 

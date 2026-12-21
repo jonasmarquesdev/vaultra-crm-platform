@@ -15,6 +15,9 @@ import com.vaultra.crm.security.TenantLookup;
 import com.vaultra.crm.security.TenantScope;
 import com.vaultra.crm.tenant.Tenant;
 import com.vaultra.crm.tenant.TenantRepository;
+import com.vaultra.crm.user.AccountDirectory;
+import com.vaultra.crm.user.Membership;
+import com.vaultra.crm.user.MembershipRepository;
 import com.vaultra.crm.user.Role;
 import com.vaultra.crm.user.User;
 import com.vaultra.crm.user.UserRepository;
@@ -32,6 +35,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.Base64;
 import java.util.HexFormat;
+import java.util.UUID;
 
 @Service
 public class AuthService {
@@ -41,6 +45,8 @@ public class AuthService {
 
     private final TenantRepository tenantRepository;
     private final UserRepository userRepository;
+    private final MembershipRepository membershipRepository;
+    private final AccountDirectory accountDirectory;
     private final RefreshTokenRepository refreshTokenRepository;
     private final PipelineService pipelineService;
     private final CatalogService catalogService;
@@ -52,11 +58,14 @@ public class AuthService {
     private final SecureRandom random = new SecureRandom();
 
     public AuthService(TenantRepository tenantRepository, UserRepository userRepository,
+                       MembershipRepository membershipRepository, AccountDirectory accountDirectory,
                        RefreshTokenRepository refreshTokenRepository, PipelineService pipelineService,
                        CatalogService catalogService, PasswordEncoder passwordEncoder, JwtService jwtService,
                        AppProperties properties, TenantLookup tenantLookup, TenantScope tenantScope) {
         this.tenantRepository = tenantRepository;
         this.userRepository = userRepository;
+        this.membershipRepository = membershipRepository;
+        this.accountDirectory = accountDirectory;
         this.refreshTokenRepository = refreshTokenRepository;
         this.pipelineService = pipelineService;
         this.catalogService = catalogService;
@@ -74,41 +83,59 @@ public class AuthService {
     @Transactional
     public TokenResponse register(RegisterRequest request) {
         String email = request.email().trim().toLowerCase();
-        if (tenantLookup.byUserEmail(email).isPresent()) {
+        if (accountDirectory.findUserIdByEmail(email).isPresent()) {
             throw new BusinessException("EMAIL_IN_USE", "Já existe uma conta com este e-mail", HttpStatus.CONFLICT);
         }
         Tenant tenant = tenantRepository.save(new Tenant(request.companyName().trim(),
                 properties.billing().defaultTimezone(), properties.billing().defaultSeats()));
         // O id já existe, mas os INSERTs só saem no flush: a empresa nova vale para todos eles.
         tenantScope.bind(tenant.getId());
-        User admin = userRepository.save(new User(tenant.getId(), request.name().trim(), email,
-                passwordEncoder.encode(request.password()), Role.ADMIN_EMPRESA));
+        User user = userRepository.save(new User(request.name().trim(), email,
+                passwordEncoder.encode(request.password())));
+        // Flush: a lista de empresas da resposta é lida por SQL e precisa encontrar este vínculo.
+        Membership admin = membershipRepository.saveAndFlush(
+                new Membership(tenant.getId(), user, Role.ADMIN_EMPRESA));
         pipelineService.createDefaultStages(tenant.getId());
         catalogService.createInitialCatalog(tenant.getId(), request.catalogPreset(), request.catalogItems());
         admin.registerLogin();
         return issueTokens(admin, tenant);
     }
 
-    /** Sem empresa para o e-mail, nada é vinculado e a busca abaixo não encontra ninguém (RLS). */
+    /** Quem participa de várias empresas entra na última usada. */
     @Transactional
     public TokenResponse login(LoginRequest request) {
         String email = request.email().trim();
-        tenantLookup.byUserEmail(email).ifPresent(tenantScope::bind);
-        User user = userRepository.findByEmailIgnoreCase(email)
-                .filter(User::isActive)
-                .filter(candidate -> passwordEncoder.matches(request.password(), candidate.getPasswordHash()))
+        Membership membership = tenantLookup.byLoginEmail(email)
+                .flatMap(tenantId -> {
+                    tenantScope.bind(tenantId);
+                    return membershipRepository.findActiveByEmail(tenantId, email);
+                })
+                .filter(candidate -> passwordEncoder.matches(request.password(),
+                        candidate.getUser().getPasswordHash()))
                 .orElseThrow(() -> new BusinessException("INVALID_CREDENTIALS", INVALID_CREDENTIALS,
                         HttpStatus.UNAUTHORIZED));
-        user.registerLogin();
-        return issueTokens(user, loadTenant(user));
+        membership.registerLogin();
+        return issueTokens(membership, loadTenant(membership.getTenantId()));
     }
 
     /**
-     * Rotação de refresh token: cada uso revoga o token atual e emite outro. Se um token já revogado for
-     * reapresentado (possível vazamento), todas as sessões do usuário são encerradas.
+     * Rotação de refresh token: cada uso revoga o token atual e emite outro, para a mesma empresa.
      */
     @Transactional(noRollbackFor = BusinessException.class)
     public TokenResponse refresh(String rawRefreshToken) {
+        RefreshToken current = loadUsable(rawRefreshToken);
+        Membership membership = membershipRepository
+                .findByTenantIdAndUserIdAndActiveTrue(current.getTenantId(), current.getUserId())
+                .orElseThrow(AuthService::invalidSession);
+        current.revoke();
+        return issueTokens(membership, loadTenant(membership.getTenantId()));
+    }
+
+    /**
+     * Valida o token e define a empresa dele na transação. Se um token já revogado for reapresentado (possível
+     * vazamento), todas as sessões da pessoa são encerradas, em todas as empresas.
+     */
+    private RefreshToken loadUsable(String rawRefreshToken) {
         String tokenHash = hash(rawRefreshToken);
         tenantLookup.byRefreshTokenHash(tokenHash).ifPresent(tenantScope::bind);
         RefreshToken current = refreshTokenRepository.findByTokenHash(tokenHash)
@@ -124,12 +151,7 @@ public class AuthService {
         if (!current.isUsable(Instant.now())) {
             throw invalidSession();
         }
-
-        User user = userRepository.findById(current.getUserId())
-                .filter(User::isActive)
-                .orElseThrow(AuthService::invalidSession);
-        current.revoke();
-        return issueTokens(user, loadTenant(user));
+        return current;
     }
 
     @Transactional
@@ -141,9 +163,10 @@ public class AuthService {
 
     @Transactional(readOnly = true)
     public MeResponse me(AuthenticatedUser authenticated) {
-        User user = userRepository.findByIdAndTenantId(authenticated.userId(), authenticated.tenantId())
+        Membership membership = membershipRepository
+                .findByTenantIdAndUserId(authenticated.tenantId(), authenticated.userId())
                 .orElseThrow(() -> new NotFoundException("Usuário"));
-        return MeResponse.of(user, loadTenant(user));
+        return describe(membership, loadTenant(authenticated.tenantId()));
     }
 
     /** Remove diariamente tokens expirados há mais de 7 dias, de todas as empresas. */
@@ -153,22 +176,26 @@ public class AuthService {
         refreshTokenRepository.purgeExpiredBefore(Instant.now().minus(Duration.ofDays(7)));
     }
 
-    private TokenResponse issueTokens(User user, Tenant tenant) {
-        JwtService.IssuedAccessToken accessToken = jwtService.issue(user);
+    private TokenResponse issueTokens(Membership membership, Tenant tenant) {
+        JwtService.IssuedAccessToken accessToken = jwtService.issue(membership);
 
         byte[] bytes = new byte[32];
         random.nextBytes(bytes);
         String rawRefreshToken = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
         Instant refreshExpiresAt = Instant.now().plus(properties.jwt().refreshTokenTtl());
-        refreshTokenRepository.save(new RefreshToken(user.getId(), user.getTenantId(), hash(rawRefreshToken),
-                refreshExpiresAt));
+        refreshTokenRepository.save(new RefreshToken(membership.getUser().getId(), tenant.getId(),
+                hash(rawRefreshToken), refreshExpiresAt));
 
         return new TokenResponse(accessToken.value(), accessToken.expiresAt(), rawRefreshToken, refreshExpiresAt,
-                MeResponse.of(user, tenant));
+                describe(membership, tenant));
     }
 
-    private Tenant loadTenant(User user) {
-        return tenantRepository.findById(user.getTenantId()).orElseThrow(() -> new NotFoundException("Empresa"));
+    private MeResponse describe(Membership membership, Tenant tenant) {
+        return MeResponse.of(membership, tenant, accountDirectory.activeTenantsOf(membership.getUser().getId()));
+    }
+
+    private Tenant loadTenant(UUID tenantId) {
+        return tenantRepository.findById(tenantId).orElseThrow(() -> new NotFoundException("Empresa"));
     }
 
     private static BusinessException invalidSession() {

@@ -1,7 +1,6 @@
 package com.vaultra.crm.auth;
 
 import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 
 import java.time.Instant;
@@ -12,9 +11,9 @@ public interface RefreshTokenRepository extends JpaRepository<RefreshToken, UUID
 
     Optional<RefreshToken> findByTokenHash(String tokenHash);
 
-    @Modifying
-    @Query("update RefreshToken t set t.revokedAt = :now where t.userId = :userId and t.revokedAt is null")
-    int revokeAllForUser(UUID userId, Instant now);
+    /** Em todas as empresas da pessoa, e não só na da transação: daí a função SECURITY DEFINER da V8. */
+    @Query(value = "select app_revoke_refresh_tokens_of_user(:userId, :now)", nativeQuery = true)
+    long revokeAllForUser(UUID userId, Instant now);
 
     /** Limpeza de todas as empresas pela função SECURITY DEFINER da V5: a tarefa agendada não tem empresa (RLS). */
     @Query(value = "select app_purge_expired_refresh_tokens(:threshold)", nativeQuery = true)

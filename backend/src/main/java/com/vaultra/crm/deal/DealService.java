@@ -14,8 +14,8 @@ import com.vaultra.crm.pipeline.PipelineService;
 import com.vaultra.crm.pipeline.PipelineStage;
 import com.vaultra.crm.pipeline.StageType;
 import com.vaultra.crm.security.AuthenticatedUser;
+import com.vaultra.crm.user.MembershipRepository;
 import com.vaultra.crm.user.User;
-import com.vaultra.crm.user.UserRepository;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -30,15 +30,15 @@ public class DealService {
     private final DealRepository dealRepository;
     private final LeadService leadService;
     private final PipelineService pipelineService;
-    private final UserRepository userRepository;
+    private final MembershipRepository membershipRepository;
     private final NotificationService notificationService;
 
     public DealService(DealRepository dealRepository, LeadService leadService, PipelineService pipelineService,
-                       UserRepository userRepository, NotificationService notificationService) {
+                       MembershipRepository membershipRepository, NotificationService notificationService) {
         this.dealRepository = dealRepository;
         this.leadService = leadService;
         this.pipelineService = pipelineService;
-        this.userRepository = userRepository;
+        this.membershipRepository = membershipRepository;
         this.notificationService = notificationService;
     }
 
@@ -150,8 +150,7 @@ public class DealService {
             throw new BusinessException("FORBIDDEN_ASSIGNMENT",
                     "Apenas o administrador pode atribuir oportunidades a outros usuários", HttpStatus.FORBIDDEN);
         }
-        return userRepository.findByIdAndTenantId(ownerId, user.tenantId())
-                .filter(User::isActive)
+        return membershipRepository.findActiveUser(user.tenantId(), ownerId)
                 .orElseThrow(() -> new NotFoundException("Responsável"));
     }
 }

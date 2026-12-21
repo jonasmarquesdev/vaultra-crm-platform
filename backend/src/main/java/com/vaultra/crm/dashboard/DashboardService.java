@@ -130,22 +130,23 @@ public class DashboardService {
             params.put("interest", interestId);
         }
         return jdbc.sql("""
-                        select u.id, u.name, u.role,
-                          (select count(*) from leads l where l.tenant_id = u.tenant_id and l.owner_id = u.id %1$s) as leads,
+                        select u.id, u.name, m.role,
+                          (select count(*) from leads l where l.tenant_id = m.tenant_id and l.owner_id = u.id %1$s) as leads,
                           (select count(*) from deals d join pipeline_stages s on s.id = d.stage_id
-                             where d.tenant_id = u.tenant_id and d.owner_id = u.id and s.type = 'OPEN' %2$s) as open_deals,
+                             where d.tenant_id = m.tenant_id and d.owner_id = u.id and s.type = 'OPEN' %2$s) as open_deals,
                           (select count(*) from deals d join pipeline_stages s on s.id = d.stage_id
-                             where d.tenant_id = u.tenant_id and d.owner_id = u.id and s.type = 'WON' %2$s) as won_deals,
+                             where d.tenant_id = m.tenant_id and d.owner_id = u.id and s.type = 'WON' %2$s) as won_deals,
                           (select coalesce(sum(d.value), 0) from deals d join pipeline_stages s on s.id = d.stage_id
-                             where d.tenant_id = u.tenant_id and d.owner_id = u.id and s.type = 'WON' %2$s) as won_value,
+                             where d.tenant_id = m.tenant_id and d.owner_id = u.id and s.type = 'WON' %2$s) as won_value,
                           (select count(*) from follow_ups f
-                             where f.tenant_id = u.tenant_id and f.assignee_id = u.id and f.status = 'PENDING' %3$s)
+                             where f.tenant_id = m.tenant_id and f.assignee_id = u.id and f.status = 'PENDING' %3$s)
                              as pending_follow_ups,
                           (select count(*) from follow_ups f
-                             where f.tenant_id = u.tenant_id and f.assignee_id = u.id and f.status = 'PENDING'
+                             where f.tenant_id = m.tenant_id and f.assignee_id = u.id and f.status = 'PENDING'
                                and f.due_at < :now %3$s) as overdue_follow_ups
-                        from users u
-                        where u.tenant_id = :tenant and u.active = true
+                        from memberships m
+                        join users u on u.id = m.user_id
+                        where m.tenant_id = :tenant and m.active = true
                         order by u.name
                         """.formatted(lead, deal, followUp))
                 .params(params)

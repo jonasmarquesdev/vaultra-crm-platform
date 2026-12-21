@@ -3,9 +3,9 @@ package com.vaultra.crm.user;
 import com.vaultra.crm.common.exception.BusinessException;
 import com.vaultra.crm.common.exception.NotFoundException;
 import com.vaultra.crm.security.AuthenticatedUser;
-import com.vaultra.crm.security.TenantLookup;
 import com.vaultra.crm.tenant.Tenant;
 import com.vaultra.crm.tenant.TenantRepository;
+import com.vaultra.crm.user.TeamDtos.AddedMemberResponse;
 import com.vaultra.crm.user.TeamDtos.CreateMemberRequest;
 import com.vaultra.crm.user.TeamDtos.MemberResponse;
 import com.vaultra.crm.user.TeamDtos.UpdateMemberRequest;
@@ -15,76 +15,84 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 @Service
 public class TeamService {
 
     private final UserRepository userRepository;
+    private final MembershipRepository membershipRepository;
+    private final AccountDirectory accountDirectory;
     private final TenantRepository tenantRepository;
     private final PasswordEncoder passwordEncoder;
-    private final TenantLookup tenantLookup;
 
-    public TeamService(UserRepository userRepository, TenantRepository tenantRepository,
-                       PasswordEncoder passwordEncoder, TenantLookup tenantLookup) {
+    public TeamService(UserRepository userRepository, MembershipRepository membershipRepository,
+                       AccountDirectory accountDirectory, TenantRepository tenantRepository,
+                       PasswordEncoder passwordEncoder) {
         this.userRepository = userRepository;
+        this.membershipRepository = membershipRepository;
+        this.accountDirectory = accountDirectory;
         this.tenantRepository = tenantRepository;
         this.passwordEncoder = passwordEncoder;
-        this.tenantLookup = tenantLookup;
     }
 
     @Transactional(readOnly = true)
     public List<MemberResponse> list(AuthenticatedUser actor) {
-        return userRepository.findAllByTenantIdOrderByNameAsc(actor.tenantId()).stream()
+        return membershipRepository.findAllByTenantIdOrderByUserNameAsc(actor.tenantId()).stream()
                 .map(MemberResponse::of)
                 .toList();
     }
 
+    /** Quem já tem conta na plataforma, por estar em outra empresa, ganha só o vínculo e mantém nome e senha. */
     @Transactional
-    public MemberResponse create(AuthenticatedUser actor, CreateMemberRequest request) {
+    public AddedMemberResponse create(AuthenticatedUser actor, CreateMemberRequest request) {
         String email = request.email().trim().toLowerCase();
-        // O e-mail é único na plataforma: a checagem precisa enxergar todas as empresas, não só a do admin (RLS).
-        if (tenantLookup.byUserEmail(email).isPresent()) {
-            throw new BusinessException("EMAIL_IN_USE", "Já existe uma conta com este e-mail", HttpStatus.CONFLICT);
+        Optional<UUID> existingId = accountDirectory.findUserIdByEmail(email);
+        if (existingId.isPresent()
+                && membershipRepository.existsByTenantIdAndUserId(actor.tenantId(), existingId.get())) {
+            throw new BusinessException("ALREADY_MEMBER",
+                    "Esta pessoa já está na equipe. Se estiver inativa, reative-a na lista.", HttpStatus.CONFLICT);
         }
         ensureSeatAvailable(actor.tenantId());
-        User user = userRepository.save(new User(actor.tenantId(), request.name().trim(), email,
-                passwordEncoder.encode(request.password()), request.role()));
-        return MemberResponse.of(user);
+        User user = existingId.map(userRepository::getReferenceById)
+                .orElseGet(() -> userRepository.save(new User(request.name().trim(), email,
+                        passwordEncoder.encode(request.password()))));
+        // O flush vem antes da resposta: só com o vínculo gravado o RLS deixa ler o nome de quem já tinha conta.
+        Membership membership = membershipRepository.saveAndFlush(
+                new Membership(actor.tenantId(), user, request.role()));
+        return new AddedMemberResponse(MemberResponse.of(membership), existingId.isPresent());
     }
 
     @Transactional
     public MemberResponse update(AuthenticatedUser actor, UUID memberId, UpdateMemberRequest request) {
-        User user = userRepository.findByIdAndTenantId(memberId, actor.tenantId())
+        Membership membership = membershipRepository.findByTenantIdAndUserId(actor.tenantId(), memberId)
                 .orElseThrow(() -> new NotFoundException("Usuário"));
-        boolean isSelf = user.getId().equals(actor.userId());
+        boolean isSelf = memberId.equals(actor.userId());
 
-        if (request.name() != null && !request.name().isBlank()) {
-            user.setName(request.name().trim());
-        }
-        if (request.role() != null && request.role() != user.getRole()) {
+        if (request.role() != null && request.role() != membership.getRole()) {
             if (isSelf) {
                 throw new BusinessException("CANNOT_CHANGE_OWN_ROLE", "Você não pode alterar o próprio perfil");
             }
-            user.setRole(request.role());
+            membership.setRole(request.role());
         }
-        if (request.active() != null && request.active() != user.isActive()) {
+        if (request.active() != null && request.active() != membership.isActive()) {
             if (isSelf) {
                 throw new BusinessException("CANNOT_DEACTIVATE_SELF", "Você não pode desativar a própria conta");
             }
             if (request.active()) {
                 ensureSeatAvailable(actor.tenantId());
             }
-            user.setActive(request.active());
+            membership.setActive(request.active());
         }
-        return MemberResponse.of(user);
+        return MemberResponse.of(membership);
     }
 
-    /** Cada usuário ativo ocupa um assento; o limite vem da quantidade contratada no Stripe. */
+    /** Cada vínculo ativo ocupa um assento; o limite vem da quantidade contratada no Stripe. */
     private void ensureSeatAvailable(UUID tenantId) {
         Tenant tenant = tenantRepository.findById(tenantId).orElseThrow(() -> new NotFoundException("Empresa"));
-        long activeUsers = userRepository.countByTenantIdAndActiveTrue(tenantId);
-        if (activeUsers >= tenant.getSeatLimit()) {
+        long activeMembers = membershipRepository.countByTenantIdAndActiveTrue(tenantId);
+        if (activeMembers >= tenant.getSeatLimit()) {
             throw new BusinessException("SEAT_LIMIT_REACHED",
                     "Limite de " + tenant.getSeatLimit() + " usuários do plano atingido. Aumente os assentos na assinatura.");
         }

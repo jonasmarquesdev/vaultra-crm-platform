@@ -3,6 +3,7 @@ package com.vaultra.crm.integration.support;
 import io.zonky.test.db.postgres.embedded.EmbeddedPostgres;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
+import javax.sql.DataSource;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 
@@ -27,6 +28,12 @@ public final class TestDatabase {
     /** Sem usuário na URL: no driver do PostgreSQL ele teria prioridade sobre o usuário configurado. */
     public static String jdbcUrl() {
         return "jdbc:postgresql://localhost:" + POSTGRES.getPort() + "/postgres";
+    }
+
+    /** Banco vazio no mesmo servidor, para testar as migrations sem mexer no da aplicação. */
+    public static DataSource createEmptyDatabase(String name) {
+        adminJdbc().sql("create database " + name).update();
+        return POSTGRES.getDatabase(ADMIN_USER, name);
     }
 
     /** Superusuário: ignora o RLS. Só para preparar cenários e conferir o banco nos testes. */

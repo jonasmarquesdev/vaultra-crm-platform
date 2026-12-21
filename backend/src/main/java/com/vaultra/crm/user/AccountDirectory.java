@@ -1,0 +1,50 @@
+package com.vaultra.crm.user;
+
+import com.vaultra.crm.common.Uf;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Component;
+
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.UUID;
+
+/**
+ * Consultas sobre a pessoa que atravessam empresas, pelas funções SECURITY DEFINER da migration V8. Elas devolvem só
+ * o necessário: o id da conta e as empresas em que a própria pessoa pode entrar.
+ */
+@Component
+public class AccountDirectory {
+
+    private final JdbcClient jdbc;
+
+    public AccountDirectory(JdbcClient jdbc) {
+        this.jdbc = jdbc;
+    }
+
+    /** O e-mail é único na plataforma: também responde se ele já está em uso. */
+    public Optional<UUID> findUserIdByEmail(String email) {
+        // A função devolve NULL quando não encontra: uma linha com valor nulo.
+        return jdbc.sql("select app_user_of_email(:email)").param("email", email).query(UUID.class).list().stream()
+                .filter(Objects::nonNull)
+                .findFirst();
+    }
+
+    /**
+     * Empresas em que a pessoa tem vínculo ativo, em ordem alfabética.
+     *
+     * @param userId sempre o de quem está autenticado, nunca um id vindo da requisição
+     */
+    public List<ActiveTenant> activeTenantsOf(UUID userId) {
+        return jdbc.sql("select tenant_id, name, city, state, role from app_active_tenants_of_user(:user)")
+                .param("user", userId)
+                .query((rs, rowNum) -> new ActiveTenant(rs.getObject("tenant_id", UUID.class), rs.getString("name"),
+                        rs.getString("city"), rs.getString("state") == null ? null : Uf.valueOf(rs.getString("state")),
+                        Role.valueOf(rs.getString("role"))))
+                .list();
+    }
+
+    /** @param role perfil da pessoa nessa empresa */
+    public record ActiveTenant(UUID id, String name, String city, Uf state, Role role) {
+    }
+}

@@ -13,6 +13,7 @@ public final class TeamDtos {
     private TeamDtos() {
     }
 
+    /** Se o e-mail já tem conta na plataforma, nome e senha são ignorados: valem os da pessoa. */
     public record CreateMemberRequest(
             @NotBlank @Size(max = 120) String name,
             @NotBlank @Email @Size(max = 254) String email,
@@ -21,15 +22,25 @@ public final class TeamDtos {
     ) {
     }
 
-    public record UpdateMemberRequest(@Size(max = 120) String name, Role role, Boolean active) {
+    public record UpdateMemberRequest(Role role, Boolean active) {
     }
 
+    /** @param existingAccount a pessoa já tinha conta e entra com a senha de sempre, não com a informada */
+    public record AddedMemberResponse(MemberResponse member, boolean existingAccount) {
+    }
+
+    /**
+     * @param id          id da pessoa, o mesmo em todas as empresas
+     * @param lastLoginAt última entrada nesta empresa
+     * @param createdAt   quando entrou na equipe
+     */
     public record MemberResponse(UUID id, String name, String email, Role role, boolean active,
                                  Instant lastLoginAt, Instant createdAt) {
 
-        public static MemberResponse of(User user) {
-            return new MemberResponse(user.getId(), user.getName(), user.getEmail(), user.getRole(),
-                    user.isActive(), user.getLastLoginAt(), user.getCreatedAt());
+        public static MemberResponse of(Membership membership) {
+            User user = membership.getUser();
+            return new MemberResponse(user.getId(), user.getName(), user.getEmail(), membership.getRole(),
+                    membership.isActive(), membership.getLastLoginAt(), membership.getCreatedAt());
         }
     }
 }

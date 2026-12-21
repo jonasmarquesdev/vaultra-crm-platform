@@ -2,6 +2,7 @@ package com.vaultra.crm.user;
 
 import com.vaultra.crm.common.web.UserRef;
 import com.vaultra.crm.security.AuthenticatedUser;
+import com.vaultra.crm.user.TeamDtos.AddedMemberResponse;
 import com.vaultra.crm.user.TeamDtos.CreateMemberRequest;
 import com.vaultra.crm.user.TeamDtos.MemberResponse;
 import com.vaultra.crm.user.TeamDtos.UpdateMemberRequest;
@@ -48,7 +49,7 @@ public class TeamController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize("hasRole('ADMIN_EMPRESA')")
-    public MemberResponse create(AuthenticatedUser user, @Valid @RequestBody CreateMemberRequest request) {
+    public AddedMemberResponse create(AuthenticatedUser user, @Valid @RequestBody CreateMemberRequest request) {
         return teamService.create(user, request);
     }
 

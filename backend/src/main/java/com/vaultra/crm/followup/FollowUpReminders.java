@@ -123,8 +123,7 @@ public class FollowUpReminders {
                         rs.getObject("lead_id", UUID.class), rs.getString("lead_name")))
                 .list();
         for (DueFollowUp task : due) {
-            notificationService.notifyOwner(tenantId,
-                    userRepository.findByIdAndTenantId(task.assigneeId(), tenantId).orElse(null), null,
+            notificationService.notifyOwner(tenantId, userRepository.getReferenceById(task.assigneeId()), null,
                     NotificationContent.of(NotificationType.FOLLOW_UP_DUE, task.title(), task.leadName())
                             .withFollowUp(task.id(), task.dueAt())
                             .withLead(task.leadId()));

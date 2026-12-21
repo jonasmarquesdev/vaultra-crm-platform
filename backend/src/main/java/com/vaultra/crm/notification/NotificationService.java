@@ -5,9 +5,9 @@ import com.vaultra.crm.common.web.PageResponse;
 import com.vaultra.crm.notification.NotificationDtos.NotificationResponse;
 import com.vaultra.crm.realtime.RealtimeEvent;
 import com.vaultra.crm.security.AuthenticatedUser;
+import com.vaultra.crm.user.MembershipRepository;
 import com.vaultra.crm.user.Role;
 import com.vaultra.crm.user.User;
-import com.vaultra.crm.user.UserRepository;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Pageable;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -32,22 +32,22 @@ public class NotificationService {
     private static final Duration RETENTION = Duration.ofDays(90);
 
     private final NotificationRepository notificationRepository;
-    private final UserRepository userRepository;
+    private final MembershipRepository membershipRepository;
     private final ApplicationEventPublisher events;
 
-    public NotificationService(NotificationRepository notificationRepository, UserRepository userRepository,
+    public NotificationService(NotificationRepository notificationRepository, MembershipRepository membershipRepository,
                                ApplicationEventPublisher events) {
         this.notificationRepository = notificationRepository;
-        this.userRepository = userRepository;
+        this.membershipRepository = membershipRepository;
         this.events = events;
     }
 
     // ---------------------------------------------------------------- gerar
 
-    /** Avisa o responsável. Sem responsável, ou com ele desativado, avisa os administradores. */
+    /** Avisa o responsável. Sem responsável, ou com ele fora da equipe, avisa os administradores. */
     @Transactional(propagation = Propagation.MANDATORY)
     public void notifyOwner(UUID tenantId, User owner, UUID actorId, NotificationContent content) {
-        if (owner != null && owner.isActive()) {
+        if (owner != null && membershipRepository.existsByTenantIdAndUserIdAndActiveTrue(tenantId, owner.getId())) {
             send(tenantId, owner.getId(), actorId, content);
         } else {
             notifyAdmins(tenantId, actorId, content);
@@ -56,8 +56,8 @@ public class NotificationService {
 
     @Transactional(propagation = Propagation.MANDATORY)
     public void notifyAdmins(UUID tenantId, UUID actorId, NotificationContent content) {
-        userRepository.findAllByTenantIdAndRoleAndActiveTrue(tenantId, Role.ADMIN_EMPRESA)
-                .forEach(admin -> send(tenantId, admin.getId(), actorId, content));
+        membershipRepository.findAllByTenantIdAndRoleAndActiveTrue(tenantId, Role.ADMIN_EMPRESA)
+                .forEach(admin -> send(tenantId, admin.getUser().getId(), actorId, content));
     }
 
     private void send(UUID tenantId, UUID recipientId, UUID actorId, NotificationContent content) {

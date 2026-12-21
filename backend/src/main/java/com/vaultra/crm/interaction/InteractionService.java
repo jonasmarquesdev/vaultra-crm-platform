@@ -13,8 +13,9 @@ import com.vaultra.crm.messaging.MessageEnums.MessageDirection;
 import com.vaultra.crm.messaging.MessageEnums.MessageType;
 import com.vaultra.crm.realtime.RealtimeEvent;
 import com.vaultra.crm.security.AuthenticatedUser;
+import com.vaultra.crm.user.Membership;
+import com.vaultra.crm.user.MembershipRepository;
 import com.vaultra.crm.user.User;
-import com.vaultra.crm.user.UserRepository;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
@@ -41,15 +42,15 @@ public class InteractionService {
 
     private final InteractionRepository interactionRepository;
     private final LeadService leadService;
-    private final UserRepository userRepository;
+    private final MembershipRepository membershipRepository;
     private final JdbcClient jdbc;
     private final ApplicationEventPublisher events;
 
     public InteractionService(InteractionRepository interactionRepository, LeadService leadService,
-                              UserRepository userRepository, JdbcClient jdbc, ApplicationEventPublisher events) {
+                              MembershipRepository membershipRepository, JdbcClient jdbc, ApplicationEventPublisher events) {
         this.interactionRepository = interactionRepository;
         this.leadService = leadService;
-        this.userRepository = userRepository;
+        this.membershipRepository = membershipRepository;
         this.jdbc = jdbc;
         this.events = events;
     }
@@ -81,7 +82,8 @@ public class InteractionService {
             throw new BusinessException("INTERACTION_IN_FUTURE",
                     "O histórico registra o que já aconteceu. Para algo futuro, crie uma tarefa.");
         }
-        User author = userRepository.findByIdAndTenantId(user.userId(), user.tenantId())
+        User author = membershipRepository.findByTenantIdAndUserId(user.tenantId(), user.userId())
+                .map(Membership::getUser)
                 .orElseThrow(() -> new NotFoundException("Usuário"));
         Interaction interaction = interactionRepository.save(new Interaction(user.tenantId(), lead, author,
                 request.type(), request.summary().trim(), occurredAt));

@@ -12,8 +12,8 @@ import com.vaultra.crm.notification.NotificationContent;
 import com.vaultra.crm.notification.NotificationService;
 import com.vaultra.crm.notification.NotificationType;
 import com.vaultra.crm.security.AuthenticatedUser;
+import com.vaultra.crm.user.MembershipRepository;
 import com.vaultra.crm.user.User;
-import com.vaultra.crm.user.UserRepository;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpStatus;
@@ -27,14 +27,14 @@ import java.util.UUID;
 public class LeadService {
 
     private final LeadRepository leadRepository;
-    private final UserRepository userRepository;
+    private final MembershipRepository membershipRepository;
     private final CatalogService catalogService;
     private final NotificationService notificationService;
 
-    public LeadService(LeadRepository leadRepository, UserRepository userRepository, CatalogService catalogService,
-                       NotificationService notificationService) {
+    public LeadService(LeadRepository leadRepository, MembershipRepository membershipRepository,
+                       CatalogService catalogService, NotificationService notificationService) {
         this.leadRepository = leadRepository;
-        this.userRepository = userRepository;
+        this.membershipRepository = membershipRepository;
         this.catalogService = catalogService;
         this.notificationService = notificationService;
     }
@@ -145,8 +145,7 @@ public class LeadService {
             throw new BusinessException("FORBIDDEN_ASSIGNMENT",
                     "Apenas o administrador pode atribuir leads a outros usuários", HttpStatus.FORBIDDEN);
         }
-        return userRepository.findByIdAndTenantId(ownerId, user.tenantId())
-                .filter(User::isActive)
+        return membershipRepository.findActiveUser(user.tenantId(), ownerId)
                 .orElseThrow(() -> new NotFoundException("Responsável"));
     }
 

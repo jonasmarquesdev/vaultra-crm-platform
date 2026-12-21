@@ -1,7 +1,7 @@
 package com.vaultra.crm.security;
 
 import com.vaultra.crm.config.AppProperties;
-import com.vaultra.crm.user.User;
+import com.vaultra.crm.user.Membership;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.JwsHeader;
 import org.springframework.security.oauth2.jwt.JwtClaimsSet;
@@ -25,16 +25,17 @@ public class JwtService {
         this.properties = properties.jwt();
     }
 
-    public IssuedAccessToken issue(User user) {
+    /** O token vale para uma empresa: a do vínculo, com o perfil que a pessoa tem nela. */
+    public IssuedAccessToken issue(Membership membership) {
         Instant now = Instant.now();
         Instant expiresAt = now.plus(properties.accessTokenTtl());
         JwtClaimsSet claims = JwtClaimsSet.builder()
                 .issuer(properties.issuer())
-                .subject(user.getId().toString())
+                .subject(membership.getUser().getId().toString())
                 .issuedAt(now)
                 .expiresAt(expiresAt)
-                .claim(JwtClaims.TENANT_ID, user.getTenantId().toString())
-                .claim(JwtClaims.ROLE, user.getRole().name())
+                .claim(JwtClaims.TENANT_ID, membership.getTenantId().toString())
+                .claim(JwtClaims.ROLE, membership.getRole().name())
                 .build();
         JwsHeader header = JwsHeader.with(MacAlgorithm.HS256).build();
         String token = encoder.encode(JwtEncoderParameters.from(header, claims)).getTokenValue();

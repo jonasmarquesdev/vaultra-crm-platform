@@ -65,6 +65,10 @@ public class RefreshToken {
         return userId;
     }
 
+    public UUID getTenantId() {
+        return tenantId;
+    }
+
     public Instant getRevokedAt() {
         return revokedAt;
     }

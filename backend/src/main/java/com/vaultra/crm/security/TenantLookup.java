@@ -9,7 +9,7 @@ import java.util.UUID;
 
 /**
  * Descobre a empresa dona de um identificador global (e-mail de login, refresh token, customer do Stripe, número
- * do WhatsApp) antes de existir uma empresa na transação. Usa as funções SECURITY DEFINER da migration V5, que
+ * do WhatsApp) antes de existir uma empresa na transação. Usa funções SECURITY DEFINER (migrations V5 e V8), que
  * devolvem só o {@code tenant_id}: o restante do fluxo chama {@link TenantScope#bind(UUID)} e segue sujeito ao RLS.
  */
 @Component
@@ -21,9 +21,9 @@ public class TenantLookup {
         this.jdbc = jdbc;
     }
 
-    /** Também responde se o e-mail já está em uso, já que ele é único na plataforma. */
-    public Optional<UUID> byUserEmail(String email) {
-        return lookup("select app_tenant_of_user_email(:value)", email);
+    /** Empresa que o login abre: a última usada entre as que a pessoa ainda pode entrar. */
+    public Optional<UUID> byLoginEmail(String email) {
+        return lookup("select app_login_tenant_of_email(:value)", email);
     }
 
     public Optional<UUID> byRefreshTokenHash(String tokenHash) {
