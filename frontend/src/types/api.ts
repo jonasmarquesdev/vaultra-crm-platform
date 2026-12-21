@@ -65,6 +65,7 @@ export type Member = {
   email: string;
   role: Role;
   active: boolean;
+  /** Última entrada nesta empresa. */
   lastLoginAt: string | null;
   createdAt: string;
 };
@@ -76,8 +77,10 @@ export type CreateMemberRequest = {
   role: Role;
 };
 
+/** Com conta existente, o nome e a senha enviados são ignorados: valem os da pessoa. */
+export type AddedMember = { member: Member; existingAccount: boolean };
+
 export type UpdateMemberRequest = {
-  name?: string;
   role?: Role;
   active?: boolean;
 };

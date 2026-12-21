@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 
 import { api } from "@/lib/api-client";
-import type { CreateMemberRequest, Member, UpdateMemberRequest, UserRef } from "@/types/api";
+import type { AddedMember, CreateMemberRequest, Member, UpdateMemberRequest, UserRef } from "@/types/api";
 
 export const teamKeys = {
   all: ["team"] as const,
@@ -25,8 +25,8 @@ export function useMembers() {
   });
 }
 
-export function createMember(body: CreateMemberRequest): Promise<Member> {
-  return api<Member>("/team", { method: "POST", body });
+export function createMember(body: CreateMemberRequest): Promise<AddedMember> {
+  return api<AddedMember>("/team", { method: "POST", body });
 }
 
 export function updateMember(id: string, body: UpdateMemberRequest): Promise<Member> {

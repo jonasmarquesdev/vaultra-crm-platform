@@ -39,8 +39,12 @@ export function MemberFormDialog({ open, onOpenChange }: { open: boolean; onOpen
 
   const mutation = useMutation({
     mutationFn: createMember,
-    onSuccess: async (member) => {
-      toast.success(`${member.name} foi adicionado(a) à equipe`);
+    onSuccess: async ({ member, existingAccount }) => {
+      toast.success(`${member.name} foi adicionado(a) à equipe`, {
+        description: existingAccount
+          ? "A pessoa já tinha conta no Vaultra: ela entra com a senha que já usa, e não com a informada aqui."
+          : undefined,
+      });
       await queryClient.invalidateQueries({ queryKey: teamKeys.all });
       await queryClient.invalidateQueries({ queryKey: ["billing"] });
       onOpenChange(false);
@@ -96,7 +100,10 @@ export function MemberFormDialog({ open, onOpenChange }: { open: boolean; onOpen
                     autoComplete="new-password"
                     aria-invalid={fieldState.invalid}
                   />
-                  <FieldDescription>Compartilhe com o novo membro por um canal seguro.</FieldDescription>
+                  <FieldDescription>
+                    Compartilhe com o novo membro por um canal seguro. Quem já usa o Vaultra em outra empresa
+                    continua com o nome e a senha que já tem.
+                  </FieldDescription>
                   <FieldError errors={[fieldState.error]} />
                 </Field>
               )}
