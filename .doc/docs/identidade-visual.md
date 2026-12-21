@@ -167,7 +167,8 @@ peso 500 sobre um de cinco tons, nesta ordem: `info`, `warning`, `success`, `ava
 fundo no `-soft`). O tom sai de um hash do id da pessoa, então ela tem a mesma cor em todas as telas; sem id, sai do
 nome. Vermelho fica de fora, porque `destructive` é só para erro. Na barra lateral o avatar usa `sidebar-accent`, como
 manda a regra 3. Sem nome, mostra o ícone `User`. A cor só identifica, nunca indica status. O avatar é decorativo
-quando o nome aparece ao lado.
+quando o nome aparece ao lado. Sozinho num botão, como o do menu do usuário no topo, o botão leva o nome no `aria-label`
+e no `title`.
 
 ## Tipografia
 

@@ -38,7 +38,7 @@ Esta página reúne como uma empresa entra no Vaultra, como as pessoas acessam o
 - Cada credencial de renovação só pode ser usada uma vez:
   - se uma credencial já trocada for apresentada de novo até 30 segundos depois da troca, ela só é recusada (isso acontece com requisições simultâneas do mesmo navegador);
   - depois desses 30 segundos, o CRM trata o caso como possível vazamento e encerra todas as sessões do usuário, em todos os dispositivos.
-- Sair encerra só a sessão daquele navegador. Os outros dispositivos continuam conectados.
+- "Sair" fica no menu do usuário, que abre pelo avatar no canto superior direito ou pelo nome no rodapé da barra lateral. Sair encerra só a sessão daquele navegador. Os outros dispositivos continuam conectados.
 - Quando a sessão acaba, a pessoa volta para a tela de login.
 - As credenciais ficam em cookies que o código da página não consegue ler (ver [arquitetura](../tecnico/arquitetura.md), seções 1 e 3).
 - Nota para devs: as durações vêm de `JWT_ACCESS_TOKEN_TTL` (padrão 15 min) e `JWT_REFRESH_TOKEN_TTL` (padrão 30 dias).
