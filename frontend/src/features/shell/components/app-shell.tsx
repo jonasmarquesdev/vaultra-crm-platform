@@ -21,6 +21,7 @@ import { titleForPath } from "../navigation";
 import { AppBreadcrumb } from "./app-breadcrumb";
 import { AppSidebar } from "./app-sidebar";
 import { SubscriptionBanner } from "./subscription-banner";
+import { HeaderUserMenu } from "./user-menu";
 
 function ShellSkeleton() {
   return (
@@ -84,6 +85,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               <div className="ml-auto flex shrink-0 items-center gap-1">
                 <GlobalSearch />
                 <NotificationBell />
+                <HeaderUserMenu me={me} />
               </div>
             </header>
             <main className="flex flex-1 flex-col p-4 md:p-6">

@@ -24,7 +24,7 @@ import type { MeResponse, NavigationCounts } from "@/types/api";
 
 import { useNavigationCounts } from "../api";
 import { mainNavigation, settingsNavigation, type NavCounter, type NavItem } from "../navigation";
-import { UserMenu } from "./user-menu";
+import { SidebarUserMenu } from "./user-menu";
 
 const MAX_COUNT = 99;
 
@@ -132,7 +132,7 @@ export function AppSidebar({ me }: { me: MeResponse }) {
         )}
       </SidebarContent>
       <SidebarFooter>
-        <UserMenu me={me} />
+        <SidebarUserMenu me={me} />
       </SidebarFooter>
       <SidebarRail />
     </Sidebar>
