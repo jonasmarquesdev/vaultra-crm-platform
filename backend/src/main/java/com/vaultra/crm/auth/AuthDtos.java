@@ -2,6 +2,7 @@ package com.vaultra.crm.auth;
 
 import com.vaultra.crm.catalog.CatalogPreset;
 import com.vaultra.crm.catalog.CatalogService;
+import com.vaultra.crm.common.Uf;
 import com.vaultra.crm.tenant.SubscriptionStatus;
 import com.vaultra.crm.tenant.Tenant;
 import com.vaultra.crm.user.Role;
@@ -52,12 +53,13 @@ public final class AuthDtos {
 
         public static MeResponse of(User user, Tenant tenant) {
             return new MeResponse(user.getId(), user.getName(), user.getEmail(), user.getRole(),
-                    new TenantSummary(tenant.getId(), tenant.getName(), tenant.getSubscriptionStatus(),
-                            tenant.getSeatLimit(), tenant.getTimezone()));
+                    new TenantSummary(tenant.getId(), tenant.getName(), tenant.getCity(), tenant.getState(),
+                            tenant.getSubscriptionStatus(), tenant.getSeatLimit(), tenant.getTimezone()));
         }
     }
 
-    public record TenantSummary(UUID id, String name, SubscriptionStatus subscriptionStatus, int seatLimit,
-                                String timezone) {
+    /** @param city opcional, sempre junto com {@code state} */
+    public record TenantSummary(UUID id, String name, String city, Uf state, SubscriptionStatus subscriptionStatus,
+                                int seatLimit, String timezone) {
     }
 }

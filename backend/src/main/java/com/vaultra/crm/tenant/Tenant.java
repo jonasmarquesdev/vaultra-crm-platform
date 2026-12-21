@@ -1,5 +1,6 @@
 package com.vaultra.crm.tenant;
 
+import com.vaultra.crm.common.Uf;
 import com.vaultra.crm.common.domain.BaseEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -19,6 +20,13 @@ public class Tenant extends BaseEntity {
 
     @Column(nullable = false, length = 160)
     private String name;
+
+    @Column(length = 80)
+    private String city;
+
+    @Enumerated(EnumType.STRING)
+    @Column(length = 2)
+    private Uf state;
 
     @Column(nullable = false, length = 40)
     private String timezone;
@@ -62,6 +70,20 @@ public class Tenant extends BaseEntity {
 
     public String getName() {
         return name;
+    }
+
+    public String getCity() {
+        return city;
+    }
+
+    public Uf getState() {
+        return state;
+    }
+
+    /** Cidade e UF são preenchidas ou apagadas juntas. */
+    public void setLocation(String city, Uf state) {
+        this.city = city;
+        this.state = state;
     }
 
     public String getTimezone() {
