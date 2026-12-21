@@ -52,6 +52,16 @@
   --docusaurus-highlighted-code-line-bg: rgba(111, 195, 166, 0.12);
 }
 
+/*
+ * Rolagem suave só nos links do índice da página. No html inteiro, trocar de página também animaria a volta ao
+ * topo, que o Docusaurus faz com scrollTo. Com :focus não funciona: o navegador tira o foco do link antes de rolar.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  html:has(.table-of-contents a:hover) {
+    scroll-behavior: smooth;
+  }
+}
+
 /* Item ativo do menu lateral: a marca em ouro, como na barra lateral do app. */
 .menu__link--active:not(.menu__link--sublist) {
   box-shadow: inset 3px 0 0 var(--vaultra-gold);
