@@ -1,5 +1,7 @@
 // Contrato da API do backend (Spring Boot). Mantenha em sincronia com os DTOs Java.
 
+import type { Uf } from "@/lib/location";
+
 export type Role = "ADMIN_EMPRESA" | "VENDEDOR" | "ATENDENTE";
 export type SubscriptionStatus = "INCOMPLETE" | "ACTIVE" | "PAST_DUE" | "CANCELED";
 
@@ -7,7 +9,13 @@ export type UserRef = { id: string; name: string };
 export type LeadRef = { id: string; name: string };
 export type DealRef = { id: string; title: string };
 
-export type TenantSummary = {
+/** Cidade e estado da empresa: os dois preenchidos ou os dois nulos. */
+export type CompanyLocation = {
+  city: string | null;
+  state: Uf | null;
+};
+
+export type TenantSummary = CompanyLocation & {
   id: string;
   name: string;
   subscriptionStatus: SubscriptionStatus;

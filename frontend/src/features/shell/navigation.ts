@@ -1,4 +1,5 @@
 import {
+  Building2Icon,
   CalendarClockIcon,
   CreditCardIcon,
   HeartHandshakeIcon,
@@ -56,6 +57,7 @@ export const mainNavigation: NavItem[] = [
 ];
 
 export const settingsNavigation: NavItem[] = [
+  { title: "Empresa", href: "/configuracoes/empresa", icon: Building2Icon, adminOnly: true },
   { title: "Assinatura", href: "/configuracoes/assinatura", icon: CreditCardIcon, adminOnly: true },
   { title: "WhatsApp", href: "/configuracoes/whatsapp", icon: MessageCircleIcon, adminOnly: true },
   { title: "Serviços", href: "/configuracoes/servicos", icon: TagsIcon, adminOnly: true },

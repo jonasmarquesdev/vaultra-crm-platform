@@ -1,11 +1,16 @@
 import { useQuery } from "@tanstack/react-query";
 
 import { api } from "@/lib/api-client";
-import type { WhatsAppChannel, WhatsAppChannelRequest } from "@/types/api";
+import type { CompanyLocation, WhatsAppChannel, WhatsAppChannelRequest } from "@/types/api";
 
 export const settingsKeys = {
   whatsapp: ["settings", "whatsapp"] as const,
 };
+
+/** Dados da empresa. A leitura vem do usuário atual (GET /auth/me). */
+export function saveCompany(body: CompanyLocation): Promise<CompanyLocation> {
+  return api<CompanyLocation>("/settings/company", { method: "PUT", body });
+}
 
 /** Retorna {@code null} quando a empresa ainda não configurou um número (HTTP 204). */
 export function useWhatsAppChannel() {

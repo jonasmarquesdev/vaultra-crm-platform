@@ -1,6 +1,36 @@
 import { z } from "zod";
 
-import type { WhatsAppChannel, WhatsAppChannelRequest } from "@/types/api";
+import { UFS } from "@/lib/location";
+import type { CompanyLocation, WhatsAppChannel, WhatsAppChannelRequest } from "@/types/api";
+
+/** O Select não aceita valor vazio. */
+export const NO_STATE = "NONE";
+
+export const companyFormSchema = z
+  .object({
+    city: z.string().trim().max(80, "Use no máximo 80 caracteres"),
+    state: z.enum([NO_STATE, ...UFS]),
+  })
+  .superRefine(({ city, state }, context) => {
+    if (city && state === NO_STATE) {
+      context.addIssue({ code: "custom", path: ["state"], message: "Escolha o estado" });
+    }
+    if (!city && state !== NO_STATE) {
+      context.addIssue({ code: "custom", path: ["city"], message: "Informe a cidade" });
+    }
+  });
+
+export type CompanyFormValues = z.infer<typeof companyFormSchema>;
+
+export const COMPANY_FORM_FIELDS = ["city", "state"] as const;
+
+export function companyToFormValues({ city, state }: CompanyLocation): CompanyFormValues {
+  return { city: city ?? "", state: state ?? NO_STATE };
+}
+
+export function toCompanyRequest({ city, state }: CompanyFormValues): CompanyLocation {
+  return { city: city || null, state: state === NO_STATE ? null : state };
+}
 
 export const whatsAppFormSchema = z.object({
   phoneNumberId: z
