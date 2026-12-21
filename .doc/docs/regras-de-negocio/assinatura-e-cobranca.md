@@ -111,6 +111,7 @@ Vale para Aguardando ativação e Cancelada. Pagamento pendente não bloqueia na
 
 - Quando a cobrança de uma fatura falha, a assinatura passa de Ativa para Pagamento pendente.
 - Em Pagamento pendente, a equipe continua usando o CRM normalmente. O aviso no topo pede para atualizar a forma de pagamento.
+- Nessa passagem, os administradores também recebem uma [notificação](./notificacoes.md) no sino.
 - Quando a fatura é paga, a assinatura volta para Ativa.
 - O CRM não tem prazo próprio de tolerância. O acesso continua enquanto o Stripe mantiver a assinatura em `past_due` ou `unpaid`.
 - O bloqueio só acontece quando o Stripe encerra a assinatura (Cancelada). O que o Stripe faz depois das novas tentativas de cobrança (encerrar, marcar como não paga ou manter pendente) é configuração do Stripe (ver A confirmar).

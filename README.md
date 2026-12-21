@@ -107,7 +107,8 @@ com HMAC como em produção. Eles cobrem:
 - bloqueio por assinatura e assentos;
 - isolamento entre empresas e RBAC;
 - Row-Level Security (toda tabela com `tenant_id` protegida, consultas sem filtro só veem a própria empresa);
-- leads, funil, follow-ups e dashboard;
+- leads, funil, follow-ups, busca global e dashboard;
+- notificações (destinatários, prazo das tarefas, leitura e limpeza);
 - WhatsApp (entrada, envio, status, janela de 24h);
 - SSE.
 

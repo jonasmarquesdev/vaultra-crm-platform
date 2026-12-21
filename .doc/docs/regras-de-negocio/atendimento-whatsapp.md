@@ -101,6 +101,7 @@ flowchart TD
 - Falhou pode chegar depois de Enviada, Entregue ou Lida e passa a valer.
 - Falhou e Recebida são finais: depois deles, o status não muda mais.
 - O motivo da falha fica guardado e aparece ao passar o mouse sobre o ícone de status. No momento do envio, a tela também mostra o erro (ou "O WhatsApp recusou a mensagem.", quando não há detalhe).
+- Quando a falha chega depois do envio, o responsável pelo lead é avisado pelo sino (ver [Notificações](./notificacoes.md)).
 - A mensagem que falhou continua no histórico, destacada, e conta como a última mensagem da conversa. Ela não é reenviada automaticamente.
 
 ## Não lidas
@@ -109,6 +110,7 @@ flowchart TD
 - O contador é da conversa e vale para a equipe toda. Quando qualquer pessoa abre a conversa, o contador zera para todos.
 - Com a conversa aberta na tela, as mensagens que chegam são marcadas como lidas na hora.
 - Mensagens enviadas pela empresa não mudam o contador.
+- O sino avisa só da primeira mensagem de um contato, não de cada mensagem (ver [Notificações](./notificacoes.md)).
 - Marcar como lida no CRM não avisa o cliente: nenhuma confirmação de leitura é enviada ao WhatsApp.
 
 ## Tipos de mensagem

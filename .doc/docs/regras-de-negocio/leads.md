@@ -91,6 +91,7 @@ flowchart TD
 - Só usuários ativos da empresa podem ser responsáveis.
 - Na edição, deixar o responsável vazio mantém o atual. Não há como devolver um lead para "sem responsável".
 - Só existem leads sem responsável quando eles chegam pelo WhatsApp. Eles funcionam como uma fila compartilhada da equipe.
+- Quem recebe um lead de outra pessoa é avisado pelo sino (ver [Notificações](./notificacoes.md)).
 - Desativar um usuário não transfere os leads dele: o usuário desativado continua como responsável (ver [Equipe, perfis e acesso](./equipe-perfis-e-acesso.md)).
 
 **Quem vê cada lead**

@@ -36,7 +36,7 @@ uma dependência? Atualize esta página no mesmo PR.
 | Stripe Java | 34.2.0 | Checkout, Customer Portal e validação dos webhooks da Stripe. |
 | RestClient (Spring) | 6.2 | Chamadas à WhatsApp Cloud API (Graph API `v23.0` por padrão). |
 | SSE (`SseEmitter`) | Do Spring | Eventos em tempo real para o navegador, com heartbeat a cada 25 s. |
-| Agendamento (`@Scheduled`) | Do Spring | Heartbeat do SSE e limpeza diária dos refresh tokens vencidos. |
+| Agendamento (`@Scheduled`) | Do Spring | Heartbeat do SSE, aviso de tarefas no prazo e limpeza diária dos refresh tokens vencidos e das notificações antigas. |
 | Spring Boot Actuator | Do Spring Boot | Só o `/actuator/health` fica exposto. |
 | Maven | 3.9.16 | Build, pelo wrapper (`mvnw`). Ninguém precisa instalar o Maven. |
 

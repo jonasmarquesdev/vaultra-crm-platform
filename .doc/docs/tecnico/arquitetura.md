@@ -46,6 +46,8 @@ flowchart LR
   atravessa proxies HTTP comuns e reconecta sozinho. Os envios continuam por REST. Cada aba abre **uma** conexão,
   no `RealtimeProvider`, e as telas assinam os eventos dela. Em HTTP/1.1 o navegador aceita 6 conexões por domínio
   somando as abas, então a partir da sexta aba as outras chamadas ficam presas; em produção, sirva a web por HTTP/2.
+  Um evento vai para a empresa inteira ou só para uma pessoa (`RealtimeEvent.toUser`), como nas
+  [notificações](../regras-de-negocio/notificacoes.md).
 
 ## 2. Multi-tenancy
 
@@ -179,6 +181,7 @@ erDiagram
     leads |o--o{ conversations : contato
     conversations ||--o{ messages : historico
     users |o--o{ messages : enviou
+    users ||--o{ notifications : recebe
 ```
 
 | Tabela | Campos principais |
@@ -189,10 +192,11 @@ erDiagram
 | `pipeline_stages` | tenant_id, name, position, type (`OPEN`/`WON`/`LOST`) |
 | `leads` | tenant_id, owner_id, name, phone (somente dígitos), email, source, status, notes |
 | `deals` | tenant_id, lead_id, stage_id, owner_id, title, value, expected_close_date, closed_at |
-| `follow_ups` | tenant_id, assignee_id, lead_id, deal_id, title, description, due_at, status, completed_at |
+| `follow_ups` | tenant_id, assignee_id, lead_id, deal_id, title, description, due_at, status, completed_at, reminded_due_at (prazo já avisado) |
 | `whatsapp_channels` | tenant_id (único), phone_number_id (único), access_token_encrypted, active |
 | `conversations` | tenant_id, channel_id, lead_id, contact_wa_id (único por tenant), last_message_at, last_inbound_at, unread_count |
 | `messages` | tenant_id, conversation_id, direction, type, body, external_id (`wamid`, único), status, sent_by_id, occurred_at |
+| `notifications` | tenant_id, recipient_id, type, subject, detail, amount, lead_id, deal_id, follow_up_id, conversation_id, occurred_at, read_at |
 | `stripe_events` | id do evento (PK), type, processed_at |
 
 Fonte da verdade: [`V1__schema_inicial.sql`](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/resources/db/migration/V1__schema_inicial.sql).
@@ -213,8 +217,9 @@ backend/src/main/java/com/vaultra/crm/
 ├── messaging/     conversas e mensagens
 │   └── whatsapp/  canal por empresa, gateway da Cloud API, webhook, assinatura HMAC
 ├── navigation/    contadores do menu (follow-ups atrasados, conversas não lidas)
+├── notification/  sino: destinatários, leitura e limpeza após 90 dias
 ├── pipeline/      etapas do funil
-├── realtime/      hub SSE por empresa
+├── realtime/      hub SSE por empresa e por usuário
 ├── search/        busca global (consulta os serviços de leads, conversas e oportunidades)
 ├── security/      JWT, RBAC, bloqueio por assinatura, cifra de segredos, empresa da transação (RLS)
 ├── tenant/        empresa e status da assinatura
@@ -239,6 +244,7 @@ Cores, logo, tipografia, textos da interface e voz das apresentações: [identid
 | Ponto | Impacto | Como foi tratado |
 |---|---|---|
 | **Scale to zero**: o compute suspende após ~5 min ocioso | A primeira requisição depois da pausa tem *cold start* (centenas de ms a poucos segundos) | `connection-timeout` de 30 s; `minimum-idle: 0` e `idle-timeout` curto deixam o pool esvaziar e o compute suspender |
+| **Tarefas agendadas** | Uma consulta por minuto impediria o compute de suspender | O `FollowUpReminders` guarda em memória o próximo prazo e só consulta o banco quando ele chega ou quando uma tarefa muda |
 | **Limite de conexões** | Pools grandes esgotam o limite | Usar a URL **pooled** (`-pooler`, PgBouncer) e `maximum-pool-size` 5 |
 | **PgBouncer em modo transação** | Locks de sessão e alguns comandos não funcionam pelo pooler; um `SET` de sessão pode ir parar em outra conexão | Flyway usa a URL **direta** (`FLYWAY_URL`). A empresa do RLS é definida com `set_config(..., true)`, local à transação |
 | **Armazenamento e horas de compute limitados** | Histórico de mensagens cresce rápido | Monitorar; arquivar mensagens antigas ou migrar para plano pago |
@@ -251,7 +257,8 @@ um Postgres gerenciado com instância sempre ligada elimina o *cold start*.
 ## 9. Limitações conhecidas do MVP
 
 - O `RealtimeHub` mantém conexões **em memória**, então só funciona com uma instância da API. Para escalar,
-  use Postgres `LISTEN/NOTIFY` ou Redis Pub/Sub.
+  use Postgres `LISTEN/NOTIFY` ou Redis Pub/Sub. O `FollowUpReminders` também guarda o próximo prazo em memória: com
+  mais de uma instância, uma tarefa criada em outra poderia avisar com atraso.
 - O papel do usuário fica no JWT. Mudanças de perfil ou desativação valem a partir do próximo refresh (≤ 15 min).
 - As etapas do funil são criadas com o padrão do MVP. Ainda não há endpoint para renomear ou reordenar.
 - Mensagens de mídia (imagem, áudio, documento) são registradas, mas o conteúdo não é baixado.

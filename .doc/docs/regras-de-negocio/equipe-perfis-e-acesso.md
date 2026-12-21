@@ -89,6 +89,7 @@ Matriz por módulo. Nas linhas abaixo, "enxerga" quer dizer o que o perfil conse
 | [Assinatura](./assinatura-e-cobranca.md) | Ver situação e assentos em uso | Sim | Sim |
 | Assinatura | Assinar e abrir o portal de pagamento | Sim | Não |
 | [Busca global](./busca-global.md) | Encontrar leads, conversas e negócios | Da empresa inteira | O que enxerga em cada módulo |
+| [Notificações](./notificacoes.md) | Ver e marcar como lidas | Só as próprias; recebe também as de gestão e as de registros sem responsável | Só as próprias |
 
 ## Gestão da equipe
 

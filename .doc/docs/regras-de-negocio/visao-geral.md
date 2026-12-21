@@ -54,5 +54,6 @@ flowchart LR
 | [Equipe, perfis e acesso](./equipe-perfis-e-acesso.md) | Cadastro da empresa, login, perfis e permissões |
 | [Assinatura e cobrança](./assinatura-e-cobranca.md) | Plano por assento, status e bloqueio |
 | [Busca global](./busca-global.md) | O que a busca do topo encontra e para quem |
+| [Notificações](./notificacoes.md) | O que o sino avisa e quem recebe |
 
 Decisões de produto ainda em aberto ficam na seção "A confirmar" de cada página e em [Pendências](../pendencias.md).

@@ -93,6 +93,7 @@ stateDiagram-v2
 - Isso acontece ao criar a oportunidade já em Ganho, ao movê-la para Ganho e ao salvar qualquer edição de uma oportunidade que está em Ganho.
 - A mudança vale para qualquer status anterior do lead, inclusive Desqualificado.
 - Ao arrastar um card para Ganho, a tela mostra o aviso "Negócio ganho" com o título da oportunidade.
+- Quando a oportunidade entra em Ganho, os administradores são avisados pelo sino, menos quem fez a mudança (ver [Notificações](./notificacoes.md)).
 
 **Perder e reabrir**
 

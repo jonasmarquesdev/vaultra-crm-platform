@@ -70,9 +70,15 @@ Um follow-up é uma tarefa ou lembrete com data e hora, atribuído a um membro d
 - O contador some quando não há atraso e mostra "99+" acima de 99. Com o menu recolhido, vira um ponto sobre o ícone.
 - Ele muda na hora quando alguém da empresa cria, altera, conclui, reabre ou exclui uma tarefa. Uma tarefa que acabou de vencer entra na conta em até 1 minuto.
 
+### Aviso no prazo
+
+- Quando o horário da tarefa chega e ela ainda está pendente, o responsável recebe uma notificação no sino. Com o CRM aberto, aparece também um aviso rápido.
+- Cada prazo avisa uma vez. Reagendar a tarefa faz avisar de novo no novo horário.
+- Se o responsável estiver desativado, quem recebe são os administradores. As demais regras estão em [Notificações](./notificacoes.md).
+
 ## Filtros
 
-A tela Follow-ups abre na aba Hoje.
+A tela Follow-ups abre na aba Hoje. A aba escolhida fica no endereço da página (ex.: `?filter=OVERDUE`), então dá para salvar ou enviar o link.
 
 | Aba na tela | Valor | O que entra | Ordem |
 |---|---|---|---|
@@ -162,7 +168,7 @@ Vendedor e atendente seguem as mesmas regras. Perfis em [Equipe, perfis e acesso
 
 ## Limitações atuais
 
-- Não há lembrete ativo: nenhum e-mail, push ou notificação quando o prazo chega. Só o contador do menu muda.
+- O aviso sai no horário da tarefa. Não há lembrete antecipado, e-mail nem push.
 - A tela não tem abas para Pendentes (`PENDING`) e Todos (`ALL`); esses filtros só existem na API (Todos é usado na ficha do cliente).
 - Não há filtro por tipo.
 - A lista não é paginada: cada filtro devolve todos os registros, inclusive Concluídos.
@@ -183,6 +189,7 @@ Vendedor e atendente seguem as mesmas regras. Perfis em [Equipe, perfis e acesso
 
 - Regras de criação, atribuição, filtros e conclusão: [FollowUpService.java](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/followup/FollowUpService.java)
 - Entidade, conclusão, reabertura e próxima ocorrência: [FollowUp.java](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/followup/FollowUp.java)
+- Aviso no prazo: [FollowUpReminders.java](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/followup/FollowUpReminders.java)
 - Cálculo do próximo prazo: [Recurrence.java](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/followup/Recurrence.java)
 - Tipos: [FollowUpKind.java](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/followup/FollowUpKind.java)
 - Filtros, validações e resposta (inclui o cálculo de atrasado): [FollowUpDtos.java](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/followup/FollowUpDtos.java)
