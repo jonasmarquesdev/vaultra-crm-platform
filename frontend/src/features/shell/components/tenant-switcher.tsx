@@ -52,7 +52,10 @@ function CurrentTenant({ name, detail }: { name: string; detail: string | null }
   );
 }
 
-/** Cartão da empresa ativa. Abre a lista de empresas da pessoa, para trocar sem novo login ou criar outra. */
+/**
+ * Cartão da empresa ativa. Abre a lista de empresas da pessoa, para trocar sem novo login, e o administrador também cria
+ * outra por ali. Para quem não tem nenhuma das duas opções, é só o cartão.
+ */
 export function TenantSwitcher({ me }: { me: MeResponse }) {
   const queryClient = useQueryClient();
   const [creating, setCreating] = useState(false);
@@ -70,13 +73,22 @@ export function TenantSwitcher({ me }: { me: MeResponse }) {
   const switching = mutation.isPending || mutation.isSuccess;
   const { tenant, tenants } = me;
   const city = formatCity(tenant.city, tenant.state);
+  const canCreate = me.role === "ADMIN_EMPRESA";
+
+  if (tenants.length < 2 && !canCreate) {
+    return (
+      <div className={CARD} title={tenant.name}>
+        <CurrentTenant name={tenant.name} detail={city} />
+      </div>
+    );
+  }
 
   return (
     <>
       <DropdownMenu>
         <DropdownMenuTrigger
           disabled={switching}
-          aria-label={`Trocar ou criar empresa, atual: ${tenant.name}`}
+          aria-label={`${canCreate ? "Trocar ou criar empresa" : "Trocar de empresa"}, atual: ${tenant.name}`}
           title={tenant.name}
           className={cn(
             CARD,
@@ -108,16 +120,23 @@ export function TenantSwitcher({ me }: { me: MeResponse }) {
               </DropdownMenuRadioItem>
             ))}
           </DropdownMenuRadioGroup>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem onSelect={() => setCreating(true)} className="gap-2.5 py-1.5">
-            <span aria-hidden className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-dashed">
-              <PlusIcon />
-            </span>
-            Criar empresa
-          </DropdownMenuItem>
+          {canCreate && (
+            <>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onSelect={() => setCreating(true)} className="gap-2.5 py-1.5">
+                <span
+                  aria-hidden
+                  className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-dashed"
+                >
+                  <PlusIcon />
+                </span>
+                Criar empresa
+              </DropdownMenuItem>
+            </>
+          )}
         </DropdownMenuContent>
       </DropdownMenu>
-      <CreateTenantDialog open={creating} onOpenChange={setCreating} />
+      {canCreate && <CreateTenantDialog open={creating} onOpenChange={setCreating} />}
     </>
   );
 }
