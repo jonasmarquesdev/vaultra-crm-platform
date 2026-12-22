@@ -2,16 +2,19 @@
 -- SÓ PARA DESENVOLVIMENTO LOCAL: cria usuários com senha conhecida. Roda apenas no perfil dev, que inclui db/dev
 -- nas locations do Flyway (application-dev.yml); produção não usa esse perfil.
 --
--- Login (senha "vaultra-demo" para os três):
+-- Login (senha "vaultra-demo" para todos):
 --   Helena Duarte   ADMIN_EMPRESA  helena.duarte@exemplo.com.br
 --   Arthur Ribeiro  VENDEDOR       arthur.ribeiro@exemplo.com.br
 --   Camila Souza    VENDEDOR       camila.souza@exemplo.com.br
+-- A Jatobá Planejamento, pequena, existe para o seletor de empresa: a Helena está nas duas.
+--   Otávio Lins     ADMIN_EMPRESA  otavio.lins@exemplo.com.br
+--   Helena Duarte   VENDEDOR       helena.duarte@exemplo.com.br
 --
 -- Migration repetível: o Flyway a roda depois das versionadas e de novo sempre que este arquivo muda. Ela apaga e
--- recria a empresa de demonstração, com tudo que foi feito nela. As datas são relativas ao dia da carga, nos
+-- recria as empresas de demonstração, com tudo que foi feito nelas. As datas são relativas ao dia da carga, nos
 -- horários do vídeo; para ter "hoje" de novo, recrie o banco com docker compose down -v (na pasta backend).
 -- O canal de WhatsApp fica inativo: sem número real, enviar mensagem avisa que o WhatsApp não está configurado.
--- Gerado por script a partir de um sorteio fixo: 248 leads, 95 negócios, 16 conversas.
+-- Gerado por script a partir de um sorteio fixo. Na Ipê: 248 leads, 95 negócios, 16 conversas.
 
 create function pg_temp.ts(dias integer, hora time) returns timestamptz language sql stable as
 $$ select ((now() at time zone 'America/Sao_Paulo')::date + dias + hora) at time zone 'America/Sao_Paulo' $$;
@@ -20,38 +23,39 @@ $$ select (now() at time zone 'America/Sao_Paulo')::date + dias $$;
 
 do $$
 begin
-    if exists (select 1 from users where lower(email) in ('helena.duarte@exemplo.com.br', 'arthur.ribeiro@exemplo.com.br', 'camila.souza@exemplo.com.br') and id not in ('d3413c94-a84d-4db6-b6a3-e20b096bca55', '64a97009-546c-4308-9062-802e154a5212', '6066e44d-49b3-4180-8dae-9352ec551785')) then
+    if exists (select 1 from users where lower(email) in ('helena.duarte@exemplo.com.br', 'arthur.ribeiro@exemplo.com.br', 'camila.souza@exemplo.com.br', 'otavio.lins@exemplo.com.br') and id not in ('d3413c94-a84d-4db6-b6a3-e20b096bca55', '64a97009-546c-4308-9062-802e154a5212', '6066e44d-49b3-4180-8dae-9352ec551785', '514c3cf4-82da-489b-86ff-7d3fb5ee0fc7')) then
         raise exception 'Os e-mails da demonstração já são usados por outra conta neste banco.';
     end if;
 end
 $$;
 
 create temp table demo_people on commit drop as
-    select distinct user_id from memberships where tenant_id in ('f798ba8e-699d-4af6-af2a-f43b53fff864');
-delete from notifications where tenant_id in ('f798ba8e-699d-4af6-af2a-f43b53fff864');
-delete from messages where tenant_id in ('f798ba8e-699d-4af6-af2a-f43b53fff864');
-delete from conversations where tenant_id in ('f798ba8e-699d-4af6-af2a-f43b53fff864');
-delete from follow_ups where tenant_id in ('f798ba8e-699d-4af6-af2a-f43b53fff864');
-delete from interactions where tenant_id in ('f798ba8e-699d-4af6-af2a-f43b53fff864');
-delete from deals where tenant_id in ('f798ba8e-699d-4af6-af2a-f43b53fff864');
-delete from leads where tenant_id in ('f798ba8e-699d-4af6-af2a-f43b53fff864');
-delete from catalog_items where tenant_id in ('f798ba8e-699d-4af6-af2a-f43b53fff864');
-delete from pipeline_stages where tenant_id in ('f798ba8e-699d-4af6-af2a-f43b53fff864');
-delete from whatsapp_channels where tenant_id in ('f798ba8e-699d-4af6-af2a-f43b53fff864');
-delete from refresh_tokens where tenant_id in ('f798ba8e-699d-4af6-af2a-f43b53fff864');
-delete from memberships where tenant_id in ('f798ba8e-699d-4af6-af2a-f43b53fff864');
+    select distinct user_id from memberships where tenant_id in ('f798ba8e-699d-4af6-af2a-f43b53fff864', '9805366c-dc6a-4bc3-9852-94f496fc4d0b');
+delete from notifications where tenant_id in ('f798ba8e-699d-4af6-af2a-f43b53fff864', '9805366c-dc6a-4bc3-9852-94f496fc4d0b');
+delete from messages where tenant_id in ('f798ba8e-699d-4af6-af2a-f43b53fff864', '9805366c-dc6a-4bc3-9852-94f496fc4d0b');
+delete from conversations where tenant_id in ('f798ba8e-699d-4af6-af2a-f43b53fff864', '9805366c-dc6a-4bc3-9852-94f496fc4d0b');
+delete from follow_ups where tenant_id in ('f798ba8e-699d-4af6-af2a-f43b53fff864', '9805366c-dc6a-4bc3-9852-94f496fc4d0b');
+delete from interactions where tenant_id in ('f798ba8e-699d-4af6-af2a-f43b53fff864', '9805366c-dc6a-4bc3-9852-94f496fc4d0b');
+delete from deals where tenant_id in ('f798ba8e-699d-4af6-af2a-f43b53fff864', '9805366c-dc6a-4bc3-9852-94f496fc4d0b');
+delete from leads where tenant_id in ('f798ba8e-699d-4af6-af2a-f43b53fff864', '9805366c-dc6a-4bc3-9852-94f496fc4d0b');
+delete from catalog_items where tenant_id in ('f798ba8e-699d-4af6-af2a-f43b53fff864', '9805366c-dc6a-4bc3-9852-94f496fc4d0b');
+delete from pipeline_stages where tenant_id in ('f798ba8e-699d-4af6-af2a-f43b53fff864', '9805366c-dc6a-4bc3-9852-94f496fc4d0b');
+delete from whatsapp_channels where tenant_id in ('f798ba8e-699d-4af6-af2a-f43b53fff864', '9805366c-dc6a-4bc3-9852-94f496fc4d0b');
+delete from refresh_tokens where tenant_id in ('f798ba8e-699d-4af6-af2a-f43b53fff864', '9805366c-dc6a-4bc3-9852-94f496fc4d0b');
+delete from memberships where tenant_id in ('f798ba8e-699d-4af6-af2a-f43b53fff864', '9805366c-dc6a-4bc3-9852-94f496fc4d0b');
 -- Quem também foi incluído em outra empresa deste banco continua com a conta.
 delete from users u using demo_people p
     where u.id = p.user_id and not exists (select 1 from memberships m where m.user_id = u.id);
-delete from tenants where id in ('f798ba8e-699d-4af6-af2a-f43b53fff864');
+delete from tenants where id in ('f798ba8e-699d-4af6-af2a-f43b53fff864', '9805366c-dc6a-4bc3-9852-94f496fc4d0b');
 
 insert into tenants (id, name, city, state, timezone, subscription_status, seat_limit, current_period_end, created_at, updated_at) values ('f798ba8e-699d-4af6-af2a-f43b53fff864', 'Ipê Consultoria', 'São Paulo', 'SP', 'America/Sao_Paulo', 'ACTIVE', 3, pg_temp.ts(21, '17:00:00'), pg_temp.ts(-1018, '10:00:07'), pg_temp.ts(-1018, '10:00:07'));
 insert into users (id, name, email, password_hash, created_at, updated_at) values ('d3413c94-a84d-4db6-b6a3-e20b096bca55', 'Helena Duarte', 'helena.duarte@exemplo.com.br', '$2a$10$xtO6LvJUhHPW32eRDEyItuVI9TqCb7HitWQnICmvrsgEVGgenR4S6', pg_temp.ts(-1018, '10:00:12'), pg_temp.ts(-1018, '10:00:12')) on conflict (id) do update set name = excluded.name, email = excluded.email, password_hash = excluded.password_hash;
 insert into users (id, name, email, password_hash, created_at, updated_at) values ('64a97009-546c-4308-9062-802e154a5212', 'Arthur Ribeiro', 'arthur.ribeiro@exemplo.com.br', '$2a$10$xtO6LvJUhHPW32eRDEyItuVI9TqCb7HitWQnICmvrsgEVGgenR4S6', pg_temp.ts(-1011, '09:00:36'), pg_temp.ts(-1011, '09:00:36')) on conflict (id) do update set name = excluded.name, email = excluded.email, password_hash = excluded.password_hash;
 insert into users (id, name, email, password_hash, created_at, updated_at) values ('6066e44d-49b3-4180-8dae-9352ec551785', 'Camila Souza', 'camila.souza@exemplo.com.br', '$2a$10$xtO6LvJUhHPW32eRDEyItuVI9TqCb7HitWQnICmvrsgEVGgenR4S6', pg_temp.ts(-927, '09:00:56'), pg_temp.ts(-927, '09:00:56')) on conflict (id) do update set name = excluded.name, email = excluded.email, password_hash = excluded.password_hash;
-insert into memberships (id, tenant_id, user_id, role, active, last_login_at, created_at, updated_at) values ('9805366c-dc6a-4bc3-9852-94f496fc4d0b', 'f798ba8e-699d-4af6-af2a-f43b53fff864', 'd3413c94-a84d-4db6-b6a3-e20b096bca55', 'ADMIN_EMPRESA', true, pg_temp.ts(0, '17:00:00'), pg_temp.ts(-1018, '10:00:12'), pg_temp.ts(-1018, '10:00:12'));
-insert into memberships (id, tenant_id, user_id, role, active, last_login_at, created_at, updated_at) values ('514c3cf4-82da-489b-86ff-7d3fb5ee0fc7', 'f798ba8e-699d-4af6-af2a-f43b53fff864', '64a97009-546c-4308-9062-802e154a5212', 'VENDEDOR', true, pg_temp.ts(0, '08:30:47'), pg_temp.ts(-1011, '09:00:36'), pg_temp.ts(-1011, '09:00:36'));
-insert into memberships (id, tenant_id, user_id, role, active, last_login_at, created_at, updated_at) values ('9e846cae-af91-4b58-a80f-af498a85dfc4', 'f798ba8e-699d-4af6-af2a-f43b53fff864', '6066e44d-49b3-4180-8dae-9352ec551785', 'VENDEDOR', true, pg_temp.ts(0, '08:30:25'), pg_temp.ts(-927, '09:00:56'), pg_temp.ts(-927, '09:00:56'));
+insert into users (id, name, email, password_hash, created_at, updated_at) values ('514c3cf4-82da-489b-86ff-7d3fb5ee0fc7', 'Otávio Lins', 'otavio.lins@exemplo.com.br', '$2a$10$xtO6LvJUhHPW32eRDEyItuVI9TqCb7HitWQnICmvrsgEVGgenR4S6', pg_temp.ts(-500, '09:30:00'), pg_temp.ts(-500, '09:30:00')) on conflict (id) do update set name = excluded.name, email = excluded.email, password_hash = excluded.password_hash;
+insert into memberships (id, tenant_id, user_id, role, active, last_login_at, created_at, updated_at) values ('9e846cae-af91-4b58-a80f-af498a85dfc4', 'f798ba8e-699d-4af6-af2a-f43b53fff864', 'd3413c94-a84d-4db6-b6a3-e20b096bca55', 'ADMIN_EMPRESA', true, pg_temp.ts(0, '17:00:00'), pg_temp.ts(-1018, '10:00:12'), pg_temp.ts(-1018, '10:00:12'));
+insert into memberships (id, tenant_id, user_id, role, active, last_login_at, created_at, updated_at) values ('5f704521-347e-4985-ad4b-c004e2c2434f', 'f798ba8e-699d-4af6-af2a-f43b53fff864', '64a97009-546c-4308-9062-802e154a5212', 'VENDEDOR', true, pg_temp.ts(0, '08:30:47'), pg_temp.ts(-1011, '09:00:36'), pg_temp.ts(-1011, '09:00:36'));
+insert into memberships (id, tenant_id, user_id, role, active, last_login_at, created_at, updated_at) values ('7fc63fe3-74f0-4b7e-a809-de9779822598', 'f798ba8e-699d-4af6-af2a-f43b53fff864', '6066e44d-49b3-4180-8dae-9352ec551785', 'VENDEDOR', true, pg_temp.ts(0, '08:30:25'), pg_temp.ts(-927, '09:00:56'), pg_temp.ts(-927, '09:00:56'));
 insert into pipeline_stages (id, tenant_id, name, position, type, created_at, updated_at) values ('b516a86d-124b-4f26-a9b0-c745bea9a3d0', 'f798ba8e-699d-4af6-af2a-f43b53fff864', 'Novo Lead', 0, 'OPEN', pg_temp.ts(-1018, '10:00:07'), pg_temp.ts(-1018, '10:00:07'));
 insert into pipeline_stages (id, tenant_id, name, position, type, created_at, updated_at) values ('55a6c2e8-4bf8-47d0-9ad2-d07dc21dde1a', 'f798ba8e-699d-4af6-af2a-f43b53fff864', 'Contato Feito', 1, 'OPEN', pg_temp.ts(-1018, '10:00:07'), pg_temp.ts(-1018, '10:00:07'));
 insert into pipeline_stages (id, tenant_id, name, position, type, created_at, updated_at) values ('eaf0877d-2a88-437a-805f-55117dc175a0', 'f798ba8e-699d-4af6-af2a-f43b53fff864', 'Proposta/Diagnóstico', 2, 'OPEN', pg_temp.ts(-1018, '10:00:07'), pg_temp.ts(-1018, '10:00:07'));
@@ -967,3 +971,36 @@ insert into messages (id, tenant_id, conversation_id, direction, type, body, ext
 ('1d53d8dd-b236-43ca-a2a3-3ce5e8fa0f94', 'f798ba8e-699d-4af6-af2a-f43b53fff864', 'ca2fcbe7-55a0-49e5-bbd1-7687e96d01cd', 'INBOUND', 'TEXT', 'Oi, gostaria de mais informações.', 'wamid.demo.64dffc05cde54e78851214550dc64319', 'RECEIVED', null, pg_temp.ts(-252, '11:30:39'), pg_temp.ts(-252, '11:30:39'), pg_temp.ts(-252, '11:30:39')),
 ('ea91df11-81c4-454f-8318-65388b9278d6', 'f798ba8e-699d-4af6-af2a-f43b53fff864', 'ca2fcbe7-55a0-49e5-bbd1-7687e96d01cd', 'OUTBOUND', 'TEXT', 'Claro! Posso te ligar?', 'wamid.demo.0099a3f20d1349b998191b3f9d5000f8', 'READ', '6066e44d-49b3-4180-8dae-9352ec551785', pg_temp.ts(-252, '11:50:39'), pg_temp.ts(-252, '11:50:39'), pg_temp.ts(-252, '11:50:39')),
 ('f5c2ef82-b5b5-47f8-a31d-a2c3245f9210', 'f798ba8e-699d-4af6-af2a-f43b53fff864', 'ca2fcbe7-55a0-49e5-bbd1-7687e96d01cd', 'INBOUND', 'TEXT', 'Por enquanto não, obrigado.', 'wamid.demo.f17f7b901e77451a9664b8626bd06ec9', 'RECEIVED', null, pg_temp.ts(-252, '12:15:39'), pg_temp.ts(-252, '12:15:39'), pg_temp.ts(-252, '12:15:39'));
+
+-- Jatobá Planejamento
+insert into tenants (id, name, city, state, timezone, subscription_status, seat_limit, current_period_end, created_at, updated_at) values ('9805366c-dc6a-4bc3-9852-94f496fc4d0b', 'Jatobá Planejamento', 'Campinas', 'SP', 'America/Sao_Paulo', 'ACTIVE', 3, pg_temp.ts(12, '17:00:00'), pg_temp.ts(-500, '09:30:00'), pg_temp.ts(-500, '09:30:00'));
+insert into memberships (id, tenant_id, user_id, role, active, last_login_at, created_at, updated_at) values ('ff59a0cc-9bfb-45a4-bb29-aae38f6f1c7d', '9805366c-dc6a-4bc3-9852-94f496fc4d0b', '514c3cf4-82da-489b-86ff-7d3fb5ee0fc7', 'ADMIN_EMPRESA', true, pg_temp.ts(-1, '09:10:03'), pg_temp.ts(-500, '09:30:00'), pg_temp.ts(-500, '09:30:00'));
+insert into memberships (id, tenant_id, user_id, role, active, last_login_at, created_at, updated_at) values ('82d6084c-f335-4389-93ef-3e971c3ecd20', '9805366c-dc6a-4bc3-9852-94f496fc4d0b', 'd3413c94-a84d-4db6-b6a3-e20b096bca55', 'VENDEDOR', true, pg_temp.ts(-6, '15:20:52'), pg_temp.ts(-107, '10:00:00'), pg_temp.ts(-107, '10:00:00'));
+update memberships set last_login_at = least(last_login_at, now() - interval '1 minute') where tenant_id in ('f798ba8e-699d-4af6-af2a-f43b53fff864', '9805366c-dc6a-4bc3-9852-94f496fc4d0b');
+
+insert into pipeline_stages (id, tenant_id, name, position, type, created_at, updated_at) values
+('632be8d7-d73f-4ed0-8bc6-30e52f94a110', '9805366c-dc6a-4bc3-9852-94f496fc4d0b', 'Novo Lead', 0, 'OPEN', pg_temp.ts(-500, '09:30:00'), pg_temp.ts(-500, '09:30:00')),
+('d1b7d530-7508-4a64-bb13-0b4e4664b45f', '9805366c-dc6a-4bc3-9852-94f496fc4d0b', 'Contato Feito', 1, 'OPEN', pg_temp.ts(-500, '09:30:00'), pg_temp.ts(-500, '09:30:00')),
+('e67e1529-f4be-4861-8efb-2367bec43d2d', '9805366c-dc6a-4bc3-9852-94f496fc4d0b', 'Proposta/Diagnóstico', 2, 'OPEN', pg_temp.ts(-500, '09:30:00'), pg_temp.ts(-500, '09:30:00')),
+('3b32064a-1e53-4113-96f7-67f35c554a3c', '9805366c-dc6a-4bc3-9852-94f496fc4d0b', 'Fechado Ganho', 3, 'WON', pg_temp.ts(-500, '09:30:00'), pg_temp.ts(-500, '09:30:00')),
+('bc58d422-c6f2-4d42-b95b-a70c7c78aaa7', '9805366c-dc6a-4bc3-9852-94f496fc4d0b', 'Fechado Perdido', 4, 'LOST', pg_temp.ts(-500, '09:30:00'), pg_temp.ts(-500, '09:30:00'));
+
+insert into catalog_items (id, tenant_id, name, position, active, created_at, updated_at) values
+('18326b56-78bf-4e77-bc02-5461e01bb9c6', '9805366c-dc6a-4bc3-9852-94f496fc4d0b', 'Planejamento patrimonial e sucessório', 0, true, pg_temp.ts(-500, '09:30:00'), pg_temp.ts(-500, '09:30:00')),
+('fe33e329-da29-48de-8564-d3e9b24213b5', '9805366c-dc6a-4bc3-9852-94f496fc4d0b', 'Aposentadoria', 1, true, pg_temp.ts(-500, '09:30:00'), pg_temp.ts(-500, '09:30:00')),
+('fab1b6d0-6c9c-41fc-8162-659ad5205558', '9805366c-dc6a-4bc3-9852-94f496fc4d0b', 'Seguros e proteção', 2, true, pg_temp.ts(-500, '09:30:00'), pg_temp.ts(-500, '09:30:00'));
+
+insert into leads (id, tenant_id, owner_id, name, phone, email, source, status, notes, created_at, updated_at, interest_id, client_type, estimated_value, timeframe) values
+('1b89b32a-b337-4cbf-909b-0ad4f1319397', '9805366c-dc6a-4bc3-9852-94f496fc4d0b', 'd3413c94-a84d-4db6-b6a3-e20b096bca55', 'Sítio Boa Esperança', '5519900009001', 'sitio.boa.esperanca@exemplo.com.br', 'REFERRAL', 'QUALIFIED', null, pg_temp.ts(-34, '10:10:00'), pg_temp.ts(-34, '10:10:00'), '18326b56-78bf-4e77-bc02-5461e01bb9c6', 'PJ', 900000, 'UP_TO_3_MONTHS'),
+('76d40e6c-145c-42fb-8e18-504a51a5f9c1', '9805366c-dc6a-4bc3-9852-94f496fc4d0b', 'd3413c94-a84d-4db6-b6a3-e20b096bca55', 'Rogério Antunes', '5519900009002', 'rogerio.antunes@exemplo.com.br', 'WEBSITE', 'CONTACTED', null, pg_temp.ts(-12, '11:20:00'), pg_temp.ts(-12, '11:20:00'), 'fe33e329-da29-48de-8564-d3e9b24213b5', 'PF', 420000, 'UP_TO_3_MONTHS'),
+('a706d62f-9032-48bd-a349-43a3511d15f8', '9805366c-dc6a-4bc3-9852-94f496fc4d0b', 'd3413c94-a84d-4db6-b6a3-e20b096bca55', 'Márcia Teles', '5519900009003', 'marcia.teles@exemplo.com.br', 'EVENT', 'NEW', null, pg_temp.ts(-3, '12:30:00'), pg_temp.ts(-3, '12:30:00'), 'fab1b6d0-6c9c-41fc-8162-659ad5205558', 'PF', 80000, 'UP_TO_3_MONTHS'),
+('ac6cd5cb-99e2-408c-8a58-307ed44b7711', '9805366c-dc6a-4bc3-9852-94f496fc4d0b', '514c3cf4-82da-489b-86ff-7d3fb5ee0fc7', 'Irmãos Godoy Materiais', '5519900009004', 'irmaos.godoy.materiais@exemplo.com.br', 'REFERRAL', 'CUSTOMER', null, pg_temp.ts(-71, '13:40:00'), pg_temp.ts(-71, '13:40:00'), 'fab1b6d0-6c9c-41fc-8162-659ad5205558', 'PJ', 350000, 'UP_TO_3_MONTHS'),
+('14a60d2b-8888-495f-a842-eb4b023da1ad', '9805366c-dc6a-4bc3-9852-94f496fc4d0b', '514c3cf4-82da-489b-86ff-7d3fb5ee0fc7', 'Cláudio Vilela', '5519900009005', 'claudio.vilela@exemplo.com.br', 'SOCIAL_MEDIA', 'NEW', null, pg_temp.ts(-2, '14:50:00'), pg_temp.ts(-2, '14:50:00'), 'fe33e329-da29-48de-8564-d3e9b24213b5', 'PF', 150000, 'UP_TO_3_MONTHS');
+
+insert into deals (id, tenant_id, lead_id, stage_id, owner_id, title, value, expected_close_date, closed_at, created_at, updated_at) values
+('71c9728f-664a-456e-b73e-6120319712ae', '9805366c-dc6a-4bc3-9852-94f496fc4d0b', '1b89b32a-b337-4cbf-909b-0ad4f1319397', 'e67e1529-f4be-4861-8efb-2367bec43d2d', 'd3413c94-a84d-4db6-b6a3-e20b096bca55', 'Planejamento sucessório', 26000, pg_temp.d(15), null, pg_temp.ts(-34, '10:10:00'), pg_temp.ts(-34, '10:10:00')),
+('84732dcf-9e9f-44da-85ad-c2cd151e9c32', '9805366c-dc6a-4bc3-9852-94f496fc4d0b', '76d40e6c-145c-42fb-8e18-504a51a5f9c1', 'd1b7d530-7508-4a64-bb13-0b4e4664b45f', 'd3413c94-a84d-4db6-b6a3-e20b096bca55', 'Renda na aposentadoria', 9800, pg_temp.d(15), null, pg_temp.ts(-12, '11:20:00'), pg_temp.ts(-12, '11:20:00')),
+('c9fb5694-e7e1-4a19-b58b-50285c3f4130', '9805366c-dc6a-4bc3-9852-94f496fc4d0b', 'ac6cd5cb-99e2-408c-8a58-307ed44b7711', '3b32064a-1e53-4113-96f7-67f35c554a3c', '514c3cf4-82da-489b-86ff-7d3fb5ee0fc7', 'Seguro empresarial', 14500, null, pg_temp.ts(-51, '13:40:00'), pg_temp.ts(-71, '13:40:00'), pg_temp.ts(-51, '13:40:00'));
+
+insert into follow_ups (id, tenant_id, assignee_id, lead_id, title, due_at, status, created_at, updated_at, kind, recurrence) values
+('daca2368-dcd4-43fb-b2f3-32a2131daa20', '9805366c-dc6a-4bc3-9852-94f496fc4d0b', 'd3413c94-a84d-4db6-b6a3-e20b096bca55', '76d40e6c-145c-42fb-8e18-504a51a5f9c1', 'Enviar simulação de renda', pg_temp.ts(1, '10:00:00'), 'PENDING', pg_temp.ts(-2, '11:00:34'), pg_temp.ts(-2, '11:00:21'), 'FOLLOW_UP', 'NONE');

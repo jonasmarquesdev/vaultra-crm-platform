@@ -71,6 +71,8 @@ Pré-requisitos: JDK 21, Node.js 20+ e Docker (Docker Desktop no Windows e no ma
 
    - **Login:** `helena.duarte@exemplo.com.br` (administradora), senha `vaultra-demo`. Os vendedores estão no
      topo do arquivo.
+   - **Duas empresas:** a Helena também é vendedora na Jatobá Planejamento. Para trocar, clique no cartão da
+     empresa, no topo da barra lateral.
    - **Datas:** são relativas ao dia da carga. Para ter "hoje" de novo, recrie o banco com
      `docker compose down -v`, na pasta `backend`, e suba a API.
    - **WhatsApp:** o canal da demonstração fica inativo; enviar mensagem avisa que o WhatsApp não está configurado.
