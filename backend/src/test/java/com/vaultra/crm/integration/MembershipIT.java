@@ -1,0 +1,412 @@
+package com.vaultra.crm.integration;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.vaultra.crm.integration.support.Api.Response;
+import com.vaultra.crm.integration.support.IntegrationTest;
+import com.vaultra.crm.integration.support.Session;
+import com.vaultra.crm.user.Role;
+import org.junit.jupiter.api.Test;
+
+import java.sql.Timestamp;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+/**
+ * Pessoa em várias empresas: um vínculo em cada, com perfil e situação próprios, e a troca de empresa sem novo login.
+ * O que importa aqui é que, estando numa empresa, ela nunca veja nem altere nada da outra. O tempo real está em
+ * {@link RealtimeIT}.
+ */
+class MembershipIT extends IntegrationTest {
+
+    // ---------------------------------------------------------------- entrar na equipe com conta existente
+
+    @Test
+    void quemJaTemContaGanhaSoOVinculoEMantemASenha() {
+        Session companyA = registerActiveTenant();
+        Session companyB = registerActiveTenant();
+        Session person = createMember(companyA, Role.VENDEDOR);
+
+        Response added = api.post("/api/team", Map.of("name", "Nome Digitado Errado", "email",
+                person.email().toUpperCase(), "password", "outra-senha-123", "role", "ATENDENTE"), companyB.accessToken());
+
+        assertThat(added.status()).as(added.toString()).isEqualTo(201);
+        assertThat(added.body().path("existingAccount").asBoolean()).isTrue();
+        assertThat(added.body().path("member").path("id").asText()).isEqualTo(person.userId().toString());
+        assertThat(added.body().path("member").path("name").asText()).isEqualTo("Membro VENDEDOR");
+        assertThat(added.body().path("member").path("role").asText()).isEqualTo("ATENDENTE");
+        assertThat(added.body().path("member").path("lastLoginAt").isNull()).isTrue();
+        assertThat(jdbc.sql("select count(*) from users where lower(email) = lower(:email)")
+                .param("email", person.email()).query(Long.class).single()).isEqualTo(1);
+
+        assertThat(api.post("/api/auth/login", Map.of("email", person.email(), "password", "outra-senha-123"), null)
+                .status()).isEqualTo(401);
+        login(person.email());
+    }
+
+    @Test
+    void contaNovaNaoVemMarcadaComoExistente() {
+        Session admin = registerActiveTenant();
+
+        Response added = api.post("/api/team", Map.of("name", "Pessoa Nova", "email", uniqueEmail("nova"),
+                "password", PASSWORD, "role", "VENDEDOR"), admin.accessToken());
+
+        assertThat(added.status()).isEqualTo(201);
+        assertThat(added.body().path("existingAccount").asBoolean()).isFalse();
+    }
+
+    @Test
+    void quemJaEstaNaEquipeNaoEntraDeNovo() {
+        Session admin = registerActiveTenant();
+        Session member = createMember(admin, Role.VENDEDOR);
+
+        assertThat(addToTeam(admin, member.email(), Role.ATENDENTE).text("code")).isEqualTo("ALREADY_MEMBER");
+
+        setActive(admin, member, false);
+        Response inactive = addToTeam(admin, member.email(), Role.ATENDENTE);
+        assertThat(inactive.status()).isEqualTo(409);
+        assertThat(inactive.text("code")).isEqualTo("ALREADY_MEMBER");
+    }
+
+    @Test
+    void cadaVinculoAtivoOcupaUmAssentoNaEmpresaDele() {
+        Session companyA = registerActiveTenant();
+        Session companyB = registerActiveTenant();
+        Session person = createMember(companyA, Role.VENDEDOR);
+        setSubscription(companyB.tenantId(), "ACTIVE", 1);
+
+        assertThat(addToTeam(companyB, person.email(), Role.VENDEDOR).text("code")).isEqualTo("SEAT_LIMIT_REACHED");
+
+        setSubscription(companyB.tenantId(), "ACTIVE", 2);
+        assertThat(addToTeam(companyB, person.email(), Role.VENDEDOR).status()).isEqualTo(201);
+        assertThat(seatsUsed(companyA)).isEqualTo(2);
+        assertThat(seatsUsed(companyB)).isEqualTo(2);
+
+        setActive(companyB, person, false);
+        assertThat(seatsUsed(companyA)).isEqualTo(2);
+        assertThat(seatsUsed(companyB)).isEqualTo(1);
+    }
+
+    @Test
+    void empresaNaoMudaONomeDaPessoa() {
+        Session companyA = registerActiveTenant();
+        Session companyB = registerActiveTenant();
+        Session person = createMember(companyA, Role.VENDEDOR);
+        addToTeam(companyB, person.email(), Role.VENDEDOR);
+
+        api.patch("/api/team/" + person.userId(), Map.of("name", "Renomeado pela empresa B"), companyB.accessToken());
+
+        assertThat(api.get("/api/auth/me", person.accessToken()).text("name")).isEqualTo("Membro VENDEDOR");
+    }
+
+    // ---------------------------------------------------------------- login
+
+    @Test
+    void loginAbreAUltimaEmpresaUsada() {
+        Session companyA = registerActiveTenant();
+        Session companyB = registerActiveTenant();
+        Session person = createMember(companyA, Role.VENDEDOR);
+        addToTeam(companyB, person.email(), Role.VENDEDOR);
+
+        // Ser incluído em outra empresa não muda onde a pessoa entra.
+        Session first = login(person.email());
+        assertThat(first.tenantId()).isEqualTo(companyA.tenantId());
+
+        switchTo(first, companyB.tenantId());
+        assertThat(login(person.email()).tenantId()).isEqualTo(companyB.tenantId());
+    }
+
+    @Test
+    void desativarNumaEmpresaNaoAfetaAOutra() {
+        Session companyA = registerActiveTenant();
+        Session companyB = registerActiveTenant();
+        Session inA = createMember(companyA, Role.VENDEDOR);
+        addToTeam(companyB, inA.email(), Role.VENDEDOR);
+        Session inB = switchTo(login(inA.email()), companyB.tenantId());
+
+        setActive(companyB, inA, false);
+
+        assertThat(refresh(inB).status()).isEqualTo(401);
+        assertThat(refresh(inA).status()).isEqualTo(200);
+        Session again = login(inA.email());
+        assertThat(again.tenantId()).isEqualTo(companyA.tenantId());
+        assertThat(tenantIds(again)).containsExactly(companyA.tenantId());
+    }
+
+    @Test
+    void quemSaiuDeUmaEmpresaEntraNaOutraComAMesmaConta() {
+        Session companyA = registerActiveTenant();
+        Session companyB = registerActiveTenant();
+        Session person = createMember(companyA, Role.VENDEDOR);
+        setActive(companyA, person, false);
+        assertThat(api.post("/api/auth/login", Map.of("email", person.email(), "password", PASSWORD), null).status())
+                .isEqualTo(401);
+
+        assertThat(addToTeam(companyB, person.email(), Role.ADMIN_EMPRESA).status()).isEqualTo(201);
+
+        Session session = login(person.email());
+        assertThat(session.tenantId()).isEqualTo(companyB.tenantId());
+        assertThat(session.role()).isEqualTo("ADMIN_EMPRESA");
+    }
+
+    // ---------------------------------------------------------------- troca de empresa
+
+    @Test
+    void cadastroDaEmpresaJaDevolveAEmpresaNaLista() {
+        String email = uniqueEmail("nova");
+
+        JsonNode user = api.post("/api/auth/register", Map.of("companyName", "Empresa Nova", "name", "Fulana",
+                "email", email, "password", PASSWORD), null).body().path("user");
+
+        assertThat(names(user.path("tenants"))).containsExactly("Empresa Nova");
+        assertThat(user.path("tenants").get(0).path("role").asText()).isEqualTo("ADMIN_EMPRESA");
+    }
+
+    @Test
+    void perfilListaAsEmpresasComOPerfilEmCadaUma() {
+        Session companyA = registerActiveTenant();
+        Session companyB = registerActiveTenant();
+        registerActiveTenant();
+        api.put("/api/settings/company", Map.of("city", "Campinas", "state", "SP"), companyB.accessToken());
+        addToTeam(companyB, companyA.email(), Role.VENDEDOR);
+
+        JsonNode tenants = api.get("/api/auth/me", companyA.accessToken()).body().path("tenants");
+
+        assertThat(tenants.size()).isEqualTo(2);
+        Map<String, JsonNode> byId = new HashMap<>();
+        tenants.forEach(tenant -> byId.put(tenant.path("id").asText(), tenant));
+        assertThat(byId.get(companyA.tenantId().toString()).path("role").asText()).isEqualTo("ADMIN_EMPRESA");
+        JsonNode other = byId.get(companyB.tenantId().toString());
+        assertThat(other.path("role").asText()).isEqualTo("VENDEDOR");
+        assertThat(other.path("name").asText()).startsWith("Empresa ");
+        assertThat(other.path("city").asText()).isEqualTo("Campinas");
+        assertThat(other.path("state").asText()).isEqualTo("SP");
+    }
+
+    @Test
+    void trocaDeEmpresaMudaOPerfilDeAcesso() {
+        Session inA = registerActiveTenant();
+        Session companyB = registerActiveTenant();
+        addToTeam(companyB, inA.email(), Role.VENDEDOR);
+        assertThat(api.get("/api/team", inA.accessToken()).status()).isEqualTo(200);
+
+        Session inB = switchTo(inA, companyB.tenantId());
+
+        assertThat(inB.userId()).isEqualTo(inA.userId());
+        assertThat(inB.tenantId()).isEqualTo(companyB.tenantId());
+        assertThat(inB.role()).isEqualTo("VENDEDOR");
+        assertThat(api.get("/api/team", inB.accessToken()).status()).isEqualTo(403);
+        assertThat(api.get("/api/auth/me", inB.accessToken()).text("role")).isEqualTo("VENDEDOR");
+    }
+
+    @Test
+    void estandoNumaEmpresaNaoVeNemAlteraDadosDaOutra() {
+        Session inA = registerActiveTenant();
+        Session companyB = registerActiveTenant();
+        addToTeam(companyB, inA.email(), Role.ADMIN_EMPRESA);
+        UUID leadA = createLead(inA, "Lead Alfa", null);
+        String dealA = api.post("/api/deals", Map.of("title", "Negócio Alfa", "leadId", leadA, "value", 100),
+                inA.accessToken()).text("id");
+        String taskA = api.post("/api/follow-ups", Map.of("title", "Tarefa Alfa", "leadId", leadA,
+                "dueAt", Instant.now().minus(Duration.ofHours(1)).toString()), inA.accessToken()).text("id");
+
+        Session inB = switchTo(inA, companyB.tenantId());
+        UUID leadB = createLead(inB, "Lead Beta", null);
+
+        assertThat(names(api.get("/api/leads", inB.accessToken()).body().path("content"))).containsExactly("Lead Beta");
+        assertThat(api.get("/api/leads/" + leadA, inB.accessToken()).status()).isEqualTo(404);
+        assertThat(api.put("/api/leads/" + leadA, Map.of("name", "X", "source", "OTHER"), inB.accessToken()).status())
+                .isEqualTo(404);
+        assertThat(api.get("/api/deals/" + dealA, inB.accessToken()).status()).isEqualTo(404);
+        assertThat(api.get("/api/deals", inB.accessToken()).body().size()).isZero();
+        assertThat(api.delete("/api/follow-ups/" + taskA, inB.accessToken()).status()).isEqualTo(404);
+        assertThat(api.get("/api/navigation/counts", inB.accessToken()).body().path("overdueFollowUps").asInt()).isZero();
+        assertThat(api.get("/api/search?q=Alfa", inB.accessToken()).body().path("leads").size()).isZero();
+
+        JsonNode dashboard = api.get("/api/dashboard", inB.accessToken()).body();
+        assertThat(dashboard.path("totalLeads").asInt()).isEqualTo(1);
+        dashboard.path("team").forEach(member -> {
+            if (member.path("userId").asText().equals(inA.userId().toString())) {
+                assertThat(member.path("leads").asInt()).isEqualTo(1);
+                assertThat(member.path("openDeals").asInt()).isZero();
+                assertThat(member.path("pendingFollowUps").asInt()).isZero();
+            }
+        });
+
+        // De volta à primeira, vale o mesmo no outro sentido.
+        Session backInA = switchTo(inB, inA.tenantId());
+        assertThat(names(api.get("/api/leads", backInA.accessToken()).body().path("content")))
+                .containsExactly("Lead Alfa");
+        assertThat(api.get("/api/leads/" + leadB, backInA.accessToken()).status()).isEqualTo(404);
+    }
+
+    @Test
+    void notificacoesSaoSeparadasPorEmpresa() {
+        Session companyA = registerActiveTenant();
+        Session companyB = registerActiveTenant();
+        Session inA = createMember(companyA, Role.VENDEDOR);
+        addToTeam(companyB, inA.email(), Role.VENDEDOR);
+        api.post("/api/leads", Map.of("name", "Lead de A", "source", "OTHER", "ownerId", inA.userId()),
+                companyA.accessToken());
+        assertThat(unread(inA)).isEqualTo(1);
+        String notificationA = api.get("/api/notifications", inA.accessToken()).body().path("content").get(0)
+                .path("id").asText();
+
+        Session inB = switchTo(login(inA.email()), companyB.tenantId());
+
+        assertThat(unread(inB)).isZero();
+        assertThat(api.get("/api/notifications", inB.accessToken()).body().path("totalElements").asInt()).isZero();
+        assertThat(api.post("/api/notifications/" + notificationA + "/read", null, inB.accessToken()).status())
+                .isEqualTo(404);
+        api.post("/api/notifications/read-all", null, inB.accessToken());
+        assertThat(unread(inA)).as("marcar tudo como lido em B não mexe em A").isEqualTo(1);
+    }
+
+    @Test
+    void trocaExigeVinculoAtivoENaoDerrubaASessaoAoRecusar() {
+        Session person = registerActiveTenant();
+        Session stranger = registerActiveTenant();
+        Session former = registerActiveTenant();
+        addToTeam(former, person.email(), Role.VENDEDOR);
+        setActive(former, person, false);
+
+        Response refused = requestSwitch(person, stranger.tenantId());
+        assertThat(refused.status()).isEqualTo(404);
+        assertThat(refused.text("code")).isEqualTo("TENANT_UNAVAILABLE");
+        assertThat(requestSwitch(person, former.tenantId()).status()).isEqualTo(404);
+        assertThat(requestSwitch(person, UUID.randomUUID()).status()).isEqualTo(404);
+
+        assertThat(refresh(person).status()).isEqualTo(200);
+    }
+
+    @Test
+    void trocaRevogaOTokenAnteriorEANovaSessaoContinuaNaNovaEmpresa() {
+        Session inA = registerActiveTenant();
+        Session companyB = registerActiveTenant();
+        addToTeam(companyB, inA.email(), Role.VENDEDOR);
+
+        Session inB = switchTo(inA, companyB.tenantId());
+
+        assertThat(refresh(inA).status()).isEqualTo(401);
+        assertThat(requestSwitch(inA, companyB.tenantId()).status()).isEqualTo(401);
+        Response renewed = refresh(inB);
+        assertThat(renewed.status()).isEqualTo(200);
+        assertThat(renewed.body().path("user").path("tenant").path("id").asText())
+                .isEqualTo(companyB.tenantId().toString());
+        assertThat(api.post("/api/auth/switch-tenant", Map.of("refreshToken", "inexistente", "tenantId",
+                companyB.tenantId()), null).status()).isEqualTo(401);
+    }
+
+    /** Um token vazado não pode sobreviver só porque a pessoa mudou de empresa depois dele. */
+    @Test
+    void reusoDeTokenAntigoEncerraAsSessoesEmTodasAsEmpresas() {
+        Session inA = registerActiveTenant();
+        Session companyB = registerActiveTenant();
+        addToTeam(companyB, inA.email(), Role.VENDEDOR);
+        Session inB = switchTo(inA, companyB.tenantId());
+        jdbc.sql("update refresh_tokens set revoked_at = :past where user_id = :user and revoked_at is not null")
+                .param("past", Timestamp.from(Instant.now().minus(Duration.ofMinutes(5))))
+                .param("user", inA.userId())
+                .update();
+
+        assertThat(refresh(inA).status()).isEqualTo(401);
+
+        assertThat(refresh(inB).status()).isEqualTo(401);
+    }
+
+    /** O cabeçalho é da empresa atual e a troca grava na nova: ele não pode interferir. */
+    @Test
+    void trocaIgnoraOAccessTokenEnviadoJunto() {
+        Session inA = registerActiveTenant();
+        Session companyB = registerActiveTenant();
+        addToTeam(companyB, inA.email(), Role.VENDEDOR);
+
+        Response switched = api.post("/api/auth/switch-tenant", Map.of("refreshToken", inA.refreshToken(),
+                "tenantId", companyB.tenantId()), inA.accessToken());
+
+        assertThat(switched.status()).as(switched.toString()).isEqualTo(200);
+        assertThat(api.post("/api/auth/login", Map.of("email", companyB.email(), "password", PASSWORD),
+                inA.accessToken()).status()).isEqualTo(200);
+    }
+
+    // ---------------------------------------------------------------- responsáveis
+
+    @Test
+    void responsavelPrecisaTerVinculoAtivoNaEmpresa() {
+        Session companyA = registerActiveTenant();
+        Session companyB = registerActiveTenant();
+        Session person = createMember(companyA, Role.VENDEDOR);
+
+        assertThat(createLeadFor(companyB, person).status()).isEqualTo(404);
+
+        addToTeam(companyB, person.email(), Role.VENDEDOR);
+        assertThat(createLeadFor(companyB, person).status()).isEqualTo(201);
+
+        // Continuar ativa em B não basta para receber registros em A.
+        setActive(companyA, person, false);
+        assertThat(createLeadFor(companyA, person).status()).isEqualTo(404);
+        assertThat(names(api.get("/api/team/options", companyA.accessToken()).body())).containsExactly("Admin Teste");
+        assertThat(names(api.get("/api/team/options", companyB.accessToken()).body()))
+                .containsExactlyInAnyOrder("Admin Teste", "Membro VENDEDOR");
+    }
+
+    @Test
+    void registroDeQuemSaiuDaEquipeContinuaMostrandoONome() {
+        Session admin = registerActiveTenant();
+        Session seller = createMember(admin, Role.VENDEDOR);
+        UUID lead = createLead(seller, "Lead antigo", null);
+
+        setActive(admin, seller, false);
+
+        assertThat(api.get("/api/leads/" + lead, admin.accessToken()).body().path("owner").path("name").asText())
+                .isEqualTo("Membro VENDEDOR");
+    }
+
+    // ---------------------------------------------------------------- apoio
+
+    private Response addToTeam(Session admin, String email, Role role) {
+        return api.post("/api/team", Map.of("name", "Ignorado", "email", email, "password", PASSWORD,
+                "role", role.name()), admin.accessToken());
+    }
+
+    private void setActive(Session admin, Session member, boolean active) {
+        assertThat(api.patch("/api/team/" + member.userId(), Map.of("active", active), admin.accessToken()).status())
+                .isEqualTo(200);
+    }
+
+    private Response refresh(Session session) {
+        return api.post("/api/auth/refresh", Map.of("refreshToken", session.refreshToken()), null);
+    }
+
+    private Response createLeadFor(Session admin, Session owner) {
+        return api.post("/api/leads", Map.of("name", "Lead", "source", "OTHER", "ownerId", owner.userId()),
+                admin.accessToken());
+    }
+
+    private int seatsUsed(Session session) {
+        return api.get("/api/billing/subscription", session.accessToken()).body().path("seatsUsed").asInt();
+    }
+
+    private int unread(Session session) {
+        return api.get("/api/notifications/unread-count", session.accessToken()).body().path("unread").asInt();
+    }
+
+    private List<UUID> tenantIds(Session session) {
+        List<UUID> ids = new ArrayList<>();
+        api.get("/api/auth/me", session.accessToken()).body().path("tenants")
+                .forEach(tenant -> ids.add(UUID.fromString(tenant.path("id").asText())));
+        return ids;
+    }
+
+    private static List<String> names(JsonNode items) {
+        List<String> names = new ArrayList<>();
+        items.forEach(item -> names.add(item.path("name").asText()));
+        return names;
+    }
+}

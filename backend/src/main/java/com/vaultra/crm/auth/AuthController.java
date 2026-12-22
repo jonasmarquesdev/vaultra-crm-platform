@@ -4,6 +4,7 @@ import com.vaultra.crm.auth.AuthDtos.LoginRequest;
 import com.vaultra.crm.auth.AuthDtos.MeResponse;
 import com.vaultra.crm.auth.AuthDtos.RefreshRequest;
 import com.vaultra.crm.auth.AuthDtos.RegisterRequest;
+import com.vaultra.crm.auth.AuthDtos.SwitchTenantRequest;
 import com.vaultra.crm.auth.AuthDtos.TokenResponse;
 import com.vaultra.crm.catalog.CatalogDtos.PresetResponse;
 import com.vaultra.crm.catalog.CatalogPreset;
@@ -25,9 +26,11 @@ import java.util.List;
 public class AuthController {
 
     private final AuthService authService;
+    private final TenantSwitchService tenantSwitchService;
 
-    public AuthController(AuthService authService) {
+    public AuthController(AuthService authService, TenantSwitchService tenantSwitchService) {
         this.authService = authService;
+        this.tenantSwitchService = tenantSwitchService;
     }
 
     @PostMapping("/register")
@@ -50,6 +53,12 @@ public class AuthController {
     @PostMapping("/refresh")
     public TokenResponse refresh(@Valid @RequestBody RefreshRequest request) {
         return authService.refresh(request.refreshToken());
+    }
+
+    /** Troca a empresa ativa: devolve tokens da nova e revoga o atual. Como o refresh, identifica-se pelo corpo. */
+    @PostMapping("/switch-tenant")
+    public TokenResponse switchTenant(@Valid @RequestBody SwitchTenantRequest request) {
+        return tenantSwitchService.switchTo(request.refreshToken(), request.tenantId());
     }
 
     @PostMapping("/logout")

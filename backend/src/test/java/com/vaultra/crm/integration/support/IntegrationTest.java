@@ -135,6 +135,18 @@ public abstract class IntegrationTest {
         return Session.from(response.body(), email);
     }
 
+    /** Troca a empresa ativa da sessão; a anterior deixa de valer. */
+    protected Session switchTo(Session session, UUID tenantId) {
+        Response response = requestSwitch(session, tenantId);
+        assertThat(response.status()).as(response.toString()).isEqualTo(200);
+        return Session.from(response.body(), session.email());
+    }
+
+    protected Response requestSwitch(Session session, UUID tenantId) {
+        return api.post("/api/auth/switch-tenant", Map.of("refreshToken", session.refreshToken(), "tenantId", tenantId),
+                null);
+    }
+
     protected UUID createLead(Session session, String name, String phone) {
         Map<String, Object> body = new HashMap<>(Map.of("name", name, "source", "REFERRAL"));
         if (phone != null) {

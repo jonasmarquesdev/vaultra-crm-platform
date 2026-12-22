@@ -105,6 +105,32 @@ class RealtimeIT extends IntegrationTest {
         }
     }
 
+    /** A mesma pessoa, conectada nas duas empresas ao mesmo tempo (dois navegadores). */
+    @Test
+    void pessoaEmDuasEmpresasSoRecebeEventosDaEmpresaDaSessao() throws Exception {
+        Session companyA = registerActiveTenant();
+        Session companyB = registerActiveTenant();
+        Session inA = createMember(companyA, Role.VENDEDOR);
+        api.post("/api/team", Map.of("name", "Ignorado", "email", inA.email(), "password", PASSWORD,
+                "role", "VENDEDOR"), companyB.accessToken());
+        Session inB = switchTo(login(inA.email()), companyB.tenantId());
+
+        try (SseConnection streamA = SseConnection.open(this, inA); SseConnection streamB = SseConnection.open(this, inB)) {
+            assertThat(streamA.nextEvent(Duration.ofSeconds(5))).isEqualTo(new SseEvent("ready", "ok"));
+            assertThat(streamB.nextEvent(Duration.ofSeconds(5))).isEqualTo(new SseEvent("ready", "ok"));
+
+            // Um evento para a empresa toda e um só para a pessoa.
+            api.post("/api/follow-ups", Map.of("title", "Tarefa de A", "dueAt",
+                    Instant.now().plus(Duration.ofDays(1)).toString()), companyA.accessToken());
+            api.post("/api/leads", Map.of("name", "Lead de A", "source", "OTHER", "ownerId", inA.userId()),
+                    companyA.accessToken());
+
+            assertThat(streamA.nextEvent(Duration.ofSeconds(5)).name()).isEqualTo("follow-up.updated");
+            assertThat(streamA.nextEvent(Duration.ofSeconds(5)).name()).isEqualTo("notification.created");
+            assertThat(streamB.nextEvent(Duration.ofMillis(800))).as("evento de A chegou à sessão em B").isNull();
+        }
+    }
+
     record SseEvent(String name, String data) {
     }
 

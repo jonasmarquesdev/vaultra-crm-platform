@@ -20,6 +20,8 @@ import org.springframework.security.oauth2.jwt.JwtValidators;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
+import org.springframework.security.oauth2.server.resource.web.BearerTokenResolver;
+import org.springframework.security.oauth2.server.resource.web.DefaultBearerTokenResolver;
 import org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.web.cors.CorsConfiguration;
@@ -30,17 +32,23 @@ import javax.crypto.SecretKey;
 import javax.crypto.spec.SecretKeySpec;
 import java.util.Base64;
 import java.util.List;
+import java.util.Set;
 
 @Configuration
 @EnableMethodSecurity
 public class SecurityConfig {
 
-    private static final String[] PUBLIC_ENDPOINTS = {
+    /** Abrem, renovam, trocam ou encerram a sessão a partir do corpo da requisição. */
+    private static final String[] SESSION_ENDPOINTS = {
             "/api/auth/register",
-            "/api/auth/catalog-presets",
             "/api/auth/login",
             "/api/auth/refresh",
-            "/api/auth/logout",
+            "/api/auth/switch-tenant",
+            "/api/auth/logout"
+    };
+
+    private static final String[] PUBLIC_ENDPOINTS = {
+            "/api/auth/catalog-presets",
             "/api/webhooks/**",
             "/actuator/health"
     };
@@ -57,12 +65,24 @@ public class SecurityConfig {
                         // Despachos assíncronos (SSE) e de erro herdam a autorização da requisição original.
                         .dispatcherTypeMatchers(DispatcherType.ASYNC, DispatcherType.ERROR).permitAll()
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+                        .requestMatchers(SESSION_ENDPOINTS).permitAll()
                         .requestMatchers(PUBLIC_ENDPOINTS).permitAll()
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(oauth2 -> oauth2
+                        .bearerTokenResolver(bearerTokenResolver())
                         .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter())))
                 .addFilterAfter(subscriptionAccessFilter, BearerTokenAuthenticationFilter.class);
         return http.build();
+    }
+
+    /**
+     * Nos endpoints de sessão o access token é ignorado. Ele é da empresa atual e prenderia a transação a ela
+     * ({@link TenantScope}), mas o login e a troca gravam em outra.
+     */
+    private static BearerTokenResolver bearerTokenResolver() {
+        DefaultBearerTokenResolver resolver = new DefaultBearerTokenResolver();
+        Set<String> sessionEndpoints = Set.of(SESSION_ENDPOINTS);
+        return request -> sessionEndpoints.contains(request.getRequestURI()) ? null : resolver.resolve(request);
     }
 
     /** O filtro roda só dentro da cadeia do Spring Security; evita que o Boot o registre de novo no servlet. */

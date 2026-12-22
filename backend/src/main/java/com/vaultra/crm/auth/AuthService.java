@@ -101,7 +101,7 @@ public class AuthService {
         return issueTokens(admin, tenant);
     }
 
-    /** Quem participa de várias empresas entra na última usada. */
+    /** Quem participa de várias empresas entra na última usada e troca pelo seletor (ver {@link TenantSwitchService}). */
     @Transactional
     public TokenResponse login(LoginRequest request) {
         String email = request.email().trim();
@@ -129,6 +129,33 @@ public class AuthService {
                 .orElseThrow(AuthService::invalidSession);
         current.revoke();
         return issueTokens(membership, loadTenant(membership.getTenantId()));
+    }
+
+    /**
+     * Primeira metade da troca de empresa, na transação da empresa atual: confere o destino e revoga o token.
+     *
+     * @return a pessoa dona da sessão
+     */
+    @Transactional(noRollbackFor = BusinessException.class)
+    UUID leaveTenant(String rawRefreshToken, UUID nextTenantId) {
+        RefreshToken current = loadUsable(rawRefreshToken);
+        boolean canEnter = accountDirectory.activeTenantsOf(current.getUserId()).stream()
+                .anyMatch(tenant -> tenant.id().equals(nextTenantId));
+        if (!canEnter) {
+            throw tenantUnavailable();
+        }
+        current.revoke();
+        return current.getUserId();
+    }
+
+    /** Segunda metade da troca, na transação da nova empresa. Só depois de {@link #leaveTenant}, que prova a sessão. */
+    @Transactional
+    TokenResponse enterTenant(UUID userId, UUID tenantId) {
+        tenantScope.bind(tenantId);
+        Membership membership = membershipRepository.findByTenantIdAndUserIdAndActiveTrue(tenantId, userId)
+                .orElseThrow(AuthService::tenantUnavailable);
+        membership.registerLogin();
+        return issueTokens(membership, loadTenant(tenantId));
     }
 
     /**
@@ -201,6 +228,11 @@ public class AuthService {
     private static BusinessException invalidSession() {
         return new BusinessException("INVALID_REFRESH_TOKEN", "Sessão expirada. Faça login novamente.",
                 HttpStatus.UNAUTHORIZED);
+    }
+
+    /** A mesma resposta para empresa inexistente e empresa de que a pessoa não faz parte. */
+    private static BusinessException tenantUnavailable() {
+        return new BusinessException("TENANT_UNAVAILABLE", "Você não tem acesso a esta empresa", HttpStatus.NOT_FOUND);
     }
 
     private static String hash(String value) {

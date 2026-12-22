@@ -11,6 +11,7 @@ import com.vaultra.crm.user.Role;
 import com.vaultra.crm.user.User;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
 import java.time.Instant;
@@ -40,6 +41,10 @@ public final class AuthDtos {
     }
 
     public record RefreshRequest(@NotBlank String refreshToken) {
+    }
+
+    /** @param tenantId empresa de destino; a pessoa precisa ter vínculo ativo com ela */
+    public record SwitchTenantRequest(@NotBlank String refreshToken, @NotNull UUID tenantId) {
     }
 
     public record TokenResponse(
