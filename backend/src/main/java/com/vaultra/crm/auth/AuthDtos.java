@@ -47,6 +47,20 @@ public final class AuthDtos {
     public record SwitchTenantRequest(@NotBlank String refreshToken, @NotNull UUID tenantId) {
     }
 
+    /**
+     * Nova empresa de quem já tem conta.
+     *
+     * @param catalogPreset ver {@link RegisterRequest}
+     * @param catalogItems  ver {@link RegisterRequest}
+     */
+    public record CreateTenantRequest(
+            @NotBlank String refreshToken,
+            @NotBlank @Size(max = 160) String companyName,
+            CatalogPreset catalogPreset,
+            @Size(max = CatalogService.MAX_ITEMS) List<@Size(max = 80) String> catalogItems
+    ) {
+    }
+
     public record TokenResponse(
             String accessToken,
             Instant accessTokenExpiresAt,

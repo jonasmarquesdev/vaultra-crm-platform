@@ -1,5 +1,6 @@
 package com.vaultra.crm.auth;
 
+import com.vaultra.crm.auth.AuthDtos.CreateTenantRequest;
 import com.vaultra.crm.auth.AuthDtos.LoginRequest;
 import com.vaultra.crm.auth.AuthDtos.MeResponse;
 import com.vaultra.crm.auth.AuthDtos.RefreshRequest;
@@ -59,6 +60,13 @@ public class AuthController {
     @PostMapping("/switch-tenant")
     public TokenResponse switchTenant(@Valid @RequestBody SwitchTenantRequest request) {
         return tenantSwitchService.switchTo(request.refreshToken(), request.tenantId());
+    }
+
+    /** Cria mais uma empresa para quem já tem conta e entra nela como administrador. Também revoga o token atual. */
+    @PostMapping("/create-tenant")
+    @ResponseStatus(HttpStatus.CREATED)
+    public TokenResponse createTenant(@Valid @RequestBody CreateTenantRequest request) {
+        return tenantSwitchService.createAndEnter(request);
     }
 
     @PostMapping("/logout")

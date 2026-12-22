@@ -1,9 +1,11 @@
 package com.vaultra.crm.auth;
 
+import com.vaultra.crm.auth.AuthDtos.CreateTenantRequest;
 import com.vaultra.crm.auth.AuthDtos.LoginRequest;
 import com.vaultra.crm.auth.AuthDtos.MeResponse;
 import com.vaultra.crm.auth.AuthDtos.RegisterRequest;
 import com.vaultra.crm.auth.AuthDtos.TokenResponse;
+import com.vaultra.crm.catalog.CatalogPreset;
 import com.vaultra.crm.catalog.CatalogService;
 import com.vaultra.crm.common.exception.BusinessException;
 import com.vaultra.crm.common.exception.NotFoundException;
@@ -35,6 +37,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.Base64;
 import java.util.HexFormat;
+import java.util.List;
 import java.util.UUID;
 
 @Service
@@ -84,21 +87,13 @@ public class AuthService {
     public TokenResponse register(RegisterRequest request) {
         String email = request.email().trim().toLowerCase();
         if (accountDirectory.findUserIdByEmail(email).isPresent()) {
-            throw new BusinessException("EMAIL_IN_USE", "Já existe uma conta com este e-mail", HttpStatus.CONFLICT);
+            throw new BusinessException("EMAIL_IN_USE", "Já existe uma conta com este e-mail. Para criar mais uma "
+                    + "empresa, entre e use \"Criar empresa\" no menu da empresa.", HttpStatus.CONFLICT);
         }
-        Tenant tenant = tenantRepository.save(new Tenant(request.companyName().trim(),
-                properties.billing().defaultTimezone(), properties.billing().defaultSeats()));
-        // O id já existe, mas os INSERTs só saem no flush: a empresa nova vale para todos eles.
-        tenantScope.bind(tenant.getId());
+        Tenant tenant = openTenant(request.companyName(), request.catalogPreset(), request.catalogItems());
         User user = userRepository.save(new User(request.name().trim(), email,
                 passwordEncoder.encode(request.password())));
-        // Flush: a lista de empresas da resposta é lida por SQL e precisa encontrar este vínculo.
-        Membership admin = membershipRepository.saveAndFlush(
-                new Membership(tenant.getId(), user, Role.ADMIN_EMPRESA));
-        pipelineService.createDefaultStages(tenant.getId());
-        catalogService.createInitialCatalog(tenant.getId(), request.catalogPreset(), request.catalogItems());
-        admin.registerLogin();
-        return issueTokens(admin, tenant);
+        return enterAsAdmin(user, tenant);
     }
 
     /** Quem participa de várias empresas entra na última usada e troca pelo seletor (ver {@link TenantSwitchService}). */
@@ -156,6 +151,49 @@ public class AuthService {
                 .orElseThrow(AuthService::tenantUnavailable);
         membership.registerLogin();
         return issueTokens(membership, loadTenant(tenantId));
+    }
+
+    /**
+     * Primeira metade da criação de outra empresa, na transação da atual: revoga o token. Quem foi desativado na empresa
+     * da sessão não a usa para criar outra, como no refresh.
+     *
+     * @return a pessoa dona da sessão
+     */
+    @Transactional(noRollbackFor = BusinessException.class)
+    UUID leaveCurrentTenant(String rawRefreshToken) {
+        RefreshToken current = loadUsable(rawRefreshToken);
+        if (membershipRepository.findByTenantIdAndUserIdAndActiveTrue(current.getTenantId(), current.getUserId())
+                .isEmpty()) {
+            throw invalidSession();
+        }
+        current.revoke();
+        return current.getUserId();
+    }
+
+    /** Segunda metade da criação, na transação da nova empresa. Só depois de {@link #leaveCurrentTenant}. */
+    @Transactional
+    TokenResponse createTenant(UUID userId, CreateTenantRequest request) {
+        Tenant tenant = openTenant(request.companyName(), request.catalogPreset(), request.catalogItems());
+        return enterAsAdmin(userRepository.getReferenceById(userId), tenant);
+    }
+
+    /** Cria a empresa com o funil e o catálogo iniciais e passa a transação para ela. */
+    private Tenant openTenant(String name, CatalogPreset catalogPreset, List<String> catalogItems) {
+        Tenant tenant = tenantRepository.save(new Tenant(name.trim(),
+                properties.billing().defaultTimezone(), properties.billing().defaultSeats()));
+        // O id já existe, mas os INSERTs só saem no flush: a empresa nova vale para todos eles.
+        tenantScope.bind(tenant.getId());
+        pipelineService.createDefaultStages(tenant.getId());
+        catalogService.createInitialCatalog(tenant.getId(), catalogPreset, catalogItems);
+        return tenant;
+    }
+
+    private TokenResponse enterAsAdmin(User user, Tenant tenant) {
+        Membership admin = new Membership(tenant.getId(), user, Role.ADMIN_EMPRESA);
+        admin.registerLogin();
+        // Flush: a lista de empresas da resposta é lida por SQL e precisa encontrar este vínculo. E só com ele o RLS
+        // deixa ler o nome de quem já tinha conta.
+        return issueTokens(membershipRepository.saveAndFlush(admin), tenant);
     }
 
     /**
