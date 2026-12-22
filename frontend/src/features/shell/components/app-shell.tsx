@@ -11,11 +11,13 @@ import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/s
 import { Skeleton } from "@/components/ui/skeleton";
 import { useMe } from "@/features/auth/api";
 import { SessionProvider } from "@/features/auth/session-context";
+import { useSessionSync } from "@/features/auth/session-sync";
 import { GlobalSearch } from "@/features/search/components/global-search";
 import { useInboxRealtime } from "@/features/inbox/use-inbox-realtime";
 import { NotificationBell } from "@/features/notifications/components/notification-bell";
 import { RealtimeProvider } from "@/features/realtime/realtime-provider";
 import { ApiError, errorMessage } from "@/lib/api-client";
+import type { MeResponse } from "@/types/api";
 
 import { titleForPath } from "../navigation";
 import { AppBreadcrumb } from "./app-breadcrumb";
@@ -41,7 +43,8 @@ function ShellSkeleton() {
 }
 
 /** Mantém atualizado, em qualquer tela, o que vale para o app inteiro. Não exibe nada. */
-function RealtimeSync() {
+function AppSync({ me }: { me: MeResponse }) {
+  useSessionSync(me);
   useInboxRealtime();
   return null;
 }
@@ -74,7 +77,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <SessionProvider me={me}>
       <RealtimeProvider>
-        <RealtimeSync />
+        <AppSync me={me} />
         <SidebarProvider>
           <AppSidebar me={me} />
           <SidebarInset className="min-w-0">

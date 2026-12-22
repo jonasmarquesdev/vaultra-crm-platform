@@ -19,12 +19,12 @@ import {
 } from "@/components/ui/sidebar";
 import { VaultraLogo, VaultraSymbol } from "@/components/brand/vaultra-logo";
 import { formatCount } from "@/lib/format";
-import { formatCity } from "@/lib/location";
 import { cn } from "@/lib/utils";
 import type { MeResponse, NavigationCounts } from "@/types/api";
 
 import { useNavigationCounts } from "../api";
 import { mainNavigation, settingsNavigation, type NavCounter, type NavItem } from "../navigation";
+import { TenantSwitcher } from "./tenant-switcher";
 import { SidebarUserMenu } from "./user-menu";
 
 const MAX_COUNT = 99;
@@ -95,28 +95,24 @@ export function AppSidebar({ me }: { me: MeResponse }) {
   const pathname = usePathname();
   const { data: counts } = useNavigationCounts();
   const isAdmin = me.role === "ADMIN_EMPRESA";
-  const city = formatCity(me.tenant.city, me.tenant.state);
   const main = mainNavigation.filter((item) => !item.adminOnly || isAdmin);
   const settings = settingsNavigation.filter((item) => !item.adminOnly || isAdmin);
 
   return (
     <Sidebar collapsible="icon">
       <SidebarHeader>
-        <SidebarMenu>
+        <SidebarMenu className="gap-2">
           <SidebarMenuItem>
-            <SidebarMenuButton size="lg" asChild className="h-auto py-0.5">
-              <Link href="/dashboard" aria-label={["Vaultra", me.tenant.name, city].filter(Boolean).join(", ")}>
+            <SidebarMenuButton size="lg" asChild className="h-10">
+              <Link href="/dashboard" aria-label="Vaultra, ir para o Dashboard">
                 {/* Recolhida, só o símbolo; aberta, a assinatura (o símbolo já é o V do nome). */}
                 <VaultraSymbol variant="bare" className="hidden size-8! group-data-[collapsible=icon]:block" />
-                <span className="grid flex-1 gap-1 text-left leading-tight group-data-[collapsible=icon]:hidden">
-                  <VaultraLogo tone="negative" className="h-6! w-auto! justify-self-start" />
-                  <span className="grid text-xs">
-                    <span className="truncate font-medium">{me.tenant.name}</span>
-                    {city && <span className="truncate text-sidebar-muted-foreground">{city}</span>}
-                  </span>
-                </span>
+                <VaultraLogo tone="negative" className="h-6! w-auto! group-data-[collapsible=icon]:hidden" />
               </Link>
             </SidebarMenuButton>
+          </SidebarMenuItem>
+          <SidebarMenuItem>
+            <TenantSwitcher me={me} />
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarHeader>

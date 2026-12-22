@@ -67,13 +67,15 @@ export async function authenticate(request: NextRequest, path: string, successSt
     return problem(400, "MALFORMED_REQUEST", "Corpo da requisição inválido.");
   }
 
-  let upstream: Response;
   try {
-    upstream = await postToBackend(path, payload);
+    return await startSession(await postToBackend(path, payload), successStatus);
   } catch {
     return backendUnavailable();
   }
+}
 
+/** Grava nos cookies a sessão devolvida pelo backend, ou repassa o erro dele. */
+async function startSession(upstream: Response, successStatus = 200): Promise<NextResponse> {
   if (!upstream.ok) {
     return new NextResponse(upstream.body, {
       status: upstream.status,
@@ -145,4 +147,41 @@ export function refreshSession(refreshToken: string): Promise<RefreshResult> {
   };
   refreshes.set(refreshToken, entry);
   return entry.promise;
+}
+
+/**
+ * Troca a empresa ativa. O backend confere o vínculo e devolve uma sessão nova, que substitui a atual nos cookies;
+ * a anterior deixa de valer. Uma troca recusada mantém a sessão como está.
+ */
+export async function switchTenant(request: NextRequest): Promise<NextResponse> {
+  const payload = (await request.json().catch(() => null)) as { tenantId?: unknown } | null;
+  if (typeof payload?.tenantId !== "string") {
+    return problem(400, "MALFORMED_REQUEST", "Corpo da requisição inválido.");
+  }
+  const { tenantId } = payload;
+  const attempt = (token: string) => postToBackend("/api/auth/switch-tenant", { refreshToken: token, tenantId });
+
+  const refreshToken = request.cookies.get(REFRESH_TOKEN_COOKIE)?.value;
+  if (!refreshToken) {
+    return problem(401, "INVALID_REFRESH_TOKEN", "Sessão expirada. Faça login novamente.");
+  }
+  try {
+    let upstream = await attempt(refreshToken);
+    if (upstream.status === 401) {
+      // Outra requisição pode ter renovado a sessão neste instante: nesse caso vale o token que ela recebeu.
+      const refresh = await refreshSession(refreshToken);
+      if (refresh.status === "unavailable") {
+        return backendUnavailable();
+      }
+      if (refresh.status === "rejected") {
+        const response = await startSession(upstream);
+        clearSessionCookies(response);
+        return response;
+      }
+      upstream = await attempt(refresh.tokens.refreshToken);
+    }
+    return await startSession(upstream);
+  } catch {
+    return backendUnavailable();
+  }
 }

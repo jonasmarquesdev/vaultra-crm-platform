@@ -23,12 +23,23 @@ export type TenantSummary = CompanyLocation & {
   timezone: string;
 };
 
+/** Empresa em que a pessoa pode entrar, com o perfil que ela tem lá. */
+export type ActiveTenant = CompanyLocation & {
+  id: string;
+  name: string;
+  role: Role;
+};
+
 export type MeResponse = {
   id: string;
   name: string;
   email: string;
+  /** Perfil na empresa ativa. */
   role: Role;
+  /** Empresa ativa: todos os dados da sessão são dela. */
   tenant: TenantSummary;
+  /** Inclui a ativa, em ordem alfabética. */
+  tenants: ActiveTenant[];
 };
 
 export type TokenResponse = {
