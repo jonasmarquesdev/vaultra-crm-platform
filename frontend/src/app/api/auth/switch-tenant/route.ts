@@ -1,8 +1,8 @@
 import type { NextRequest } from "next/server";
 
-import { switchTenant } from "@/lib/server/backend";
+import { changeTenant } from "@/lib/server/backend";
 
 /** Troca a empresa ativa e grava a nova sessão nos cookies. Devolve os dados do usuário na nova empresa. */
 export function POST(request: NextRequest) {
-  return switchTenant(request);
+  return changeTenant(request, "/api/auth/switch-tenant");
 }

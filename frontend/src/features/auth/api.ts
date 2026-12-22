@@ -4,7 +4,7 @@ import { api, request } from "@/lib/api-client";
 import { hardNavigate } from "@/lib/navigation";
 import type { MeResponse } from "@/types/api";
 
-import type { LoginValues, RegisterValues } from "./schemas";
+import type { CreateTenantValues, LoginValues, RegisterValues } from "./schemas";
 import { announceSession } from "./session-sync";
 
 export const meQueryKey = ["me"] as const;
@@ -30,6 +30,11 @@ export function register(values: RegisterValues): Promise<MeResponse> {
  */
 export function switchTenant(tenantId: string): Promise<MeResponse> {
   return startSession("/api/auth/switch-tenant", { tenantId });
+}
+
+/** Cria outra empresa com a conta atual e entra nela como administrador. Vale o mesmo aviso de {@link switchTenant}. */
+export function createTenant(values: CreateTenantValues): Promise<MeResponse> {
+  return startSession("/api/auth/create-tenant", values);
 }
 
 /** Encerra a sessão e recarrega a página para descartar todo o estado do cliente. */

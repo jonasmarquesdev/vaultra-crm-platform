@@ -1,18 +1,22 @@
 "use client";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { ChevronsUpDownIcon } from "lucide-react";
+import { ChevronsUpDownIcon, PlusIcon } from "lucide-react";
+import { useState } from "react";
 import { toast } from "sonner";
 
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { meQueryKey, switchTenant } from "@/features/auth/api";
+import { CreateTenantDialog } from "@/features/auth/components/create-tenant-dialog";
 import { errorMessage } from "@/lib/api-client";
 import { initials } from "@/lib/format";
 import { roleLabels } from "@/lib/labels";
@@ -48,9 +52,10 @@ function CurrentTenant({ name, detail }: { name: string; detail: string | null }
   );
 }
 
-/** Cartão da empresa ativa. Para quem participa de mais de uma, abre a lista e troca de empresa sem novo login. */
+/** Cartão da empresa ativa. Abre a lista de empresas da pessoa, para trocar sem novo login ou criar outra. */
 export function TenantSwitcher({ me }: { me: MeResponse }) {
   const queryClient = useQueryClient();
+  const [creating, setCreating] = useState(false);
   const mutation = useMutation({
     mutationFn: switchTenant,
     // Recarregar descarta o cache e reabre o tempo real: nada da empresa anterior fica na tela.
@@ -66,51 +71,53 @@ export function TenantSwitcher({ me }: { me: MeResponse }) {
   const { tenant, tenants } = me;
   const city = formatCity(tenant.city, tenant.state);
 
-  if (tenants.length < 2) {
-    return (
-      <div className={CARD} title={tenant.name}>
-        <CurrentTenant name={tenant.name} detail={city} />
-      </div>
-    );
-  }
-
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger
-        disabled={switching}
-        aria-label={`Trocar de empresa, atual: ${tenant.name}`}
-        title={tenant.name}
-        className={cn(
-          CARD,
-          "ring-sidebar-ring outline-hidden transition-colors hover:bg-sidebar-accent focus-visible:ring-2 disabled:opacity-50 data-[state=open]:bg-sidebar-accent",
-        )}
-      >
-        <CurrentTenant name={tenant.name} detail={switching ? "Trocando de empresa..." : city} />
-        <ChevronsUpDownIcon className="size-4 shrink-0 text-sidebar-muted-foreground group-data-[collapsible=icon]:hidden" />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" className="min-w-64">
-        <DropdownMenuLabel>Suas empresas</DropdownMenuLabel>
-        <DropdownMenuRadioGroup
-          value={tenant.id}
-          onValueChange={(id) => {
-            if (id !== tenant.id) {
-              mutation.mutate(id);
-            }
-          }}
+    <>
+      <DropdownMenu>
+        <DropdownMenuTrigger
+          disabled={switching}
+          aria-label={`Trocar ou criar empresa, atual: ${tenant.name}`}
+          title={tenant.name}
+          className={cn(
+            CARD,
+            "ring-sidebar-ring outline-hidden transition-colors hover:bg-sidebar-accent focus-visible:ring-2 disabled:opacity-50 data-[state=open]:bg-sidebar-accent",
+          )}
         >
-          {tenants.map((option) => (
-            <DropdownMenuRadioItem key={option.id} value={option.id} className="gap-2.5 py-1.5">
-              <TenantMark name={option.name} className="bg-muted text-foreground" />
-              <span className="grid min-w-0 leading-tight">
-                <span className="truncate font-medium">{option.name}</span>
-                <span className="truncate text-xs text-muted-foreground">
-                  {[roleLabels[option.role], formatCity(option.city, option.state)].filter(Boolean).join(" · ")}
+          <CurrentTenant name={tenant.name} detail={switching ? "Trocando de empresa..." : city} />
+          <ChevronsUpDownIcon className="size-4 shrink-0 text-sidebar-muted-foreground group-data-[collapsible=icon]:hidden" />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="start" className="min-w-64">
+          <DropdownMenuLabel>Suas empresas</DropdownMenuLabel>
+          <DropdownMenuRadioGroup
+            value={tenant.id}
+            onValueChange={(id) => {
+              if (id !== tenant.id) {
+                mutation.mutate(id);
+              }
+            }}
+          >
+            {tenants.map((option) => (
+              <DropdownMenuRadioItem key={option.id} value={option.id} className="gap-2.5 py-1.5">
+                <TenantMark name={option.name} className="bg-muted text-foreground" />
+                <span className="grid min-w-0 leading-tight">
+                  <span className="truncate font-medium">{option.name}</span>
+                  <span className="truncate text-xs text-muted-foreground">
+                    {[roleLabels[option.role], formatCity(option.city, option.state)].filter(Boolean).join(" · ")}
+                  </span>
                 </span>
-              </span>
-            </DropdownMenuRadioItem>
-          ))}
-        </DropdownMenuRadioGroup>
-      </DropdownMenuContent>
-    </DropdownMenu>
+              </DropdownMenuRadioItem>
+            ))}
+          </DropdownMenuRadioGroup>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem onSelect={() => setCreating(true)} className="gap-2.5 py-1.5">
+            <span aria-hidden className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-dashed">
+              <PlusIcon />
+            </span>
+            Criar empresa
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+      <CreateTenantDialog open={creating} onOpenChange={setCreating} />
+    </>
   );
 }

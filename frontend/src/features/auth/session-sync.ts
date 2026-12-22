@@ -9,10 +9,14 @@ function sessionKey(me: MeResponse): string {
   return `${me.id}:${me.tenant.id}`;
 }
 
-/** Avisa as outras abas deste navegador de que a sessão mudou (login, cadastro ou troca de empresa). */
+/** Sessão aberta por esta própria aba. O canal entrega o aviso também a ela, que já sabe para onde ir. */
+let openedHere: string | null = null;
+
+/** Avisa as outras abas deste navegador de que a sessão mudou (login, cadastro, troca ou criação de empresa). */
 export function announceSession(me: MeResponse): void {
+  openedHere = sessionKey(me);
   const channel = new BroadcastChannel(CHANNEL_NAME);
-  channel.postMessage(sessionKey(me));
+  channel.postMessage(openedHere);
   channel.close();
 }
 
@@ -26,7 +30,7 @@ export function useSessionSync(me: MeResponse): void {
   useEffect(() => {
     const channel = new BroadcastChannel(CHANNEL_NAME);
     channel.onmessage = (event: MessageEvent<string>) => {
-      if (event.data !== current) {
+      if (event.data !== current && event.data !== openedHere) {
         hardNavigate("/dashboard");
       }
     };

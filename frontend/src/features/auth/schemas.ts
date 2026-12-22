@@ -24,3 +24,8 @@ export const registerSchema = z.object({
 });
 
 export type RegisterValues = z.infer<typeof registerSchema>;
+
+/** Mais uma empresa para quem já tem conta: os mesmos campos do cadastro, menos os da pessoa. */
+export const createTenantSchema = registerSchema.pick({ companyName: true, catalogPreset: true, catalogItems: true });
+
+export type CreateTenantValues = z.infer<typeof createTenantSchema>;

@@ -34,7 +34,7 @@ const RETURN_MESSAGES: Record<string, { type: "success" | "info"; text: string }
     text: "Pagamento concluído! A ativação é confirmada pelo Stripe em alguns segundos.",
   },
   cancelado: { type: "info", text: "Checkout cancelado. Nenhuma cobrança foi feita." },
-  novo: { type: "info", text: "Conta criada! Ative a assinatura para liberar o CRM para a equipe." },
+  novo: { type: "info", text: "Empresa criada! Ative a assinatura para liberar o CRM para a equipe." },
 };
 
 export function SubscriptionView() {

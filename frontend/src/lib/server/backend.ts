@@ -150,16 +150,16 @@ export function refreshSession(refreshToken: string): Promise<RefreshResult> {
 }
 
 /**
- * Troca a empresa ativa. O backend confere o vínculo e devolve uma sessão nova, que substitui a atual nos cookies;
- * a anterior deixa de valer. Uma troca recusada mantém a sessão como está.
+ * Muda a empresa ativa, para uma que já existe ou para uma recém-criada. Repassa o corpo com o refresh token do cookie;
+ * o backend devolve uma sessão nova, que substitui a atual, e a anterior deixa de valer. Um pedido recusado mantém a
+ * sessão como está.
  */
-export async function switchTenant(request: NextRequest): Promise<NextResponse> {
-  const payload = (await request.json().catch(() => null)) as { tenantId?: unknown } | null;
-  if (typeof payload?.tenantId !== "string") {
+export async function changeTenant(request: NextRequest, path: string, successStatus = 200): Promise<NextResponse> {
+  const payload: unknown = await request.json().catch(() => null);
+  if (typeof payload !== "object" || payload === null) {
     return problem(400, "MALFORMED_REQUEST", "Corpo da requisição inválido.");
   }
-  const { tenantId } = payload;
-  const attempt = (token: string) => postToBackend("/api/auth/switch-tenant", { refreshToken: token, tenantId });
+  const attempt = (refreshToken: string) => postToBackend(path, { ...payload, refreshToken });
 
   const refreshToken = request.cookies.get(REFRESH_TOKEN_COOKIE)?.value;
   if (!refreshToken) {
@@ -180,7 +180,7 @@ export async function switchTenant(request: NextRequest): Promise<NextResponse> 
       }
       upstream = await attempt(refresh.tokens.refreshToken);
     }
-    return await startSession(upstream);
+    return await startSession(upstream, successStatus);
   } catch {
     return backendUnavailable();
   }
