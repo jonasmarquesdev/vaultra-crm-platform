@@ -32,7 +32,7 @@ npm run dev                  # http://localhost:3000
 
 O navegador nunca recebe os tokens JWT. O servidor Next.js atua como _backend for frontend_:
 
-- `POST /api/auth/login`, `/api/auth/register`, `/api/auth/switch-tenant` (troca de empresa) e `/api/auth/logout` chamam a API e gravam ou apagam os cookies `vaultra_at` (access token) e `vaultra_rt` (refresh token). Os cookies são `httpOnly`, `SameSite=Lax` e `Secure` em produção.
+- `POST /api/auth/login`, `/api/auth/register`, `/api/auth/switch-tenant` (troca de empresa), `/api/auth/create-tenant` (outra empresa para quem já tem conta) e `/api/auth/logout` chamam a API e gravam ou apagam os cookies `vaultra_at` (access token) e `vaultra_rt` (refresh token). Os cookies são `httpOnly`, `SameSite=Lax` e `Secure` em produção.
 - `/api/backend/[...path]` é um proxy genérico para `${BACKEND_URL}/api/...`. Ele:
   - injeta o `Authorization: Bearer` a partir do cookie;
   - em caso de 401, renova a sessão uma única vez (com deduplicação de renovações concorrentes) e repete a chamada;

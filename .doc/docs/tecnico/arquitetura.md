@@ -56,7 +56,7 @@ Modelo **banco compartilhado, schema compartilhado, coluna `tenant_id`**.
 | Decisão | Motivo |
 |---|---|
 | `tenant_id` em toda tabela de negócio, sempre o primeiro campo dos índices compostos | Isola as consultas e mantém os índices eficientes por empresa |
-| `tenant_id` vem **do JWT** (`AuthenticatedUser`) e nunca do corpo ou da URL | O cliente não consegue trocar de empresa manipulando a requisição. A única exceção é `POST /api/auth/switch-tenant`, que recebe a empresa de destino e confere o vínculo antes de emitir outro JWT |
+| `tenant_id` vem **do JWT** (`AuthenticatedUser`) e nunca do corpo ou da URL | O cliente não consegue trocar de empresa manipulando a requisição. As exceções são as rotas que emitem outro JWT: `POST /api/auth/switch-tenant` recebe a empresa de destino e confere o vínculo antes, e `POST /api/auth/create-tenant` cria a empresa na hora |
 | A pessoa (`users`) não tem empresa; o vínculo (`memberships`) tem | A mesma conta participa de várias empresas, com perfil e situação em cada uma |
 | Repositórios expõem `findByIdAndTenantId` e Specifications com o tenant | Um id de outra empresa retorna 404, igual a um id inexistente |
 | Webhooks descobrem o tenant por um identificador externo (`stripe_customer_id`, `phone_number_id`) | Chamadas sem usuário autenticado também ficam isoladas |
@@ -79,7 +79,7 @@ e, para pessoas e vínculos, [`V8__vinculos_entre_pessoa_e_empresa.sql`](https:/
 | Sem empresa | As tabelas aparecem vazias e não aceitam gravação (falha fechada). Toda consulta precisa estar numa transação; os métodos `find...` declarados nos repositórios não abrem uma sozinhos |
 | Fluxos sem JWT | Login, refresh, troca de empresa, logout e webhooks descobrem a empresa com o `TenantLookup` (funções `SECURITY DEFINER` que devolvem só o `tenant_id`) e chamam `TenantScope.bind`. Uma transação pertence a uma única empresa; cada número do webhook do WhatsApp é processado na própria transação |
 | Consultas entre empresas | Só funções `SECURITY DEFINER` da V8, com o mínimo na resposta: se um e-mail já tem conta, em quais empresas a pessoa está ativa (a lista do seletor) e o encerramento das sessões dela em todas. A API as chama pelo `AccountDirectory` e pelo `RefreshTokenRepository` |
-| Troca de empresa | São duas transações (`TenantSwitchService`), uma por empresa: a primeira confere o vínculo e revoga o refresh token atual; a segunda grava o novo na empresa de destino. Se a segunda falhar, a pessoa fica sem sessão e entra de novo |
+| Troca de empresa | São duas transações (`TenantSwitchService`), uma por empresa: a primeira confere o vínculo e revoga o refresh token atual; a segunda grava o novo na empresa de destino. Criar outra empresa segue o mesmo caminho, e a segunda transação é a da empresa nova. Se a segunda falhar, a pessoa fica sem sessão e entra de novo, e nenhuma empresa é criada pela metade |
 | Verificação na subida | `RowLevelSecurityConfig` interrompe a inicialização se o usuário do banco ignorar o RLS (superusuário, `BYPASSRLS` ou dono das tabelas) |
 | Testes | `RowLevelSecurityIT` confere que toda tabela com `tenant_id` tem RLS e política, e que consultas sem filtro só enxergam a empresa da transação. `MembershipIT` e `RealtimeIT` cobrem a pessoa em duas empresas |
 
@@ -102,9 +102,12 @@ O RLS protege contra erros de lógica na aplicação. Ele não protege contra SQ
   emite um par novo, com o perfil do vínculo com ela. O JWT anterior continua válido até vencer, mas só para a
   empresa anterior. Empresa inexistente e empresa sem vínculo ativo recebem a mesma resposta: 404
   (`TENANT_UNAVAILABLE`), e a sessão atual continua.
-- **Rotas de sessão** (login, cadastro, refresh, troca e logout) ignoram o `Authorization`: a empresa vem do refresh
-  token ou do e-mail, e não de um JWT que o cliente ainda esteja enviando.
-- **Outras abas**: os cookies valem para o navegador inteiro. Login, cadastro e troca avisam as outras abas por
+- **Criação de empresa por quem já tem conta**: `POST /api/auth/create-tenant` recebe o refresh token, o nome e o
+  catálogo inicial. Exige uma sessão que ainda renovaria (vínculo ativo com a empresa atual) e devolve tokens da
+  empresa nova, com o perfil `ADMIN_EMPRESA`. Fica fora do bloqueio por assinatura, como todo o `/api/auth`.
+- **Rotas de sessão** (login, cadastro, refresh, troca, criação de empresa e logout) ignoram o `Authorization`: a
+  empresa vem do refresh token, do e-mail ou é criada ali, e não de um JWT que o cliente ainda esteja enviando.
+- **Outras abas**: os cookies valem para o navegador inteiro. Login, cadastro, troca e criação avisam as outras abas por
   `BroadcastChannel`, e elas recarregam no Dashboard da empresa nova. A recarga descarta o cache e reabre o SSE.
 - **Assinatura**: o `SubscriptionAccessFilter` responde **402** (`SUBSCRIPTION_INACTIVE`) quando a assinatura
   está em `INCOMPLETE` ou `CANCELED`. Continuam liberados `/api/auth`, `/api/billing` e os webhooks, para que a

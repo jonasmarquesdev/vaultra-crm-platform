@@ -253,8 +253,8 @@ Referência visual no tema claro. No app são os componentes shadcn de `frontend
 ![Campos de formulário](../identidade-visual/imagens/campos.png)
 
 **Barra lateral:** assinatura negativa, cartão da empresa com iniciais, nome e cidade (recolhida, só o símbolo e as
-iniciais), grupos Comercial e Configurações, item ativo com ícone em ouro e perfil no rodapé. As setas do cartão só
-aparecem para quem participa de mais de uma empresa.
+iniciais), grupos Comercial e Configurações, item ativo com ícone em ouro e perfil no rodapé. O cartão abre
+a lista de empresas da pessoa, com a opção Criar empresa no fim.
 
 ![Barra lateral](../identidade-visual/imagens/barra-lateral.png)
 

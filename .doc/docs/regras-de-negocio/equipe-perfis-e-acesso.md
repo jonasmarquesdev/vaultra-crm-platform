@@ -17,9 +17,9 @@ Esta página reúne como uma empresa entra no Vaultra, como as pessoas acessam o
   - o fuso horário `America/Sao_Paulo` (valor padrão), usado, por exemplo, no filtro de follow-ups de hoje;
   - o funil padrão, com cinco etapas (ver [Funil e oportunidades](./funil-e-oportunidades.md));
   - o catálogo inicial de serviços, com os itens ajustados na tela ou os da sugestão escolhida (ver [Catálogo de serviços](./catalogo-de-servicos.md)).
-- O e-mail não pode estar em uso em nenhuma empresa da plataforma: "Já existe uma conta com este e-mail". A comparação ignora maiúsculas e minúsculas. Por isso, quem já tem conta não consegue cadastrar outra empresa por essa tela (ver Limitações atuais).
+- O e-mail não pode estar em uso em nenhuma empresa da plataforma: "Já existe uma conta com este e-mail. Para criar mais uma empresa, entre e use "Criar empresa" no menu da empresa." A comparação ignora maiúsculas e minúsculas. Quem já tem conta cria outra empresa por dentro do CRM (ver Várias empresas).
 - Validações: nome da empresa com até 160 caracteres, nome da pessoa com até 120, e-mail válido com até 254 e senha de 8 a 72 caracteres.
-- Logo após o cadastro, a pessoa já está logada e vai para a tela Assinatura, com o aviso "Conta criada! Ative a assinatura para liberar o CRM para a equipe."
+- Logo após o cadastro, a pessoa já está logada e vai para a tela Assinatura, com o aviso "Empresa criada! Ative a assinatura para liberar o CRM para a equipe."
 
 ## Dados da empresa
 
@@ -43,13 +43,21 @@ Esta página reúne como uma empresa entra no Vaultra, como as pessoas acessam o
 
 - Uma pessoa pode participar de várias empresas com a mesma conta. Em cada uma ela tem um perfil próprio: pode ser Administrador em uma e Vendedor em outra.
 - O CRM mostra sempre uma empresa por vez, a empresa ativa. Nome, iniciais e cidade dela ficam no cartão do topo da barra lateral, logo abaixo do logo. Com a barra recolhida, aparecem só as iniciais.
-- Para quem participa de mais de uma, o cartão é o seletor: ele abre a lista "Suas empresas", em ordem alfabética, com o perfil e a cidade de cada uma e a atual marcada. Para quem participa de uma só, o cartão não abre nada.
+- O cartão é o seletor: ele abre a lista "Suas empresas", em ordem alfabética, com o perfil e a cidade de cada uma e a atual marcada. No fim da lista fica a opção Criar empresa.
 - A lista traz só as empresas em que a pessoa está ativa, e serve a todos os perfis.
 - Trocar de empresa não pede senha. A tela recarrega no Dashboard da empresa escolhida, com o perfil que a pessoa tem nela. Menu, dados, contadores e notificações passam a ser os dessa empresa.
 - A empresa ativa vale para o navegador inteiro. As outras abas abertas no CRM recarregam sozinhas e também mudam de empresa. Outros navegadores e aparelhos continuam na empresa em que estavam.
 - Dá para trocar para uma empresa com a assinatura bloqueada. Como no login, só a tela Assinatura funciona nela.
 - Se a pessoa foi desativada na empresa escolhida depois de abrir a lista, a troca é recusada com "Você não tem acesso a esta empresa" e ela continua onde estava.
-- Para entrar em mais uma empresa, um administrador dela inclui a pessoa na equipe (ver Gestão da equipe).
+- Há dois jeitos de participar de mais uma empresa: criar uma ou ser incluído na equipe por um administrador dela (ver Gestão da equipe).
+
+### Criar outra empresa
+
+- A opção Criar empresa aparece para todos os perfis, porque a conta é da pessoa, e não da empresa em que ela está. Funciona também com a assinatura da empresa atual bloqueada.
+- O formulário pede só o nome da empresa e a área de atuação, com a sugestão inicial do catálogo, como no cadastro. Nome, e-mail e senha são os da conta.
+- A empresa nasce igual à do cadastro público: assinatura em Aguardando ativação, 3 assentos, funil padrão e catálogo inicial. Quem a cria é o Administrador.
+- A pessoa já sai dentro da empresa nova, na tela Assinatura, com o aviso "Empresa criada! Ative a assinatura para liberar o CRM para a equipe."
+- Nada muda nas outras empresas: perfil, dados, equipe e assinatura de cada uma continuam separados. A equipe da empresa atual não é avisada.
 
 ## Sessão
 
@@ -59,7 +67,7 @@ Esta página reúne como uma empresa entra no Vaultra, como as pessoas acessam o
 - Cada credencial de renovação só pode ser usada uma vez:
   - se uma credencial já trocada for apresentada de novo até 30 segundos depois da troca, ela só é recusada (isso acontece com requisições simultâneas do mesmo navegador);
   - depois desses 30 segundos, o CRM trata o caso como possível vazamento e encerra todas as sessões do usuário, em todos os dispositivos e em todas as empresas.
-- Cada sessão pertence a uma empresa. A renovação mantém a empresa, e a troca encerra a sessão atual e abre outra na empresa escolhida.
+- Cada sessão pertence a uma empresa. A renovação mantém a empresa, e a troca e a criação de empresa encerram a sessão atual e abrem outra na empresa de destino.
 - "Sair" fica no menu do usuário, que abre pelo avatar no canto superior direito ou pelo nome no rodapé da barra lateral. Sair encerra só a sessão daquele navegador. Os outros dispositivos continuam conectados.
 - Quando a sessão acaba, a pessoa volta para a tela de login.
 - As credenciais ficam em cookies que o código da página não consegue ler (ver [arquitetura](../tecnico/arquitetura.md), seções 1 e 3).
@@ -175,7 +183,8 @@ Matriz por módulo. Nas linhas abaixo, "enxerga" quer dizer o que o perfil conse
 - Não é possível excluir um usuário, só desativá-lo.
 - Desativar um membro não redistribui os registros dele. O administrador precisa reatribuí-los um a um.
 - Mudança de perfil e desativação levam até 15 minutos para valer. Nesse intervalo, um administrador rebaixado ainda consegue executar ações de administrador, inclusive mudar o perfil de outros administradores. Se ele rebaixar quem o rebaixou, a empresa fica sem administrador.
-- Quem já tem conta não consegue cadastrar uma nova empresa com o mesmo e-mail: só entra em outra quando um administrador dela o inclui na equipe.
+- Quem foi desativado em todas as empresas de que participava fica sem acesso e também não consegue criar outra com o mesmo e-mail: o login é recusado, e o cadastro público diz que a conta já existe.
+- Não há limite de empresas por pessoa, nem forma de excluir uma empresa criada.
 - Incluir na equipe quem já tem conta vale na hora, sem a pessoa aceitar antes. Ela também não consegue sair sozinha de uma empresa: depende do administrador.
 - Não há limite de tentativas de login.
 - Não há opção para o usuário encerrar as sessões em todos os dispositivos.
@@ -192,7 +201,7 @@ Matriz por módulo. Nas linhas abaixo, "enxerga" quer dizer o que o perfil conse
 ## Onde está no código
 
 - [AuthService](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/auth/AuthService.java) e [AuthDtos](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/auth/AuthDtos.java): cadastro da empresa, login, renovação e saída.
-- [TenantSwitchService](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/auth/TenantSwitchService.java) (`POST /api/auth/switch-tenant`), [tenant-switcher.tsx](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/frontend/src/features/shell/components/tenant-switcher.tsx) e [session-sync.ts](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/frontend/src/features/auth/session-sync.ts): troca de empresa, seletor e aviso às outras abas.
+- [TenantSwitchService](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/auth/TenantSwitchService.java) (`POST /api/auth/switch-tenant` e `POST /api/auth/create-tenant`), [tenant-switcher.tsx](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/frontend/src/features/shell/components/tenant-switcher.tsx), [create-tenant-dialog.tsx](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/frontend/src/features/auth/components/create-tenant-dialog.tsx) e [session-sync.ts](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/frontend/src/features/auth/session-sync.ts): troca e criação de empresa, seletor e aviso às outras abas.
 - [Membership](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/user/Membership.java) e [AccountDirectory](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/user/AccountDirectory.java): vínculo da pessoa com a empresa e consultas que passam de uma empresa.
 - [TeamService](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/user/TeamService.java), [TeamController](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/user/TeamController.java) e [TeamDtos](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/user/TeamDtos.java): gestão da equipe e assentos.
 - [CompanySettingsController](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/tenant/CompanySettingsController.java) (`PUT /api/settings/company`) e [company-settings-form.tsx](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/frontend/src/features/settings/components/company-settings-form.tsx): cidade e estado da empresa.
