@@ -37,6 +37,7 @@ O sino no topo do app avisa do que pede a atenção da pessoa. Cada usuário tem
 - Clicar numa notificação abre o registro e a marca como lida. "Marcar todas como lidas" limpa tudo de uma vez.
 - Abrir a lista, sozinho, não marca nada como lido.
 - A leitura vale para todas as abas e aparelhos da pessoa.
+- O sino é da empresa ativa. Quem participa de [várias empresas](./equipe-perfis-e-acesso.md#várias-empresas) só vê as notificações das outras ao trocar para elas.
 
 ## Aviso rápido
 

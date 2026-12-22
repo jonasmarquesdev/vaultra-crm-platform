@@ -56,7 +56,8 @@ Modelo **banco compartilhado, schema compartilhado, coluna `tenant_id`**.
 | Decisão | Motivo |
 |---|---|
 | `tenant_id` em toda tabela de negócio, sempre o primeiro campo dos índices compostos | Isola as consultas e mantém os índices eficientes por empresa |
-| `tenant_id` vem **do JWT** (`AuthenticatedUser`) e nunca do corpo ou da URL | O cliente não consegue trocar de empresa manipulando a requisição |
+| `tenant_id` vem **do JWT** (`AuthenticatedUser`) e nunca do corpo ou da URL | O cliente não consegue trocar de empresa manipulando a requisição. A única exceção é `POST /api/auth/switch-tenant`, que recebe a empresa de destino e confere o vínculo antes de emitir outro JWT |
+| A pessoa (`users`) não tem empresa; o vínculo (`memberships`) tem | A mesma conta participa de várias empresas, com perfil e situação em cada uma |
 | Repositórios expõem `findByIdAndTenantId` e Specifications com o tenant | Um id de outra empresa retorna 404, igual a um id inexistente |
 | Webhooks descobrem o tenant por um identificador externo (`stripe_customer_id`, `phone_number_id`) | Chamadas sem usuário autenticado também ficam isoladas |
 
@@ -66,17 +67,21 @@ deixa claro em cada consulta de onde vem o tenant e funciona igual em JPA, JPQL 
 ### Segunda camada: Row-Level Security (RLS) no PostgreSQL
 
 Se uma consulta esquecer o filtro por `tenant_id`, o próprio banco esconde e recusa as linhas de outra empresa.
-Fonte: [`V5__isolamento_por_empresa_com_rls.sql`](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/resources/db/migration/V5__isolamento_por_empresa_com_rls.sql).
+Fonte: [`V5__isolamento_por_empresa_com_rls.sql`](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/resources/db/migration/V5__isolamento_por_empresa_com_rls.sql)
+e, para pessoas e vínculos, [`V8__vinculos_entre_pessoa_e_empresa.sql`](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/resources/db/migration/V8__vinculos_entre_pessoa_e_empresa.sql).
 
 | Peça | Como funciona |
 |---|---|
 | Políticas | Toda tabela com `tenant_id` (e `tenants`, pelo `id`) tem RLS e a política `tenant_isolation`: `USING` filtra leituras, atualizações e exclusões; `WITH CHECK` recusa gravar linha de outra empresa. `stripe_events` não tem empresa e fica fora |
+| Pessoas | `users` não tem `tenant_id`, e as políticas usam o vínculo: a empresa lê só quem está ou esteve na equipe dela e pode criar contas. Não há política de `UPDATE` nem de `DELETE`, porque nome, e-mail e senha valem em todas as empresas |
 | Papéis | A API conecta como `vaultra_app` (só DML, sem `BYPASSRLS`, não é dono das tabelas). As migrations rodam com o dono (`FLYWAY_USERNAME`), que não é afetado pelas políticas |
 | Empresa da transação | `TenantTransactionManager` executa `set_config('app.tenant_id', <tenant do JWT>, true)` logo após o `BEGIN`. O valor é local à transação: some no commit e funciona com o PgBouncer do Neon em modo transação |
 | Sem empresa | As tabelas aparecem vazias e não aceitam gravação (falha fechada). Toda consulta precisa estar numa transação; os métodos `find...` declarados nos repositórios não abrem uma sozinhos |
-| Fluxos sem JWT | Login, refresh, logout e webhooks descobrem a empresa com o `TenantLookup` (funções `SECURITY DEFINER` que devolvem só o `tenant_id`) e chamam `TenantScope.bind`. Uma transação pertence a uma única empresa; cada número do webhook do WhatsApp é processado na própria transação |
+| Fluxos sem JWT | Login, refresh, troca de empresa, logout e webhooks descobrem a empresa com o `TenantLookup` (funções `SECURITY DEFINER` que devolvem só o `tenant_id`) e chamam `TenantScope.bind`. Uma transação pertence a uma única empresa; cada número do webhook do WhatsApp é processado na própria transação |
+| Consultas entre empresas | Só funções `SECURITY DEFINER` da V8, com o mínimo na resposta: se um e-mail já tem conta, em quais empresas a pessoa está ativa (a lista do seletor) e o encerramento das sessões dela em todas. A API as chama pelo `AccountDirectory` e pelo `RefreshTokenRepository` |
+| Troca de empresa | São duas transações (`TenantSwitchService`), uma por empresa: a primeira confere o vínculo e revoga o refresh token atual; a segunda grava o novo na empresa de destino. Se a segunda falhar, a pessoa fica sem sessão e entra de novo |
 | Verificação na subida | `RowLevelSecurityConfig` interrompe a inicialização se o usuário do banco ignorar o RLS (superusuário, `BYPASSRLS` ou dono das tabelas) |
-| Testes | `RowLevelSecurityIT` confere que toda tabela com `tenant_id` tem RLS e política, e que consultas sem filtro só enxergam a empresa da transação |
+| Testes | `RowLevelSecurityIT` confere que toda tabela com `tenant_id` tem RLS e política, e que consultas sem filtro só enxergam a empresa da transação. `MembershipIT` e `RealtimeIT` cobrem a pessoa em duas empresas |
 
 Ao criar uma tabela com `tenant_id`, inclua na mesma migration o `enable row level security` e a política
 `tenant_isolation`. As permissões do `vaultra_app` já vêm por `alter default privileges`.
@@ -86,11 +91,21 @@ O RLS protege contra erros de lógica na aplicação. Ele não protege contra SQ
 
 ## 3. Autenticação e perfis (RBAC)
 
-- **Login** com e-mail e senha (BCrypt). O e-mail é único na plataforma, então o login não pede a empresa.
-- **Access token** JWT HS256 de 15 min com os claims `sub` (usuário), `tenant_id` e `role`.
+- **Login** com e-mail e senha (BCrypt). O e-mail é único na plataforma, então o login não pede a empresa: abre a
+  última usada entre os vínculos ativos (`memberships.last_login_at`).
+- **Access token** JWT HS256 de 15 min com os claims `sub` (usuário), `tenant_id` (empresa ativa) e `role` (perfil do
+  vínculo com ela).
 - **Refresh token** opaco de 30 dias. O banco guarda só o hash SHA-256. A cada uso, o token é revogado e outro
   é emitido (rotação). Se um token revogado for reapresentado depois da janela de tolerância de 30 s, todas
-  as sessões do usuário são encerradas (indício de vazamento).
+  as sessões do usuário são encerradas, em todas as empresas (indício de vazamento).
+- **Troca de empresa**: `POST /api/auth/switch-tenant` recebe o refresh token e a empresa de destino, revoga o token e
+  emite um par novo, com o perfil do vínculo com ela. O JWT anterior continua válido até vencer, mas só para a
+  empresa anterior. Empresa inexistente e empresa sem vínculo ativo recebem a mesma resposta: 404
+  (`TENANT_UNAVAILABLE`), e a sessão atual continua.
+- **Rotas de sessão** (login, cadastro, refresh, troca e logout) ignoram o `Authorization`: a empresa vem do refresh
+  token ou do e-mail, e não de um JWT que o cliente ainda esteja enviando.
+- **Outras abas**: os cookies valem para o navegador inteiro. Login, cadastro e troca avisam as outras abas por
+  `BroadcastChannel`, e elas recarregam no Dashboard da empresa nova. A recarga descarta o cache e reabre o SSE.
 - **Assinatura**: o `SubscriptionAccessFilter` responde **402** (`SUBSCRIPTION_INACTIVE`) quando a assinatura
   está em `INCOMPLETE` ou `CANCELED`. Continuam liberados `/api/auth`, `/api/billing` e os webhooks, para que a
   empresa consiga regularizar. `PAST_DUE` mantém o acesso enquanto o Stripe tenta cobrar de novo.
@@ -165,7 +180,8 @@ Esta seção trata da integração; as regras do atendimento estão em
 
 ```mermaid
 erDiagram
-    tenants ||--o{ users : possui
+    tenants ||--o{ memberships : equipe
+    users ||--o{ memberships : participa
     tenants ||--o{ pipeline_stages : configura
     tenants ||--o{ leads : possui
     tenants ||--o| whatsapp_channels : vincula
@@ -187,8 +203,9 @@ erDiagram
 | Tabela | Campos principais |
 |---|---|
 | `tenants` | name, city, state (UF), timezone, subscription_status, seat_limit, stripe_customer_id, stripe_subscription_id, current_period_end |
-| `users` | tenant_id, name, email (único global), password_hash, role, active, last_login_at |
-| `refresh_tokens` | user_id, token_hash, expires_at, revoked_at |
+| `users` | name, email (único global), password_hash |
+| `memberships` | tenant_id, user_id (únicos em conjunto), role, active, last_login_at |
+| `refresh_tokens` | tenant_id, user_id, token_hash, expires_at, revoked_at |
 | `pipeline_stages` | tenant_id, name, position, type (`OPEN`/`WON`/`LOST`) |
 | `leads` | tenant_id, owner_id, name, phone (somente dígitos), email, source, status, notes |
 | `deals` | tenant_id, lead_id, stage_id, owner_id, title, value, expected_close_date, closed_at |
@@ -206,7 +223,7 @@ Toda alteração de schema entra como uma nova migration (`V2__...`). O Hibernat
 
 ```
 backend/src/main/java/com/vaultra/crm/
-├── auth/          cadastro da empresa, login, refresh token, /me
+├── auth/          cadastro da empresa, login, refresh token, troca de empresa, /me
 ├── billing/       Stripe: checkout, portal, webhooks
 ├── common/        entidades base, erros (ProblemDetail), paginação, utilitários
 ├── config/        AppProperties (app.*), configuração MVC
@@ -223,7 +240,7 @@ backend/src/main/java/com/vaultra/crm/
 ├── search/        busca global (consulta os serviços de leads, conversas e oportunidades)
 ├── security/      JWT, RBAC, bloqueio por assinatura, cifra de segredos, empresa da transação (RLS)
 ├── tenant/        empresa, dados dela e status da assinatura
-└── user/          usuários e gestão da equipe
+└── user/          pessoas, vínculos com as empresas e gestão da equipe
 
 backend/src/main/resources/
 ├── application.yml

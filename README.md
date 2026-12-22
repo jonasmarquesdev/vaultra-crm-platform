@@ -108,6 +108,7 @@ com HMAC como em produção. Eles cobrem:
 - autenticação e refresh token;
 - bloqueio por assinatura e assentos;
 - isolamento entre empresas e RBAC;
+- pessoa em várias empresas: login, troca, sessões, equipe e a migração dos usuários antigos;
 - Row-Level Security (toda tabela com `tenant_id` protegida, consultas sem filtro só veem a própria empresa);
 - leads, funil, follow-ups, busca global e dashboard;
 - notificações (destinatários, prazo das tarefas, leitura e limpeza);

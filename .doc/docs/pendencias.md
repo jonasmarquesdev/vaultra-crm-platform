@@ -54,11 +54,12 @@ Foram lidos no código e ainda não foram reproduzidos na tela: estão em
 
 ## Funcionalidades ausentes
 
-### 5. Não há como renomear membro nem trocar e-mail
+### 5. Não há como renomear uma pessoa nem trocar e-mail
 
-- **Nome:** o backend já aceita `PATCH /api/team/{id}` com `name` (`UpdateMemberRequest`), mas a tela Equipe só
-  edita perfil e ativo. Ao adicionar o campo, invalidar também o cache `teamKeys.options` (os selects de
-  responsável guardam a lista por 5 min).
+- **Nome:** é da pessoa e aparece em todas as empresas de que ela participa, então o administrador de uma não pode
+  alterá-lo: o `PATCH /api/team/{id}` só aceita perfil e ativo. Falta uma tela em que a própria pessoa edite os
+  dados dela. Ao criá-la, invalidar também o cache `teamKeys.options` (os selects de responsável guardam a lista
+  por 5 min).
 - **E-mail:** não existe endpoint para alterar o e-mail (login) de um usuário.
 
 ### 6. Não é possível remover o responsável de um lead

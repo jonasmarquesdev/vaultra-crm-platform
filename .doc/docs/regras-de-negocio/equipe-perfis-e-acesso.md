@@ -1,7 +1,7 @@
 ---
 title: Equipe, perfis e acesso
 sidebar_position: 9
-description: Cadastro da empresa, login e sessão, perfis de acesso e o que cada um pode fazer, gestão da equipe e isolamento entre empresas.
+description: Cadastro da empresa, login e sessão, troca de empresa, perfis de acesso e o que cada um pode fazer, gestão da equipe e isolamento entre empresas.
 ---
 
 # Equipe, perfis e acesso
@@ -17,26 +17,39 @@ Esta página reúne como uma empresa entra no Vaultra, como as pessoas acessam o
   - o fuso horário `America/Sao_Paulo` (valor padrão), usado, por exemplo, no filtro de follow-ups de hoje;
   - o funil padrão, com cinco etapas (ver [Funil e oportunidades](./funil-e-oportunidades.md));
   - o catálogo inicial de serviços, com os itens ajustados na tela ou os da sugestão escolhida (ver [Catálogo de serviços](./catalogo-de-servicos.md)).
-- O e-mail não pode estar em uso em nenhuma empresa da plataforma: "Já existe uma conta com este e-mail". A comparação ignora maiúsculas e minúsculas.
+- O e-mail não pode estar em uso em nenhuma empresa da plataforma: "Já existe uma conta com este e-mail". A comparação ignora maiúsculas e minúsculas. Por isso, quem já tem conta não consegue cadastrar outra empresa por essa tela (ver Limitações atuais).
 - Validações: nome da empresa com até 160 caracteres, nome da pessoa com até 120, e-mail válido com até 254 e senha de 8 a 72 caracteres.
 - Logo após o cadastro, a pessoa já está logada e vai para a tela Assinatura, com o aviso "Conta criada! Ative a assinatura para liberar o CRM para a equipe."
 
 ## Dados da empresa
 
 - Em Configurações › Empresa, o Administrador informa a cidade e o estado da empresa.
-- A cidade aparece sob o nome da empresa na barra lateral, para toda a equipe, no formato "São Paulo, SP". Para os outros membros, a mudança aparece quando a tela é recarregada.
+- A cidade aparece sob o nome da empresa, no cartão do topo da barra lateral, para toda a equipe, no formato "São Paulo, SP". Para os outros membros, a mudança aparece quando a tela é recarregada.
 - Os dois campos são opcionais, mas andam juntos: não dá para salvar só a cidade ou só o estado. Deixar os dois vazios apaga a informação.
 - A cidade é texto livre, com até 80 caracteres. Ela não muda o fuso horário da empresa.
 - O cadastro da empresa não pede a cidade. Uma empresa sem cidade mostra só o nome.
 
 ## Login
 
-- O login pede só e-mail e senha. Como o e-mail é único na plataforma, não é preciso escolher a empresa.
+- O login pede só e-mail e senha. O e-mail é único na plataforma: cada pessoa tem uma conta só, com a mesma senha em todas as empresas de que participa.
+- Quem participa de uma empresa entra direto nela. Quem participa de várias entra na última que usou e troca pelo seletor (ver Várias empresas).
 - O e-mail não diferencia maiúsculas de minúsculas.
-- E-mail inexistente, senha errada e usuário desativado recebem a mesma resposta: "E-mail ou senha inválidos".
+- E-mail inexistente, senha errada e usuário desativado em todas as empresas recebem a mesma resposta: "E-mail ou senha inválidos". Quem foi desativado em uma empresa e segue ativo em outra entra na outra.
 - O login funciona mesmo com a assinatura bloqueada. Nesse caso, a pessoa só consegue usar a tela Assinatura.
-- Cada login com senha atualiza o Último acesso mostrado na tela Equipe. A renovação automática da sessão não atualiza esse campo.
+- Cada login com senha e cada troca de empresa atualizam o Último acesso mostrado na tela Equipe. Ele é contado por empresa: entrar em uma não muda o da outra. A renovação automática da sessão não atualiza esse campo.
 - Depois do login, a pessoa volta para a página que tentava abrir. Sem página de destino, vai para o Dashboard.
+
+## Várias empresas
+
+- Uma pessoa pode participar de várias empresas com a mesma conta. Em cada uma ela tem um perfil próprio: pode ser Administrador em uma e Vendedor em outra.
+- O CRM mostra sempre uma empresa por vez, a empresa ativa. Nome, iniciais e cidade dela ficam no cartão do topo da barra lateral, logo abaixo do logo. Com a barra recolhida, aparecem só as iniciais.
+- Para quem participa de mais de uma, o cartão é o seletor: ele abre a lista "Suas empresas", em ordem alfabética, com o perfil e a cidade de cada uma e a atual marcada. Para quem participa de uma só, o cartão não abre nada.
+- A lista traz só as empresas em que a pessoa está ativa, e serve a todos os perfis.
+- Trocar de empresa não pede senha. A tela recarrega no Dashboard da empresa escolhida, com o perfil que a pessoa tem nela. Menu, dados, contadores e notificações passam a ser os dessa empresa.
+- A empresa ativa vale para o navegador inteiro. As outras abas abertas no CRM recarregam sozinhas e também mudam de empresa. Outros navegadores e aparelhos continuam na empresa em que estavam.
+- Dá para trocar para uma empresa com a assinatura bloqueada. Como no login, só a tela Assinatura funciona nela.
+- Se a pessoa foi desativada na empresa escolhida depois de abrir a lista, a troca é recusada com "Você não tem acesso a esta empresa" e ela continua onde estava.
+- Para entrar em mais uma empresa, um administrador dela inclui a pessoa na equipe (ver Gestão da equipe).
 
 ## Sessão
 
@@ -45,7 +58,8 @@ Esta página reúne como uma empresa entra no Vaultra, como as pessoas acessam o
 - Cada renovação troca a credencial de renovação por uma nova e reinicia a contagem de 30 dias. Quem usa o CRM pelo menos uma vez a cada 30 dias continua conectado. Depois de 30 dias sem uso, é preciso entrar de novo.
 - Cada credencial de renovação só pode ser usada uma vez:
   - se uma credencial já trocada for apresentada de novo até 30 segundos depois da troca, ela só é recusada (isso acontece com requisições simultâneas do mesmo navegador);
-  - depois desses 30 segundos, o CRM trata o caso como possível vazamento e encerra todas as sessões do usuário, em todos os dispositivos.
+  - depois desses 30 segundos, o CRM trata o caso como possível vazamento e encerra todas as sessões do usuário, em todos os dispositivos e em todas as empresas.
+- Cada sessão pertence a uma empresa. A renovação mantém a empresa, e a troca encerra a sessão atual e abre outra na empresa escolhida.
 - "Sair" fica no menu do usuário, que abre pelo avatar no canto superior direito ou pelo nome no rodapé da barra lateral. Sair encerra só a sessão daquele navegador. Os outros dispositivos continuam conectados.
 - Quando a sessão acaba, a pessoa volta para a tela de login.
 - As credenciais ficam em cookies que o código da página não consegue ler (ver [arquitetura](../tecnico/arquitetura.md), seções 1 e 3).
@@ -60,6 +74,7 @@ Esta página reúne como uma empresa entra no Vaultra, como as pessoas acessam o
 | Atendente | `ATENDENTE` | Atende as conversas do WhatsApp e trabalha os próprios leads e follow-ups. |
 
 - Hoje Vendedor e Atendente têm exatamente as mesmas permissões. A diferença é só o nome (ver A confirmar).
+- O perfil é da pessoa naquela empresa, e não da conta. Mudar o perfil em uma empresa não altera o das outras.
 - Uma empresa pode ter mais de um Administrador.
 - O menu do Vendedor e do Atendente não mostra Equipe nem os itens de Configurações (Empresa, Assinatura, WhatsApp e Serviços).
 - Se Vendedor ou Atendente abrirem Equipe, Configurações › Empresa, Configurações › WhatsApp ou Configurações › Serviços pelo endereço, a tela mostra "Acesso restrito" com o texto "Esta área é exclusiva do administrador da empresa."
@@ -106,14 +121,16 @@ Matriz por módulo. Nas linhas abaixo, "enxerga" quer dizer o que o perfil conse
 - A lista mostra todos os membros, ativos e inativos, em ordem alfabética, com e-mail, perfil, Último acesso ("Nunca acessou" se a pessoa ainda não entrou) e a chave Ativo. A linha do próprio administrador tem a marca "Você".
 - Criar membro (botão Novo membro):
   - campos: nome (até 120 caracteres), e-mail, senha inicial (8 a 72 caracteres) e perfil, com Vendedor já selecionado;
-  - o e-mail precisa ser único na plataforma ("Já existe uma conta com este e-mail") e é guardado em minúsculas;
+  - o e-mail é guardado em minúsculas;
   - o administrador define a senha inicial e a repassa ao novo membro "por um canal seguro". O CRM não envia convite nem e-mail;
+  - se o e-mail já tem conta no Vaultra, por estar em outra empresa, a pessoa entra na equipe com a conta que já tem: o nome e a senha digitados são ignorados. O aviso na tela diz que ela "entra com a senha que já usa", sem dizer de qual empresa a conta vem;
+  - se a pessoa já está nesta equipe, ativa ou não, a inclusão é recusada: "Esta pessoa já está na equipe. Se estiver inativa, reative-a na lista.";
   - o membro já nasce ativo e ocupa um assento. Sem assento livre, a criação é recusada (ver Assentos).
 - Na tela, o administrador muda o perfil e liga ou desliga Ativo de cada membro. Qualquer perfil pode virar qualquer outro, inclusive Administrador.
 - O administrador não pode alterar o próprio perfil ("Você não pode alterar o próprio perfil") nem desativar a própria conta ("Você não pode desativar a própria conta"). Na tela, esses controles ficam desabilitados na linha "Você".
 - Como nenhum administrador consegue rebaixar ou desativar a si mesmo, a empresa mantém pelo menos um administrador ativo. Há uma exceção, descrita em Limitações atuais.
-- Desativar um membro:
-  - impede novos logins e encerra a sessão dele na próxima renovação (ver Quando as mudanças passam a valer);
+- Desativar um membro vale só para esta empresa. O acesso dele às outras não muda. A desativação:
+  - impede novos acessos a esta empresa e encerra a sessão dele nela na próxima renovação (ver Quando as mudanças passam a valer);
   - libera o assento na hora;
   - não apaga nem redistribui os leads, oportunidades e follow-ups dele. Eles continuam com ele como responsável e ficam visíveis para o administrador, que pode reatribuí-los;
   - tira o membro das listas de responsável. Ele não pode ser escolhido como responsável de novos registros.
@@ -123,6 +140,7 @@ Matriz por módulo. Nas linhas abaixo, "enxerga" quer dizer o que o perfil conse
 ## Assentos
 
 - Cada membro ativo ocupa um assento, inclusive os administradores. Membros desativados não contam.
+- Quem participa de várias empresas ocupa um assento em cada uma em que está ativo.
 - O limite é conferido ao criar um membro e ao reativar um membro. Mudar o perfil não consome assento.
 - Sem assento livre, a ação é recusada com "Limite de N usuários do plano atingido. Aumente os assentos na assinatura."
 - O topo da tela Equipe mostra "X de Y assentos em uso". Com todos os assentos ocupados, o botão Novo membro fica desabilitado e aparece o aviso "Todos os assentos estão em uso. Aumente a quantidade em Configurações › Assinatura."
@@ -132,16 +150,17 @@ Matriz por módulo. Nas linhas abaixo, "enxerga" quer dizer o que o perfil conse
 
 - O perfil fica gravado na credencial de acesso, que dura até 15 minutos.
 - Mudança de perfil e desativação passam a valer na próxima renovação da sessão, ou seja, em até 15 minutos. Até lá, a pessoa continua com as permissões anteriores.
-- Na renovação, o membro desativado tem a sessão encerrada e volta para o login, onde o acesso é recusado.
+- Na renovação, o membro desativado tem a sessão encerrada e volta para o login. O acesso é recusado se ele não estiver ativo em outra empresa; se estiver, ele entra nela.
 - A tela Equipe mostra a mudança na hora.
 - Uma conexão de tempo real que já estava aberta continua recebendo os avisos da empresa até ser encerrada, o que pode levar até 30 minutos.
 
 ## Isolamento entre empresas
 
 - Cada empresa só vê os próprios dados. Listas, buscas, indicadores e a caixa de atendimento nunca incluem dados de outra empresa.
+- Isso vale também para quem participa de várias: com uma empresa ativa, nada das outras aparece, nem nas notificações nem nos avisos em tempo real. Só a lista "Suas empresas" mostra as outras, e só para a própria pessoa.
 - Abrir, alterar ou excluir um registro de outra empresa pelo identificador responde "não encontrado", igual a um registro que não existe. O usuário não consegue saber se o registro existe em outra empresa.
 - O mesmo vale ao vincular registros: usar um lead, uma oportunidade, uma etapa do funil ou um membro de outra empresa responde "não encontrado".
-- Um administrador não consegue gerenciar usuários de outra empresa.
+- Um administrador não consegue gerenciar usuários de outra empresa. Se um membro participa de outra, o administrador não vê isso em nenhuma tela, a não ser no aviso ao incluir quem já tem conta.
 - Dentro da empresa, um registro fora da visibilidade do perfil também responde "não encontrado". Exemplo: o lead de um colega, para um Vendedor.
 - Ações de administrador tentadas por outro perfil são recusadas como acesso negado.
 - Atribuir um registro a outro membro sem ser administrador é recusado. Exemplo: "Apenas o administrador pode atribuir leads a outros usuários". Oportunidades e follow-ups têm mensagens equivalentes.
@@ -152,11 +171,12 @@ Matriz por módulo. Nas linhas abaixo, "enxerga" quer dizer o que o perfil conse
 
 - Não há recuperação nem troca de senha. A senha inicial é definida pelo administrador e não pode ser alterada depois.
 - Não há convite por e-mail.
-- A tela Equipe não permite renomear um membro, e não existe forma de trocar o e-mail de login ([pendências](../pendencias.md), item 5).
+- Não existe forma de renomear uma pessoa nem de trocar o e-mail de login ([pendências](../pendencias.md), item 5).
 - Não é possível excluir um usuário, só desativá-lo.
 - Desativar um membro não redistribui os registros dele. O administrador precisa reatribuí-los um a um.
 - Mudança de perfil e desativação levam até 15 minutos para valer. Nesse intervalo, um administrador rebaixado ainda consegue executar ações de administrador, inclusive mudar o perfil de outros administradores. Se ele rebaixar quem o rebaixou, a empresa fica sem administrador.
-- Uma pessoa não pode participar de duas empresas com o mesmo e-mail.
+- Quem já tem conta não consegue cadastrar uma nova empresa com o mesmo e-mail: só entra em outra quando um administrador dela o inclui na equipe.
+- Incluir na equipe quem já tem conta vale na hora, sem a pessoa aceitar antes. Ela também não consegue sair sozinha de uma empresa: depende do administrador.
 - Não há limite de tentativas de login.
 - Não há opção para o usuário encerrar as sessões em todos os dispositivos.
 - Não é possível alterar o nome da empresa nem o fuso horário depois do cadastro.
@@ -172,11 +192,13 @@ Matriz por módulo. Nas linhas abaixo, "enxerga" quer dizer o que o perfil conse
 ## Onde está no código
 
 - [AuthService](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/auth/AuthService.java) e [AuthDtos](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/auth/AuthDtos.java): cadastro da empresa, login, renovação e saída.
+- [TenantSwitchService](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/auth/TenantSwitchService.java) (`POST /api/auth/switch-tenant`), [tenant-switcher.tsx](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/frontend/src/features/shell/components/tenant-switcher.tsx) e [session-sync.ts](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/frontend/src/features/auth/session-sync.ts): troca de empresa, seletor e aviso às outras abas.
+- [Membership](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/user/Membership.java) e [AccountDirectory](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/user/AccountDirectory.java): vínculo da pessoa com a empresa e consultas que passam de uma empresa.
 - [TeamService](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/user/TeamService.java), [TeamController](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/user/TeamController.java) e [TeamDtos](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/user/TeamDtos.java): gestão da equipe e assentos.
 - [CompanySettingsController](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/tenant/CompanySettingsController.java) (`PUT /api/settings/company`) e [company-settings-form.tsx](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/frontend/src/features/settings/components/company-settings-form.tsx): cidade e estado da empresa.
 - [Role](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/user/Role.java): perfis.
 - [SecurityConfig](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/security/SecurityConfig.java) e [JwtService](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/security/JwtService.java): rotas públicas, perfil na credencial de acesso.
 - Visibilidade por perfil: [LeadService](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/lead/LeadService.java), [DealService](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/deal/DealService.java), [FollowUpService](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/followup/FollowUpService.java), [CustomerService](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/customer/CustomerService.java), [InteractionService](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/interaction/InteractionService.java) e [CatalogController](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/catalog/CatalogController.java).
 - Telas: [features/team](https://github.com/jonasmarquesdev/vaultra-crm-platform/tree/development/frontend/src/features/team), [navigation.ts](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/frontend/src/features/shell/navigation.ts) (menu por perfil) e [backend.ts](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/frontend/src/lib/server/backend.ts) (cookies e renovação da sessão).
-- Testes: [AuthIT](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/test/java/com/vaultra/crm/integration/AuthIT.java), [AccessControlIT](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/test/java/com/vaultra/crm/integration/AccessControlIT.java) e [CompanySettingsIT](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/test/java/com/vaultra/crm/integration/CompanySettingsIT.java).
-- Códigos de erro (para devs): `EMAIL_IN_USE`, `INVALID_CREDENTIALS`, `INVALID_REFRESH_TOKEN`, `CANNOT_CHANGE_OWN_ROLE`, `CANNOT_DEACTIVATE_SELF`, `SEAT_LIMIT_REACHED`, `FORBIDDEN_ASSIGNMENT`, `INCOMPLETE_LOCATION`, `NOT_FOUND`.
+- Testes: [AuthIT](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/test/java/com/vaultra/crm/integration/AuthIT.java), [AccessControlIT](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/test/java/com/vaultra/crm/integration/AccessControlIT.java), [MembershipIT](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/test/java/com/vaultra/crm/integration/MembershipIT.java) (pessoa em várias empresas) e [CompanySettingsIT](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/test/java/com/vaultra/crm/integration/CompanySettingsIT.java).
+- Códigos de erro (para devs): `EMAIL_IN_USE`, `INVALID_CREDENTIALS`, `INVALID_REFRESH_TOKEN`, `TENANT_UNAVAILABLE`, `ALREADY_MEMBER`, `CANNOT_CHANGE_OWN_ROLE`, `CANNOT_DEACTIVATE_SELF`, `SEAT_LIMIT_REACHED`, `FORBIDDEN_ASSIGNMENT`, `INCOMPLETE_LOCATION`, `NOT_FOUND`.

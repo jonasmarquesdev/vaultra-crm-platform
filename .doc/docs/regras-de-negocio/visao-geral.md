@@ -14,7 +14,7 @@ código; quando código e documentação divergirem, o código vale e a página 
 | Termo | O que é |
 | --- | --- |
 | **Empresa** | A cliente do Vaultra que assina o CRM. Cada empresa só enxerga os próprios dados. |
-| **Usuário** | Pessoa da equipe da empresa, com um dos perfis: Administrador (`ADMIN_EMPRESA`), Vendedor (`VENDEDOR`) ou Atendente (`ATENDENTE`). Cada usuário ativo ocupa um assento da assinatura. |
+| **Usuário** | Pessoa da equipe da empresa, com um dos perfis: Administrador (`ADMIN_EMPRESA`), Vendedor (`VENDEDOR`) ou Atendente (`ATENDENTE`). Cada usuário ativo ocupa um assento da assinatura. A mesma pessoa pode participar de [várias empresas](./equipe-perfis-e-acesso.md#várias-empresas), com um perfil em cada uma. |
 | **Lead** | Pessoa ou empresa interessada nos serviços. Pode ser cadastrado pela equipe ou chegar sozinho pelo WhatsApp. |
 | **Interesse** | O serviço que o lead procura, escolhido no catálogo de serviços da empresa. |
 | **Oportunidade** | Uma negociação com um lead, com valor e etapa no funil de vendas. |
@@ -51,7 +51,7 @@ flowchart LR
 | [Clientes e pós-venda](./clientes-e-pos-venda.md) | Quem é cliente, retenção e histórico de interações |
 | [Dashboard](./dashboard.md) | O que cada indicador conta |
 | [Atendimento pelo WhatsApp](./atendimento-whatsapp.md) | Caixa de entrada, janela de 24 h, vínculo com leads |
-| [Equipe, perfis e acesso](./equipe-perfis-e-acesso.md) | Cadastro da empresa, login, perfis e permissões |
+| [Equipe, perfis e acesso](./equipe-perfis-e-acesso.md) | Cadastro da empresa, login, troca de empresa, perfis e permissões |
 | [Assinatura e cobrança](./assinatura-e-cobranca.md) | Plano por assento, status e bloqueio |
 | [Busca global](./busca-global.md) | O que a busca do topo encontra e para quem |
 | [Notificações](./notificacoes.md) | O que o sino avisa e quem recebe |

@@ -252,8 +252,9 @@ Referência visual no tema claro. No app são os componentes shadcn de `frontend
 
 ![Campos de formulário](../identidade-visual/imagens/campos.png)
 
-**Barra lateral:** assinatura negativa, nome e cidade da empresa (recolhida, só o símbolo), grupos Comercial e Configurações,
-item ativo com ícone em ouro e perfil no rodapé.
+**Barra lateral:** assinatura negativa, cartão da empresa com iniciais, nome e cidade (recolhida, só o símbolo e as
+iniciais), grupos Comercial e Configurações, item ativo com ícone em ouro e perfil no rodapé. As setas do cartão só
+aparecem para quem participa de mais de uma empresa.
 
 ![Barra lateral](../identidade-visual/imagens/barra-lateral.png)
 
@@ -313,7 +314,7 @@ normal.
 | Variantes `success`, `warning`, `info`, `muted` do `Badge`; `warning` do `Alert` | [badge.tsx](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/frontend/src/components/ui/badge.tsx), [alert.tsx](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/frontend/src/components/ui/alert.tsx) |
 | Mapa de status de lead e de assinatura | [lead-status-badge.tsx](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/frontend/src/features/leads/components/lead-status-badge.tsx), [subscription-view.tsx](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/frontend/src/features/billing/components/subscription-view.tsx) |
 | Cores das etapas nos gráficos e no funil | [pipeline-charts.tsx](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/frontend/src/features/dashboard/components/pipeline-charts.tsx), [pipeline-column.tsx](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/frontend/src/features/pipeline/components/pipeline-column.tsx) |
-| Barra lateral e menu do usuário | [app-sidebar.tsx](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/frontend/src/features/shell/components/app-sidebar.tsx), [user-menu.tsx](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/frontend/src/features/shell/components/user-menu.tsx) |
+| Barra lateral, seletor de empresa e menu do usuário | [app-sidebar.tsx](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/frontend/src/features/shell/components/app-sidebar.tsx), [tenant-switcher.tsx](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/frontend/src/features/shell/components/tenant-switcher.tsx), [user-menu.tsx](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/frontend/src/features/shell/components/user-menu.tsx) |
 | Login e cadastro sobre a superfície da marca | [layout.tsx](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/frontend/src/app/%28auth%29/layout.tsx) |
 
 - Cor nova entra como token em `globals.css` (nos dois temas) e no `@theme inline`; não use cores soltas do Tailwind

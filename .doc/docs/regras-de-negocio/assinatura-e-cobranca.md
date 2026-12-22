@@ -12,6 +12,7 @@ O Vaultra é cobrado por assento, com assinatura recorrente no Stripe. O status 
 
 - Existe um único plano: um preço recorrente por assento, definido no Stripe.
 - Cada membro ativo da equipe ocupa um assento, inclusive os administradores. Membros desativados não contam.
+- A assinatura é da empresa. Quem participa de [várias empresas](./equipe-perfis-e-acesso.md#várias-empresas) ocupa um assento em cada uma em que está ativo.
 - Antes de assinar, a empresa tem 3 assentos (valor padrão).
 - No checkout, a quantidade contratada é o maior valor entre 3 e o número de membros ativos.
 - Depois de assinar, o limite de assentos passa a ser a quantidade contratada no Stripe, com no mínimo 1.
