@@ -62,7 +62,7 @@ public class AuthController {
         return tenantSwitchService.switchTo(request.refreshToken(), request.tenantId());
     }
 
-    /** Cria mais uma empresa para quem já tem conta e entra nela como administrador. Também revoga o token atual. */
+    /** O administrador cria mais uma empresa com a mesma conta e entra nela. Também revoga o token atual. */
     @PostMapping("/create-tenant")
     @ResponseStatus(HttpStatus.CREATED)
     public TokenResponse createTenant(@Valid @RequestBody CreateTenantRequest request) {

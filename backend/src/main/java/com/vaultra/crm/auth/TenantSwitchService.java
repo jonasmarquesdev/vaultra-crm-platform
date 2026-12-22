@@ -10,7 +10,7 @@ import java.util.UUID;
  * Troca da empresa ativa sem novo login, para uma que já existe ou para uma recém-criada.
  * <p>
  * São duas transações porque, com o RLS, cada uma pertence a uma única empresa: o token antigo é revogado na atual e o
- * novo é gravado na de destino. O vínculo é conferido antes de revogar, então uma troca recusada mantém a sessão. Se a
+ * novo é gravado na de destino. O acesso é conferido antes de revogar, então um pedido recusado mantém a sessão. Se a
  * segunda falhar, a pessoa fica sem sessão e entra de novo: falha fechada. Nesse caso a empresa nova também não é criada.
  */
 @Service
@@ -28,7 +28,7 @@ public class TenantSwitchService {
     }
 
     public TokenResponse createAndEnter(CreateTenantRequest request) {
-        UUID userId = authService.leaveCurrentTenant(request.refreshToken());
+        UUID userId = authService.leaveToNewTenant(request.refreshToken());
         return authService.createTenant(userId, request);
     }
 }

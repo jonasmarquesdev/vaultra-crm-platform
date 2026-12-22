@@ -338,16 +338,15 @@ class MembershipIT extends IntegrationTest {
     // ---------------------------------------------------------------- criar outra empresa
 
     @Test
-    void quemJaTemContaCriaOutraEmpresaEViraAdministradorDela() {
+    void administradorCriaOutraEmpresaComAMesmaConta() {
         Session companyA = registerActiveTenant();
-        Session seller = createMember(companyA, Role.VENDEDOR);
         createLead(companyA, "Lead da empresa A", null);
 
-        Response created = requestNewTenant(seller, Map.of("companyName", " Nova Consultoria ", "catalogPreset", "BPO"));
+        Response created = requestNewTenant(companyA, Map.of("companyName", " Nova Consultoria ", "catalogPreset", "BPO"));
 
         assertThat(created.status()).as(created.toString()).isEqualTo(201);
         JsonNode user = created.body().path("user");
-        assertThat(user.path("id").asText()).isEqualTo(seller.userId().toString());
+        assertThat(user.path("id").asText()).isEqualTo(companyA.userId().toString());
         assertThat(user.path("role").asText()).isEqualTo("ADMIN_EMPRESA");
         JsonNode tenant = user.path("tenant");
         assertThat(tenant.path("name").asText()).isEqualTo("Nova Consultoria");
@@ -357,15 +356,39 @@ class MembershipIT extends IntegrationTest {
 
         UUID newTenantId = UUID.fromString(tenant.path("id").asText());
         setSubscription(newTenantId, "ACTIVE", 3);
-        Session owner = login(seller.email());
+        Session owner = login(companyA.email());
         assertThat(owner.tenantId()).as("o login abre a última empresa usada").isEqualTo(newTenantId);
         assertThat(api.get("/api/pipeline/stages", owner.accessToken()).body()).hasSize(5);
         assertThat(names(api.get("/api/catalog", owner.accessToken()).body())).contains("BPO financeiro");
         assertThat(api.get("/api/leads", owner.accessToken()).body().path("totalElements").asInt()).isZero();
-        assertThat(names(api.get("/api/team", owner.accessToken()).body())).containsExactly("Membro VENDEDOR");
+        assertThat(names(api.get("/api/team", owner.accessToken()).body())).containsExactly("Admin Teste");
         assertThat(seatsUsed(owner)).isEqualTo(1);
 
-        assertThat(switchTo(owner, companyA.tenantId()).role()).as("o perfil na outra não muda").isEqualTo("VENDEDOR");
+        Session backInA = switchTo(owner, companyA.tenantId());
+        assertThat(api.get("/api/leads", backInA.accessToken()).body().path("totalElements").asInt()).isEqualTo(1);
+    }
+
+    @Test
+    void soOAdministradorDaEmpresaAtivaCriaOutra() {
+        Session companyA = registerActiveTenant();
+        Session adminOfB = registerActiveTenant();
+        addToTeam(companyA, adminOfB.email(), Role.VENDEDOR);
+
+        for (Role role : List.of(Role.VENDEDOR, Role.ATENDENTE)) {
+            Session member = createMember(companyA, role);
+            Response refused = requestNewTenant(member, Map.of("companyName", "Não deveria existir"));
+            assertThat(refused.status()).as(role.name()).isEqualTo(403);
+            assertThat(refused.text("code")).isEqualTo("FORBIDDEN");
+            assertThat(refresh(member).status()).as("a recusa mantém a sessão").isEqualTo(200);
+        }
+
+        // Vale o perfil na empresa ativa, e não o que a pessoa tem em outra.
+        Session sellerInA = switchTo(adminOfB, companyA.tenantId());
+        assertThat(requestNewTenant(sellerInA, Map.of("companyName", "Não deveria existir")).status()).isEqualTo(403);
+        Session backInB = switchTo(sellerInA, adminOfB.tenantId());
+        assertThat(requestNewTenant(backInB, Map.of("companyName", "Terceira")).status()).isEqualTo(201);
+        assertThat(jdbc.sql("select count(*) from tenants where name = 'Não deveria existir'").query(Integer.class)
+                .single()).isZero();
     }
 
     @Test

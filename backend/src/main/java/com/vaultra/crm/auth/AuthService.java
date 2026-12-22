@@ -87,8 +87,8 @@ public class AuthService {
     public TokenResponse register(RegisterRequest request) {
         String email = request.email().trim().toLowerCase();
         if (accountDirectory.findUserIdByEmail(email).isPresent()) {
-            throw new BusinessException("EMAIL_IN_USE", "Já existe uma conta com este e-mail. Para criar mais uma "
-                    + "empresa, entre e use \"Criar empresa\" no menu da empresa.", HttpStatus.CONFLICT);
+            throw new BusinessException("EMAIL_IN_USE", "Já existe uma conta com este e-mail. Se você é "
+                    + "administrador, entre e use \"Criar empresa\" no menu da empresa.", HttpStatus.CONFLICT);
         }
         Tenant tenant = openTenant(request.companyName(), request.catalogPreset(), request.catalogItems());
         User user = userRepository.save(new User(request.name().trim(), email,
@@ -154,23 +154,26 @@ public class AuthService {
     }
 
     /**
-     * Primeira metade da criação de outra empresa, na transação da atual: revoga o token. Quem foi desativado na empresa
-     * da sessão não a usa para criar outra, como no refresh.
+     * Primeira metade da criação de outra empresa, na transação da atual: confere o perfil e revoga o token. Só o
+     * administrador da empresa ativa cria outra. O perfil vem do banco, e não do access token, que pode estar defasado.
      *
      * @return a pessoa dona da sessão
      */
     @Transactional(noRollbackFor = BusinessException.class)
-    UUID leaveCurrentTenant(String rawRefreshToken) {
+    UUID leaveToNewTenant(String rawRefreshToken) {
         RefreshToken current = loadUsable(rawRefreshToken);
-        if (membershipRepository.findByTenantIdAndUserIdAndActiveTrue(current.getTenantId(), current.getUserId())
-                .isEmpty()) {
-            throw invalidSession();
+        Membership membership = membershipRepository
+                .findByTenantIdAndUserIdAndActiveTrue(current.getTenantId(), current.getUserId())
+                .orElseThrow(AuthService::invalidSession);
+        if (membership.getRole() != Role.ADMIN_EMPRESA) {
+            throw new BusinessException("FORBIDDEN", "Apenas o administrador pode criar outra empresa",
+                    HttpStatus.FORBIDDEN);
         }
         current.revoke();
         return current.getUserId();
     }
 
-    /** Segunda metade da criação, na transação da nova empresa. Só depois de {@link #leaveCurrentTenant}. */
+    /** Segunda metade da criação, na transação da nova empresa. Só depois de {@link #leaveToNewTenant}. */
     @Transactional
     TokenResponse createTenant(UUID userId, CreateTenantRequest request) {
         Tenant tenant = openTenant(request.companyName(), request.catalogPreset(), request.catalogItems());
