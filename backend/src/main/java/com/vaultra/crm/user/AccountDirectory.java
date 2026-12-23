@@ -1,9 +1,12 @@
 package com.vaultra.crm.user;
 
 import com.vaultra.crm.common.Uf;
+import com.vaultra.crm.tenant.Tenant;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
+import java.sql.Timestamp;
+import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -40,17 +43,22 @@ public class AccountDirectory {
     }
 
     /**
-     * Empresas em que a pessoa tem vínculo ativo, em ordem alfabética.
+     * Empresas em que a pessoa tem vínculo ativo, em ordem alfabética. As excluídas só aparecem para os administradores
+     * delas, que podem restaurá-las.
      *
      * @param userId sempre o de quem está autenticado, nunca um id vindo da requisição
      */
     public List<ActiveTenant> activeTenantsOf(UUID userId) {
-        return jdbc.sql("select tenant_id, name, city, state, role from app_active_tenants_of_user(:user)")
+        return jdbc.sql("select tenant_id, name, city, state, role, archived_at from app_active_tenants_of_user(:user)")
                 .param("user", userId)
                 .query((rs, rowNum) -> new ActiveTenant(rs.getObject("tenant_id", UUID.class), rs.getString("name"),
                         rs.getString("city"), rs.getString("state") == null ? null : Uf.valueOf(rs.getString("state")),
-                        Role.valueOf(rs.getString("role"))))
+                        Role.valueOf(rs.getString("role")), purgeAt(rs.getTimestamp("archived_at"))))
                 .list();
+    }
+
+    private static Instant purgeAt(Timestamp archivedAt) {
+        return archivedAt == null ? null : Tenant.purgeAt(archivedAt.toInstant());
     }
 
     /** Empresas que a pessoa administra e cuja assinatura nunca foi ativada. */
@@ -62,7 +70,10 @@ public class AccountDirectory {
     public record IdleAccount(UUID id, String passwordHash) {
     }
 
-    /** @param role perfil da pessoa nessa empresa */
-    public record ActiveTenant(UUID id, String name, String city, Uf state, Role role) {
+    /**
+     * @param role    perfil da pessoa nessa empresa
+     * @param purgeAt quando os dados serão apagados; nulo se a empresa não foi excluída
+     */
+    public record ActiveTenant(UUID id, String name, String city, Uf state, Role role, Instant purgeAt) {
     }
 }

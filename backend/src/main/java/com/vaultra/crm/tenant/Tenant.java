@@ -8,8 +8,10 @@ import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Table;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
+import java.time.temporal.ChronoUnit;
 
 /**
  * Empresa cliente do SaaS. Todos os dados de negócio referenciam a empresa via {@code tenant_id}.
@@ -17,6 +19,9 @@ import java.time.ZoneId;
 @Entity
 @Table(name = "tenants")
 public class Tenant extends BaseEntity {
+
+    /** Por quanto tempo uma empresa excluída ainda pode ser restaurada. Depois, os dados são apagados. */
+    public static final Duration RETENTION = Duration.ofDays(30);
 
     @Column(nullable = false, length = 160)
     private String name;
@@ -46,6 +51,10 @@ public class Tenant extends BaseEntity {
 
     @Column(name = "current_period_end")
     private Instant currentPeriodEnd;
+
+    /** Quando um administrador excluiu a empresa, que ainda pode ser restaurada. Nulo = em uso. */
+    @Column(name = "archived_at")
+    private Instant archivedAt;
 
     protected Tenant() {
     }
@@ -116,5 +125,27 @@ public class Tenant extends BaseEntity {
 
     public Instant getCurrentPeriodEnd() {
         return currentPeriodEnd;
+    }
+
+    public void archive() {
+        // A precisão do banco: a data informada agora é a mesma lida depois.
+        this.archivedAt = Instant.now().truncatedTo(ChronoUnit.MICROS);
+    }
+
+    public void restore() {
+        this.archivedAt = null;
+    }
+
+    public boolean isArchived() {
+        return archivedAt != null;
+    }
+
+    /** Quando os dados serão apagados; nulo se a empresa não foi excluída. */
+    public Instant getPurgeAt() {
+        return purgeAt(archivedAt);
+    }
+
+    public static Instant purgeAt(Instant archivedAt) {
+        return archivedAt == null ? null : archivedAt.plus(RETENTION);
     }
 }

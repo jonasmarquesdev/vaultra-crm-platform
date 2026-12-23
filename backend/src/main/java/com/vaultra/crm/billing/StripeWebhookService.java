@@ -138,6 +138,11 @@ public class StripeWebhookService {
                 (int) Math.max(seats, 1), periodEnd == null ? null : Instant.ofEpochSecond(periodEnd));
         log.info("Assinatura da empresa {} atualizada: status={}, assentos={}", tenant.getId(),
                 tenant.getSubscriptionStatus(), tenant.getSeatLimit());
+        if (tenant.isArchived() && tenant.getSubscriptionStatus().grantsAccess()) {
+            // Um Checkout aberto antes da exclusão foi pago depois: ninguém paga por uma empresa que vai ser apagada.
+            tenant.restore();
+            log.info("Empresa {} restaurada: a assinatura foi ativada depois da exclusão", tenant.getId());
+        }
         if (previous != SubscriptionStatus.PAST_DUE && tenant.getSubscriptionStatus() == SubscriptionStatus.PAST_DUE) {
             notifyPaymentFailed(tenant);
         }

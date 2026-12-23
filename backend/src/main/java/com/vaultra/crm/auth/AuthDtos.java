@@ -84,13 +84,17 @@ public final class AuthDtos {
             return new MeResponse(user.getId(), user.getName(), user.getEmail(), membership.getRole(),
                     membership.getJobTitle(),
                     new TenantSummary(tenant.getId(), tenant.getName(), tenant.getCity(), tenant.getState(),
-                            tenant.getSubscriptionStatus(), tenant.getSeatLimit(), tenant.getTimezone()),
+                            tenant.getSubscriptionStatus(), tenant.getSeatLimit(), tenant.getTimezone(),
+                            tenant.getPurgeAt()),
                     tenants);
         }
     }
 
-    /** @param city opcional, sempre junto com {@code state} */
+    /**
+     * @param city    opcional, sempre junto com {@code state}
+     * @param purgeAt quando os dados serão apagados; nulo se a empresa não foi excluída
+     */
     public record TenantSummary(UUID id, String name, String city, Uf state, SubscriptionStatus subscriptionStatus,
-                                int seatLimit, String timezone) {
+                                int seatLimit, String timezone, Instant purgeAt) {
     }
 }

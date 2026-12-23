@@ -22,13 +22,13 @@ import java.util.List;
 
 /**
  * Bloqueia o uso do CRM por empresas sem assinatura ativa (HTTP 402), mantendo liberados os endpoints
- * necessários para regularizar a situação: autenticação, cobrança e webhooks.
+ * necessários para regularizar a situação ou encerrar a empresa: autenticação, cobrança, dados da empresa e webhooks.
  */
 @Component
 public class SubscriptionAccessFilter extends OncePerRequestFilter {
 
     private static final List<String> ALWAYS_ALLOWED_PREFIXES = List.of(
-            "/api/auth/", "/api/billing/", "/api/webhooks/", "/actuator/");
+            "/api/auth/", "/api/billing/", "/api/settings/company", "/api/webhooks/", "/actuator/");
 
     private final TenantRepository tenantRepository;
     private final ObjectMapper objectMapper;

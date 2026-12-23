@@ -133,7 +133,8 @@ public class AuthService {
     }
 
     /**
-     * Rotação de refresh token: cada uso revoga o token atual e emite outro, para a mesma empresa.
+     * Rotação de refresh token: cada uso revoga o token atual e emite outro, para a mesma empresa. Numa empresa excluída,
+     * só os administradores continuam, para poder restaurá-la.
      */
     @Transactional(noRollbackFor = BusinessException.class)
     public TokenResponse refresh(String rawRefreshToken) {
@@ -141,8 +142,12 @@ public class AuthService {
         Membership membership = membershipRepository
                 .findByTenantIdAndUserIdAndActiveTrue(current.getTenantId(), current.getUserId())
                 .orElseThrow(AuthService::invalidSession);
+        Tenant tenant = loadTenant(membership.getTenantId());
+        if (tenant.isArchived() && membership.getRole() != Role.ADMIN_EMPRESA) {
+            throw invalidSession();
+        }
         current.revoke();
-        return issueTokens(membership, loadTenant(membership.getTenantId()));
+        return issueTokens(membership, tenant);
     }
 
     /**
