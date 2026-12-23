@@ -82,6 +82,7 @@ Esta página reúne como uma empresa entra no Vaultra, como as pessoas acessam o
 | Atendente | `ATENDENTE` | Atende as conversas do WhatsApp e trabalha os próprios leads e follow-ups. |
 
 - Hoje Vendedor e Atendente têm exatamente as mesmas permissões. A diferença é só o nome (ver A confirmar).
+- O perfil define o acesso. O cargo, como "Gestora comercial", é só informativo (ver Gestão da equipe).
 - O perfil é da pessoa naquela empresa, e não da conta. Mudar o perfil em uma empresa não altera o das outras.
 - Uma empresa pode ter mais de um Administrador.
 - O menu do Vendedor e do Atendente não mostra Equipe nem os itens de Configurações (Empresa, Assinatura, WhatsApp e Serviços).
@@ -118,7 +119,7 @@ Matriz por módulo. Nas linhas abaixo, "enxerga" quer dizer o que o perfil conse
 | Configurações › WhatsApp | Ver e alterar o número | Sim | Não |
 | Seletor de empresa | Trocar entre as empresas de que participa | Sim | Sim |
 | Seletor de empresa | Criar outra empresa | Sim | Não |
-| Equipe | Ver membros, criar, mudar perfil, ativar e desativar | Sim | Não |
+| Equipe | Ver membros, criar, mudar perfil e cargo, ativar e desativar | Sim | Não |
 | Equipe | Escolher responsável e filtrar por responsável (lista de membros ativos) | Sim | Não aparece nas telas; a lista de nomes dos membros ativos fica disponível só pela API |
 | [Assinatura](./assinatura-e-cobranca.md) | Ver situação e assentos em uso | Sim | Sim |
 | Assinatura | Assinar e abrir o portal de pagamento | Sim | Não |
@@ -128,15 +129,21 @@ Matriz por módulo. Nas linhas abaixo, "enxerga" quer dizer o que o perfil conse
 ## Gestão da equipe
 
 - Só o Administrador gerencia a equipe, na tela Equipe.
-- A lista mostra todos os membros, ativos e inativos, em ordem alfabética, com e-mail, perfil, Último acesso ("Nunca acessou" se a pessoa ainda não entrou) e a chave Ativo. A linha do próprio administrador tem a marca "Você".
+- A lista mostra todos os membros, ativos e inativos, em ordem alfabética, com e-mail, cargo, perfil, Último acesso ("Nunca acessou" se a pessoa ainda não entrou) e a chave Ativo. A linha do próprio administrador tem a marca "Você".
 - Criar membro (botão Novo membro):
-  - campos: nome (até 120 caracteres), e-mail, senha inicial (8 a 72 caracteres) e perfil, com Vendedor já selecionado;
+  - campos: nome (até 120 caracteres), e-mail, senha inicial (8 a 72 caracteres), perfil, com Vendedor já selecionado, e cargo, opcional;
   - o e-mail é guardado em minúsculas;
   - o administrador define a senha inicial e a repassa ao novo membro "por um canal seguro". O CRM não envia convite nem e-mail;
   - se o e-mail já tem conta no Vaultra, por estar em outra empresa, a pessoa entra na equipe com a conta que já tem: o nome e a senha digitados são ignorados. O aviso na tela diz que ela "entra com a senha que já usa", sem dizer de qual empresa a conta vem;
   - se a pessoa já está nesta equipe, ativa ou não, a inclusão é recusada: "Esta pessoa já está na equipe. Se estiver inativa, reative-a na lista.";
   - o membro já nasce ativo e ocupa um assento. Sem assento livre, a criação é recusada (ver Assentos).
 - Na tela, o administrador muda o perfil e liga ou desliga Ativo de cada membro. Qualquer perfil pode virar qualquer outro, inclusive Administrador.
+- Cargo:
+  - é um texto livre e opcional, com até 60 caracteres. Não muda o que a pessoa pode ver ou fazer;
+  - só o Administrador define e altera, inclusive o próprio, pelo lápis ao lado do cargo na lista. Salvar vazio remove o cargo;
+  - aparece no rodapé da barra lateral de cada pessoa, sob o nome dela. Sem cargo, o rodapé mostra o perfil;
+  - vale por empresa: quem participa de várias pode ter um cargo em cada uma;
+  - para os outros membros, a mudança aparece quando a tela é recarregada.
 - O administrador não pode alterar o próprio perfil ("Você não pode alterar o próprio perfil") nem desativar a própria conta ("Você não pode desativar a própria conta"). Na tela, esses controles ficam desabilitados na linha "Você".
 - Como nenhum administrador consegue rebaixar ou desativar a si mesmo, a empresa mantém pelo menos um administrador ativo. Há uma exceção, descrita em Limitações atuais.
 - Desativar um membro vale só para esta empresa. O acesso dele às outras não muda. A desativação:
@@ -205,7 +212,7 @@ Matriz por módulo. Nas linhas abaixo, "enxerga" quer dizer o que o perfil conse
 
 - [AuthService](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/auth/AuthService.java) e [AuthDtos](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/auth/AuthDtos.java): cadastro da empresa, login, renovação e saída.
 - [TenantSwitchService](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/auth/TenantSwitchService.java) (`POST /api/auth/switch-tenant` e `POST /api/auth/create-tenant`), [tenant-switcher.tsx](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/frontend/src/features/shell/components/tenant-switcher.tsx), [create-tenant-dialog.tsx](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/frontend/src/features/auth/components/create-tenant-dialog.tsx) e [session-sync.ts](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/frontend/src/features/auth/session-sync.ts): troca e criação de empresa, seletor e aviso às outras abas.
-- [Membership](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/user/Membership.java) e [AccountDirectory](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/user/AccountDirectory.java): vínculo da pessoa com a empresa e consultas que passam de uma empresa.
+- [Membership](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/user/Membership.java) e [AccountDirectory](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/user/AccountDirectory.java): vínculo da pessoa com a empresa (perfil, cargo e situação) e consultas que passam de uma empresa.
 - [TeamService](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/user/TeamService.java), [TeamController](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/user/TeamController.java) e [TeamDtos](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/user/TeamDtos.java): gestão da equipe e assentos.
 - [CompanySettingsController](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/tenant/CompanySettingsController.java) (`PUT /api/settings/company`) e [company-settings-form.tsx](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/frontend/src/features/settings/components/company-settings-form.tsx): cidade e estado da empresa.
 - [Role](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/user/Role.java): perfis.

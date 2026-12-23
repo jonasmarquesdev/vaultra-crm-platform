@@ -208,7 +208,7 @@ erDiagram
 |---|---|
 | `tenants` | name, city, state (UF), timezone, subscription_status, seat_limit, stripe_customer_id, stripe_subscription_id, current_period_end |
 | `users` | name, email (único global), password_hash |
-| `memberships` | tenant_id, user_id (únicos em conjunto), role, active, last_login_at |
+| `memberships` | tenant_id, user_id (únicos em conjunto), role, job_title (cargo, só informativo), active, last_login_at |
 | `refresh_tokens` | tenant_id, user_id, token_hash, expires_at, revoked_at |
 | `pipeline_stages` | tenant_id, name, position, type (`OPEN`/`WON`/`LOST`) |
 | `leads` | tenant_id, owner_id, name, phone (somente dígitos), email, source, status, notes |
