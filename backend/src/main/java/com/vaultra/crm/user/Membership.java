@@ -21,6 +21,8 @@ import java.util.UUID;
 @Table(name = "memberships")
 public class Membership extends TenantScopedEntity {
 
+    static final int JOB_TITLE_MAX = 60;
+
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "user_id", nullable = false, updatable = false)
     private User user;
@@ -28,6 +30,10 @@ public class Membership extends TenantScopedEntity {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private Role role;
+
+    /** Cargo na empresa, só informativo: o acesso vem de {@link #role}. Nulo = não informado. */
+    @Column(name = "job_title", length = JOB_TITLE_MAX)
+    private String jobTitle;
 
     /** Remover alguém da equipe desativa o vínculo; a pessoa e o histórico dela continuam. */
     @Column(nullable = false)
@@ -60,6 +66,15 @@ public class Membership extends TenantScopedEntity {
 
     public void setRole(Role role) {
         this.role = role;
+    }
+
+    public String getJobTitle() {
+        return jobTitle;
+    }
+
+    /** Vazio apaga o cargo. */
+    public void setJobTitle(String jobTitle) {
+        this.jobTitle = jobTitle == null || jobTitle.isBlank() ? null : jobTitle.trim();
     }
 
     public boolean isActive() {

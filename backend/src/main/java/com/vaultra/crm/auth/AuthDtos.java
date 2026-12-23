@@ -71,16 +71,18 @@ public final class AuthDtos {
     }
 
     /**
-     * @param role    perfil na empresa ativa
-     * @param tenant  empresa ativa: todos os dados da sessão são dela
-     * @param tenants empresas em que a pessoa pode entrar, incluindo a ativa
+     * @param role     perfil na empresa ativa
+     * @param jobTitle cargo na empresa ativa, ou nulo
+     * @param tenant   empresa ativa: todos os dados da sessão são dela
+     * @param tenants  empresas em que a pessoa pode entrar, incluindo a ativa
      */
-    public record MeResponse(UUID id, String name, String email, Role role, TenantSummary tenant,
-                             List<ActiveTenant> tenants) {
+    public record MeResponse(UUID id, String name, String email, Role role, String jobTitle,
+                             TenantSummary tenant, List<ActiveTenant> tenants) {
 
         public static MeResponse of(Membership membership, Tenant tenant, List<ActiveTenant> tenants) {
             User user = membership.getUser();
             return new MeResponse(user.getId(), user.getName(), user.getEmail(), membership.getRole(),
+                    membership.getJobTitle(),
                     new TenantSummary(tenant.getId(), tenant.getName(), tenant.getCity(), tenant.getState(),
                             tenant.getSubscriptionStatus(), tenant.getSeatLimit(), tenant.getTimezone()),
                     tenants);

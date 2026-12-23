@@ -335,6 +335,41 @@ class MembershipIT extends IntegrationTest {
                 inA.accessToken()).status()).isEqualTo(200);
     }
 
+    // ---------------------------------------------------------------- cargo
+
+    @Test
+    void cadaEmpresaGuardaOCargoDaPessoa() {
+        Session inA = registerActiveTenant();
+        Session companyB = registerActiveTenant();
+        assertThat(jobTitle(inA)).as("opcional").isNull();
+
+        Response own = api.patch("/api/team/" + inA.userId(), Map.of("jobTitle", " Gestora comercial "), inA.accessToken());
+        assertThat(own.status()).as("o administrador define o próprio cargo").isEqualTo(200);
+        Response added = api.post("/api/team", Map.of("name", "Ignorado", "email", inA.email(), "password", PASSWORD,
+                "role", "VENDEDOR", "jobTitle", "Consultora associada"), companyB.accessToken());
+        assertThat(added.body().path("member").path("jobTitle").asText()).isEqualTo("Consultora associada");
+
+        assertThat(jobTitle(inA)).isEqualTo("Gestora comercial");
+        assertThat(jobTitle(switchTo(inA, companyB.tenantId()))).isEqualTo("Consultora associada");
+    }
+
+    @Test
+    void cargoSoMudaQuandoInformadoEVazioApaga() {
+        Session admin = registerActiveTenant();
+        Session seller = createMember(admin, Role.VENDEDOR);
+        String path = "/api/team/" + seller.userId();
+        api.patch(path, Map.of("jobTitle", "Consultor"), admin.accessToken());
+
+        Response promoted = api.patch(path, Map.of("role", "ATENDENTE"), admin.accessToken());
+        assertThat(promoted.text("jobTitle")).as("mudar o perfil não mexe no cargo").isEqualTo("Consultor");
+        assertThat(api.patch(path, Map.of("jobTitle", "x".repeat(61)), admin.accessToken()).status()).isEqualTo(400);
+        assertThat(api.patch(path, Map.of("jobTitle", "Dono"), seller.accessToken()).status()).isEqualTo(403);
+        assertThat(jobTitle(seller)).isEqualTo("Consultor");
+
+        assertThat(api.patch(path, Map.of("jobTitle", " "), admin.accessToken()).status()).isEqualTo(200);
+        assertThat(jobTitle(seller)).isNull();
+    }
+
     // ---------------------------------------------------------------- criar outra empresa
 
     @Test
@@ -499,6 +534,11 @@ class MembershipIT extends IntegrationTest {
     private Response createLeadFor(Session admin, Session owner) {
         return api.post("/api/leads", Map.of("name", "Lead", "source", "OTHER", "ownerId", owner.userId()),
                 admin.accessToken());
+    }
+
+    /** O que a própria pessoa recebe no perfil, para o rodapé da barra lateral. */
+    private String jobTitle(Session session) {
+        return api.get("/api/auth/me", session.accessToken()).body().path("jobTitle").textValue();
     }
 
     private int seatsUsed(Session session) {

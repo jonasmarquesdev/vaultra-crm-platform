@@ -18,11 +18,14 @@ public final class TeamDtos {
             @NotBlank @Size(max = 120) String name,
             @NotBlank @Email @Size(max = 254) String email,
             @NotBlank @Size(min = 8, max = 72) String password,
-            @NotNull Role role
+            @NotNull Role role,
+            @Size(max = Membership.JOB_TITLE_MAX) String jobTitle
     ) {
     }
 
-    public record UpdateMemberRequest(Role role, Boolean active) {
+    /** Campo ausente não muda. {@code jobTitle} vazio apaga o cargo. */
+    public record UpdateMemberRequest(Role role, Boolean active,
+                                      @Size(max = Membership.JOB_TITLE_MAX) String jobTitle) {
     }
 
     /** @param existingAccount a pessoa já tinha conta e entra com a senha de sempre, não com a informada */
@@ -31,16 +34,18 @@ public final class TeamDtos {
 
     /**
      * @param id          id da pessoa, o mesmo em todas as empresas
+     * @param jobTitle    cargo nesta empresa, ou nulo
      * @param lastLoginAt última entrada nesta empresa
      * @param createdAt   quando entrou na equipe
      */
-    public record MemberResponse(UUID id, String name, String email, Role role, boolean active,
-                                 Instant lastLoginAt, Instant createdAt) {
+    public record MemberResponse(UUID id, String name, String email, Role role, String jobTitle,
+                                 boolean active, Instant lastLoginAt, Instant createdAt) {
 
         public static MemberResponse of(Membership membership) {
             User user = membership.getUser();
             return new MemberResponse(user.getId(), user.getName(), user.getEmail(), membership.getRole(),
-                    membership.isActive(), membership.getLastLoginAt(), membership.getCreatedAt());
+                    membership.getJobTitle(), membership.isActive(), membership.getLastLoginAt(),
+                    membership.getCreatedAt());
         }
     }
 }

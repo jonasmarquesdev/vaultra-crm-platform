@@ -58,9 +58,10 @@ public class TeamService {
         User user = existingId.map(userRepository::getReferenceById)
                 .orElseGet(() -> userRepository.save(new User(request.name().trim(), email,
                         passwordEncoder.encode(request.password()))));
+        Membership membership = new Membership(actor.tenantId(), user, request.role());
+        membership.setJobTitle(request.jobTitle());
         // O flush vem antes da resposta: só com o vínculo gravado o RLS deixa ler o nome de quem já tinha conta.
-        Membership membership = membershipRepository.saveAndFlush(
-                new Membership(actor.tenantId(), user, request.role()));
+        membershipRepository.saveAndFlush(membership);
         return new AddedMemberResponse(MemberResponse.of(membership), existingId.isPresent());
     }
 
@@ -84,6 +85,9 @@ public class TeamService {
                 ensureSeatAvailable(actor.tenantId());
             }
             membership.setActive(request.active());
+        }
+        if (request.jobTitle() != null) {
+            membership.setJobTitle(request.jobTitle());
         }
         return MemberResponse.of(membership);
     }
