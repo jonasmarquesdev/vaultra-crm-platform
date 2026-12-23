@@ -57,6 +57,7 @@ export function HeaderUserMenu({ me }: { me: MeResponse }) {
   );
 }
 
+/** No rodapé da barra lateral, com o cargo da pessoa na empresa ou, sem ele, o perfil de acesso. */
 export function SidebarUserMenu({ me }: { me: MeResponse }) {
   return (
     <SidebarMenu>
@@ -71,7 +72,9 @@ export function SidebarUserMenu({ me }: { me: MeResponse }) {
               />
               <span className="grid flex-1 text-left text-sm leading-tight">
                 <span className="truncate font-medium">{me.name}</span>
-                <span className="truncate text-xs text-sidebar-muted-foreground">{roleLabels[me.role]}</span>
+                <span className="truncate text-xs text-sidebar-muted-foreground">
+                  {me.jobTitle ?? roleLabels[me.role]}
+                </span>
               </span>
               <ChevronsUpDownIcon className="ml-auto size-4 text-sidebar-muted-foreground" />
             </SidebarMenuButton>

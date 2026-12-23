@@ -21,6 +21,7 @@ import { roleLabels, roles } from "@/lib/labels";
 import type { Member, Role, UpdateMemberRequest } from "@/types/api";
 
 import { teamKeys, updateMember, useMembers } from "../api";
+import { JobTitleEditor } from "./job-title-editor";
 import { MemberFormDialog } from "./member-form-dialog";
 
 type UpdateVariables = { member: Member; changes: UpdateMemberRequest };
@@ -75,6 +76,7 @@ export function TeamView() {
             <TableHeader>
               <TableRow>
                 <TableHead>Nome</TableHead>
+                <TableHead>Cargo</TableHead>
                 <TableHead>Perfil</TableHead>
                 <TableHead>Último acesso</TableHead>
                 <TableHead className="pr-4 text-right">Ativo</TableHead>
@@ -90,6 +92,9 @@ export function TeamView() {
                         {member.name} {isSelf && <Badge variant="secondary">Você</Badge>}
                       </p>
                       <p className="text-xs text-muted-foreground">{member.email}</p>
+                    </TableCell>
+                    <TableCell>
+                      <JobTitleEditor member={member} />
                     </TableCell>
                     <TableCell>
                       <Select

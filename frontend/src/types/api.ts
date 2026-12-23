@@ -36,6 +36,8 @@ export type MeResponse = {
   email: string;
   /** Perfil na empresa ativa. */
   role: Role;
+  /** Cargo na empresa ativa, se informado. */
+  jobTitle: string | null;
   /** Empresa ativa: todos os dados da sessão são dela. */
   tenant: TenantSummary;
   /** Inclui a ativa, em ordem alfabética. */
@@ -75,6 +77,7 @@ export type Member = {
   name: string;
   email: string;
   role: Role;
+  jobTitle: string | null;
   active: boolean;
   /** Última entrada nesta empresa. */
   lastLoginAt: string | null;
@@ -86,6 +89,7 @@ export type CreateMemberRequest = {
   email: string;
   password: string;
   role: Role;
+  jobTitle?: string;
 };
 
 /** Com conta existente, o nome e a senha enviados são ignorados: valem os da pessoa. */
@@ -94,6 +98,8 @@ export type AddedMember = { member: Member; existingAccount: boolean };
 export type UpdateMemberRequest = {
   role?: Role;
   active?: boolean;
+  /** Vazio apaga o cargo. */
+  jobTitle?: string;
 };
 
 // Catálogo de interesses/serviços

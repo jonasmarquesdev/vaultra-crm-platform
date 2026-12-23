@@ -23,9 +23,10 @@ import { applyServerErrors } from "@/lib/forms";
 import { roleLabels, roles } from "@/lib/labels";
 
 import { createMember, teamKeys } from "../api";
+import { JOB_TITLE_HINT, JOB_TITLE_PLACEHOLDER } from "../constants";
 import { MEMBER_FORM_FIELDS, memberFormSchema, type MemberFormValues } from "../schemas";
 
-const DEFAULTS: MemberFormValues = { name: "", email: "", password: "", role: "VENDEDOR" };
+const DEFAULTS: MemberFormValues = { name: "", email: "", password: "", role: "VENDEDOR", jobTitle: "" };
 
 export function MemberFormDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const queryClient = useQueryClient();
@@ -58,7 +59,7 @@ export function MemberFormDialog({ open, onOpenChange }: { open: boolean; onOpen
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Novo membro</DialogTitle>
           <DialogDescription>Cada usuário ativo ocupa um assento da assinatura.</DialogDescription>
@@ -126,6 +127,23 @@ export function MemberFormDialog({ open, onOpenChange }: { open: boolean; onOpen
                       ))}
                     </SelectContent>
                   </Select>
+                  <FieldError errors={[fieldState.error]} />
+                </Field>
+              )}
+            />
+            <Controller
+              control={form.control}
+              name="jobTitle"
+              render={({ field, fieldState }) => (
+                <Field data-invalid={fieldState.invalid}>
+                  <FieldLabel htmlFor="member-job-title">Cargo (opcional)</FieldLabel>
+                  <Input
+                    {...field}
+                    id="member-job-title"
+                    placeholder={JOB_TITLE_PLACEHOLDER}
+                    aria-invalid={fieldState.invalid}
+                  />
+                  <FieldDescription>{JOB_TITLE_HINT}</FieldDescription>
                   <FieldError errors={[fieldState.error]} />
                 </Field>
               )}
