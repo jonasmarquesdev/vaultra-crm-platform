@@ -17,7 +17,7 @@ Esta página reúne como uma empresa entra no Vaultra, como as pessoas acessam o
   - o fuso horário `America/Sao_Paulo` (valor padrão), usado, por exemplo, no filtro de follow-ups de hoje;
   - o funil padrão, com cinco etapas (ver [Funil e oportunidades](./funil-e-oportunidades.md));
   - o catálogo inicial de serviços, com os itens ajustados na tela ou os da sugestão escolhida (ver [Catálogo de serviços](./catalogo-de-servicos.md)).
-- O e-mail não pode estar em uso em nenhuma empresa da plataforma: "Já existe uma conta com este e-mail. Para criar mais uma empresa, entre e use "Criar empresa" no menu da empresa." A comparação ignora maiúsculas e minúsculas. Quem já tem conta cria outra empresa por dentro do CRM (ver Várias empresas).
+- O e-mail não pode estar em uso em nenhuma empresa da plataforma: "Já existe uma conta com este e-mail. Se você é administrador, entre e use "Criar empresa" no menu da empresa." A comparação ignora maiúsculas e minúsculas. O administrador de uma empresa cria outra por dentro do CRM (ver Várias empresas).
 - Validações: nome da empresa com até 160 caracteres, nome da pessoa com até 120, e-mail válido com até 254 e senha de 8 a 72 caracteres.
 - Logo após o cadastro, a pessoa já está logada e vai para a tela Assinatura, com o aviso "Empresa criada! Ative a assinatura para liberar o CRM para a equipe."
 
@@ -43,7 +43,7 @@ Esta página reúne como uma empresa entra no Vaultra, como as pessoas acessam o
 
 - Uma pessoa pode participar de várias empresas com a mesma conta. Em cada uma ela tem um perfil próprio: pode ser Administrador em uma e Vendedor em outra.
 - O CRM mostra sempre uma empresa por vez, a empresa ativa. Nome, iniciais e cidade dela ficam no cartão do topo da barra lateral, logo abaixo do logo. Com a barra recolhida, aparecem só as iniciais.
-- O cartão é o seletor: ele abre a lista "Suas empresas", em ordem alfabética, com o perfil e a cidade de cada uma e a atual marcada. No fim da lista fica a opção Criar empresa.
+- O cartão é o seletor: ele abre a lista "Suas empresas", em ordem alfabética, com o perfil e a cidade de cada uma e a atual marcada. Para o Administrador, o fim da lista tem a opção Criar empresa. Para quem não é Administrador e participa de uma empresa só, o cartão não abre nada.
 - A lista traz só as empresas em que a pessoa está ativa, e serve a todos os perfis.
 - Trocar de empresa não pede senha. A tela recarrega no Dashboard da empresa escolhida, com o perfil que a pessoa tem nela. Menu, dados, contadores e notificações passam a ser os dessa empresa.
 - A empresa ativa vale para o navegador inteiro. As outras abas abertas no CRM recarregam sozinhas e também mudam de empresa. Outros navegadores e aparelhos continuam na empresa em que estavam.
@@ -53,9 +53,9 @@ Esta página reúne como uma empresa entra no Vaultra, como as pessoas acessam o
 
 ### Criar outra empresa
 
-- A opção Criar empresa aparece para todos os perfis, porque a conta é da pessoa, e não da empresa em que ela está. Funciona também com a assinatura da empresa atual bloqueada.
+- Só o Administrador cria outra empresa. Vale o perfil na empresa ativa: quem é Administrador em uma e Vendedor em outra só vê a opção Criar empresa enquanto está na primeira. A opção funciona também com a assinatura da empresa atual bloqueada.
 - O formulário pede só o nome da empresa e a área de atuação, com a sugestão inicial do catálogo, como no cadastro. Nome, e-mail e senha são os da conta.
-- A empresa nasce igual à do cadastro público: assinatura em Aguardando ativação, 3 assentos, funil padrão e catálogo inicial. Quem a cria é o Administrador.
+- A empresa nasce igual à do cadastro público: assinatura em Aguardando ativação, 3 assentos, funil padrão e catálogo inicial. Quem a cria é o Administrador dela.
 - A pessoa já sai dentro da empresa nova, na tela Assinatura, com o aviso "Empresa criada! Ative a assinatura para liberar o CRM para a equipe."
 - Nada muda nas outras empresas: perfil, dados, equipe e assinatura de cada uma continuam separados. A equipe da empresa atual não é avisada.
 
@@ -116,6 +116,8 @@ Matriz por módulo. Nas linhas abaixo, "enxerga" quer dizer o que o perfil conse
 | Atendimento | Iniciar conversa a partir de um lead | Qualquer lead | Leads que enxerga |
 | Configurações › Empresa | Alterar a cidade e o estado | Sim | Não; vê a cidade na barra lateral |
 | Configurações › WhatsApp | Ver e alterar o número | Sim | Não |
+| Seletor de empresa | Trocar entre as empresas de que participa | Sim | Sim |
+| Seletor de empresa | Criar outra empresa | Sim | Não |
 | Equipe | Ver membros, criar, mudar perfil, ativar e desativar | Sim | Não |
 | Equipe | Escolher responsável e filtrar por responsável (lista de membros ativos) | Sim | Não aparece nas telas; a lista de nomes dos membros ativos fica disponível só pela API |
 | [Assinatura](./assinatura-e-cobranca.md) | Ver situação e assentos em uso | Sim | Sim |
@@ -183,8 +185,9 @@ Matriz por módulo. Nas linhas abaixo, "enxerga" quer dizer o que o perfil conse
 - Não é possível excluir um usuário, só desativá-lo.
 - Desativar um membro não redistribui os registros dele. O administrador precisa reatribuí-los um a um.
 - Mudança de perfil e desativação levam até 15 minutos para valer. Nesse intervalo, um administrador rebaixado ainda consegue executar ações de administrador, inclusive mudar o perfil de outros administradores. Se ele rebaixar quem o rebaixou, a empresa fica sem administrador.
+- Quem só é Vendedor ou Atendente não consegue criar a própria empresa com o mesmo e-mail: a opção não aparece para ele, e o cadastro público recusa o e-mail.
 - Quem foi desativado em todas as empresas de que participava fica sem acesso e também não consegue criar outra com o mesmo e-mail: o login é recusado, e o cadastro público diz que a conta já existe.
-- Não há limite de empresas por pessoa, nem forma de excluir uma empresa criada.
+- Não há limite de empresas por administrador, nem forma de excluir uma empresa criada.
 - Incluir na equipe quem já tem conta vale na hora, sem a pessoa aceitar antes. Ela também não consegue sair sozinha de uma empresa: depende do administrador.
 - Não há limite de tentativas de login.
 - Não há opção para o usuário encerrar as sessões em todos os dispositivos.

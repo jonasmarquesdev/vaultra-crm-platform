@@ -102,9 +102,10 @@ O RLS protege contra erros de lógica na aplicação. Ele não protege contra SQ
   emite um par novo, com o perfil do vínculo com ela. O JWT anterior continua válido até vencer, mas só para a
   empresa anterior. Empresa inexistente e empresa sem vínculo ativo recebem a mesma resposta: 404
   (`TENANT_UNAVAILABLE`), e a sessão atual continua.
-- **Criação de empresa por quem já tem conta**: `POST /api/auth/create-tenant` recebe o refresh token, o nome e o
-  catálogo inicial. Exige uma sessão que ainda renovaria (vínculo ativo com a empresa atual) e devolve tokens da
-  empresa nova, com o perfil `ADMIN_EMPRESA`. Fica fora do bloqueio por assinatura, como todo o `/api/auth`.
+- **Criação de outra empresa**: `POST /api/auth/create-tenant` recebe o refresh token, o nome e o catálogo inicial.
+  Exige vínculo ativo com a empresa atual e o perfil `ADMIN_EMPRESA` nela, conferido no banco (403 para os outros
+  perfis, sem encerrar a sessão), e devolve tokens da empresa nova. Fica fora do bloqueio por assinatura, como todo
+  o `/api/auth`.
 - **Rotas de sessão** (login, cadastro, refresh, troca, criação de empresa e logout) ignoram o `Authorization`: a
   empresa vem do refresh token, do e-mail ou é criada ali, e não de um JWT que o cliente ainda esteja enviando.
 - **Outras abas**: os cookies valem para o navegador inteiro. Login, cadastro, troca e criação avisam as outras abas por
@@ -121,7 +122,7 @@ O RLS protege contra erros de lógica na aplicação. Ele não protege contra SQ
 | Conversas (WhatsApp) | inbox compartilhada da empresa | inbox compartilhada da empresa |
 | Dashboard | empresa inteira + desempenho por membro | só os próprios números |
 | Ver o status da assinatura | sim | sim |
-| Equipe, contratar ou alterar a assinatura, dados da empresa, config. WhatsApp | sim | não (403) |
+| Equipe, contratar ou alterar a assinatura, dados da empresa, config. WhatsApp, criar outra empresa | sim | não (403) |
 
 Regras completas de cada perfil, da sessão e da gestão da equipe:
 [Equipe, perfis e acesso](../regras-de-negocio/equipe-perfis-e-acesso.md).
