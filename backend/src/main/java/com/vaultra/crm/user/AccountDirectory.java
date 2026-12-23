@@ -10,8 +10,8 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Consultas sobre a pessoa que atravessam empresas, pelas funções SECURITY DEFINER da migration V8. Elas devolvem só
- * o necessário: o id da conta e as empresas em que a própria pessoa pode entrar.
+ * Consultas sobre a pessoa que atravessam empresas, pelas funções SECURITY DEFINER das migrations (V8 em diante). Elas
+ * devolvem só o necessário.
  */
 @Component
 public class AccountDirectory {
@@ -30,6 +30,15 @@ public class AccountDirectory {
                 .findFirst();
     }
 
+    /** Conta que existe, mas não está ativa em nenhuma empresa. Vazio também quando o e-mail não tem conta. */
+    public Optional<IdleAccount> findAccountWithoutTenant(String email) {
+        return jdbc.sql("select user_id, password_hash from app_account_without_tenant(:email)")
+                .param("email", email)
+                .query((rs, rowNum) -> new IdleAccount(rs.getObject("user_id", UUID.class),
+                        rs.getString("password_hash")))
+                .optional();
+    }
+
     /**
      * Empresas em que a pessoa tem vínculo ativo, em ordem alfabética.
      *
@@ -42,6 +51,10 @@ public class AccountDirectory {
                         rs.getString("city"), rs.getString("state") == null ? null : Uf.valueOf(rs.getString("state")),
                         Role.valueOf(rs.getString("role"))))
                 .list();
+    }
+
+    /** @param passwordHash para conferir a senha antes de usar a conta; nunca sai da API */
+    public record IdleAccount(UUID id, String passwordHash) {
     }
 
     /** @param role perfil da pessoa nessa empresa */

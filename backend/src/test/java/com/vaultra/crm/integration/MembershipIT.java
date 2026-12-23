@@ -370,6 +370,46 @@ class MembershipIT extends IntegrationTest {
         assertThat(jobTitle(seller)).isNull();
     }
 
+    // ---------------------------------------------------------------- conta sem nenhuma empresa
+
+    @Test
+    void quemFicouSemEmpresaAbreAPropriaComAMesmaContaESenha() {
+        Session admin = registerActiveTenant();
+        Session person = createMember(admin, Role.VENDEDOR);
+        setActive(admin, person, false);
+
+        Response wrongPassword = register(person.email(), "outra-senha-123");
+        assertThat(wrongPassword.status()).isEqualTo(409);
+        assertThat(wrongPassword.text("code")).isEqualTo("EMAIL_IN_USE");
+
+        Response created = register(person.email().toUpperCase(), PASSWORD);
+        assertThat(created.status()).as(created.toString()).isEqualTo(201);
+        JsonNode user = created.body().path("user");
+        assertThat(user.path("id").asText()).isEqualTo(person.userId().toString());
+        assertThat(user.path("name").asText()).as("vale o nome da conta").isEqualTo("Membro VENDEDOR");
+        assertThat(user.path("role").asText()).isEqualTo("ADMIN_EMPRESA");
+        assertThat(names(user.path("tenants"))).containsExactly("Empresa da pessoa");
+
+        assertThat(login(person.email()).tenantId()).isNotEqualTo(admin.tenantId());
+        assertThat(register(person.email(), PASSWORD).status()).as("agora ela participa de uma").isEqualTo(409);
+    }
+
+    @Test
+    void cadastroPublicoNaoAceitaQuemAindaParticipaDeAlgumaEmpresa() {
+        Session admin = registerActiveTenant();
+        Session seller = createMember(admin, Role.VENDEDOR);
+
+        Response ofSeller = register(seller.email(), PASSWORD);
+        Response ofAdmin = register(admin.email(), PASSWORD);
+
+        assertThat(ofSeller.text("code")).isEqualTo("EMAIL_IN_USE");
+        assertThat(ofAdmin.text("detail")).as("a resposta não revela a situação da conta")
+                .isEqualTo(ofSeller.text("detail"))
+                .isEqualTo(register(seller.email(), "outra-senha-123").text("detail"));
+        assertThat(jdbc.sql("select count(*) from memberships where user_id = :user").param("user", seller.userId())
+                .query(Integer.class).single()).isEqualTo(1);
+    }
+
     // ---------------------------------------------------------------- criar outra empresa
 
     @Test
@@ -510,6 +550,11 @@ class MembershipIT extends IntegrationTest {
     }
 
     // ---------------------------------------------------------------- apoio
+
+    private Response register(String email, String password) {
+        return api.post("/api/auth/register", Map.of("companyName", "Empresa da pessoa", "name", "Ignorado",
+                "email", email, "password", password), null);
+    }
 
     private Response addToTeam(Session admin, String email, Role role) {
         return api.post("/api/team", Map.of("name", "Ignorado", "email", email, "password", PASSWORD,

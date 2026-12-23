@@ -18,6 +18,7 @@ import com.vaultra.crm.security.TenantScope;
 import com.vaultra.crm.tenant.Tenant;
 import com.vaultra.crm.tenant.TenantRepository;
 import com.vaultra.crm.user.AccountDirectory;
+import com.vaultra.crm.user.AccountDirectory.IdleAccount;
 import com.vaultra.crm.user.Membership;
 import com.vaultra.crm.user.MembershipRepository;
 import com.vaultra.crm.user.Role;
@@ -38,6 +39,7 @@ import java.time.Instant;
 import java.util.Base64;
 import java.util.HexFormat;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 @Service
@@ -82,18 +84,35 @@ public class AuthService {
     /**
      * Cria a empresa (assinatura INCOMPLETE), o primeiro usuário como ADMIN_EMPRESA, o funil padrão e o catálogo
      * inicial de interesses (itens editados no cadastro, o preset escolhido ou o padrão).
+     * <p>
+     * Quem já tem conta, mas não está ativo em nenhuma empresa, também se cadastra por aqui, com a senha de sempre: a
+     * empresa nova fica na conta que já existe, que mantém o nome.
      */
     @Transactional
     public TokenResponse register(RegisterRequest request) {
         String email = request.email().trim().toLowerCase();
-        if (accountDirectory.findUserIdByEmail(email).isPresent()) {
-            throw new BusinessException("EMAIL_IN_USE", "Já existe uma conta com este e-mail. Se você é "
-                    + "administrador, entre e use \"Criar empresa\" no menu da empresa.", HttpStatus.CONFLICT);
-        }
+        Optional<UUID> existingId = findExistingAccount(email, request.password());
         Tenant tenant = openTenant(request.companyName(), request.catalogPreset(), request.catalogItems());
-        User user = userRepository.save(new User(request.name().trim(), email,
-                passwordEncoder.encode(request.password())));
+        User user = existingId.map(userRepository::getReferenceById)
+                .orElseGet(() -> userRepository.save(new User(request.name().trim(), email,
+                        passwordEncoder.encode(request.password()))));
         return enterAsAdmin(user, tenant);
+    }
+
+    /**
+     * Vazio se o e-mail está livre. A recusa é a mesma para senha errada e para quem ainda participa de alguma empresa:
+     * a resposta não revela a situação da conta.
+     */
+    private Optional<UUID> findExistingAccount(String email, String password) {
+        if (accountDirectory.findUserIdByEmail(email).isEmpty()) {
+            return Optional.empty();
+        }
+        return Optional.of(accountDirectory.findAccountWithoutTenant(email)
+                .filter(account -> passwordEncoder.matches(password, account.passwordHash()))
+                .map(IdleAccount::id)
+                .orElseThrow(() -> new BusinessException("EMAIL_IN_USE", "Já existe uma conta com este e-mail. Se você "
+                        + "é administrador, entre e use \"Criar empresa\" no menu da empresa. Se não participa mais de "
+                        + "nenhuma empresa, cadastre com a senha que já usava.", HttpStatus.CONFLICT)));
     }
 
     /** Quem participa de várias empresas entra na última usada e troca pelo seletor (ver {@link TenantSwitchService}). */
