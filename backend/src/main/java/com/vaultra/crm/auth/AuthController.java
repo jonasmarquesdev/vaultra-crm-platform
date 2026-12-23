@@ -12,6 +12,7 @@ import com.vaultra.crm.catalog.CatalogPreset;
 import com.vaultra.crm.security.AuthenticatedUser;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -67,6 +68,14 @@ public class AuthController {
     @ResponseStatus(HttpStatus.CREATED)
     public TokenResponse createTenant(@Valid @RequestBody CreateTenantRequest request) {
         return tenantSwitchService.createAndEnter(request);
+    }
+
+    /** A pessoa sai da empresa ativa e entra na próxima de que participa. Se não houver outra, responde 204: sem sessão. */
+    @PostMapping("/leave-team")
+    public ResponseEntity<TokenResponse> leaveTeam(@Valid @RequestBody RefreshRequest request) {
+        return tenantSwitchService.leaveTeam(request.refreshToken())
+                .map(ResponseEntity::ok)
+                .orElseGet(() -> ResponseEntity.noContent().build());
     }
 
     @PostMapping("/logout")

@@ -1,7 +1,9 @@
 package com.vaultra.crm.user;
 
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 
 import java.util.List;
@@ -27,6 +29,18 @@ public interface MembershipRepository extends JpaRepository<Membership, UUID> {
     List<Membership> findAllByTenantIdOrderByUserNameAsc(UUID tenantId);
 
     List<Membership> findAllByTenantIdAndRoleAndActiveTrue(UUID tenantId, Role role);
+
+    /**
+     * Administradores ativos, com as linhas bloqueadas até o fim da transação: quem sai ao mesmo tempo espera, e a
+     * empresa não fica sem nenhum. A ordem fixa evita deadlock.
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("""
+            select m from Membership m
+            where m.tenantId = :tenantId and m.role = com.vaultra.crm.user.Role.ADMIN_EMPRESA and m.active = true
+            order by m.id
+            """)
+    List<Membership> lockActiveAdmins(UUID tenantId);
 
     boolean existsByTenantIdAndUserId(UUID tenantId, UUID userId);
 

@@ -15,6 +15,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -540,6 +542,82 @@ class MembershipIT extends IntegrationTest {
                 .query(Integer.class).single()).isEqualTo(1);
     }
 
+    // ---------------------------------------------------------------- sair da empresa
+
+    @Test
+    void quemSaiEntraNaOutraEmpresaELiberaOAssento() {
+        Session companyA = registerActiveTenant();
+        Session companyB = registerActiveTenant();
+        Session inA = createMember(companyA, Role.VENDEDOR);
+        addToTeam(companyB, inA.email(), Role.ATENDENTE);
+        UUID lead = createLead(inA, "Lead de quem saiu", null);
+        Session otherDevice = login(inA.email());
+
+        // O access token é da empresa de que a pessoa sai e não pode prender a entrada na outra.
+        Response left = api.post("/api/auth/leave-team", Map.of("refreshToken", inA.refreshToken()), inA.accessToken());
+
+        assertThat(left.status()).as(left.toString()).isEqualTo(200);
+        assertThat(tenantIdOf(left)).isEqualTo(companyB.tenantId());
+        assertThat(left.body().path("user").path("role").asText()).isEqualTo("ATENDENTE");
+        assertThat(left.body().path("user").path("tenants")).hasSize(1);
+        assertThat(refresh(inA).status()).isEqualTo(401);
+        assertThat(refresh(otherDevice).status()).as("as outras sessões nesta empresa também param").isEqualTo(401);
+        assertThat(seatsUsed(companyA)).isEqualTo(1);
+        assertThat(api.get("/api/leads/" + lead, companyA.accessToken()).body().path("owner").path("name").asText())
+                .as("o histórico fica").isEqualTo("Membro VENDEDOR");
+
+        setActive(companyA, inA, true);
+        assertThat(tenantIds(login(inA.email()))).contains(companyA.tenantId());
+    }
+
+    @Test
+    void quemSaiDaUnicaEmpresaFicaSemSessao() {
+        Session admin = registerActiveTenant();
+        Session seller = createMember(admin, Role.VENDEDOR);
+        // Sair não depende da assinatura.
+        setSubscription(admin.tenantId(), "CANCELED", 3);
+
+        Response left = leaveTeam(seller);
+
+        assertThat(left.status()).as(left.toString()).isEqualTo(204);
+        assertThat(refresh(seller).status()).isEqualTo(401);
+        assertThat(leaveTeam(seller).status()).isEqualTo(401);
+        assertThat(api.post("/api/auth/login", Map.of("email", seller.email(), "password", PASSWORD), null).status())
+                .isEqualTo(401);
+        assertThat(register(seller.email(), PASSWORD).status()).as("ainda pode abrir a própria").isEqualTo(201);
+    }
+
+    @Test
+    void oUnicoAdministradorNaoSai() {
+        Session admin = registerActiveTenant();
+        Session other = createMember(admin, Role.VENDEDOR);
+
+        Response refused = leaveTeam(admin);
+        assertThat(refused.status()).isEqualTo(409);
+        assertThat(refused.text("code")).isEqualTo("LAST_ADMIN");
+        assertThat(refresh(admin).status()).as("a recusa mantém a sessão").isEqualTo(200);
+
+        api.patch("/api/team/" + other.userId(), Map.of("role", "ADMIN_EMPRESA"), admin.accessToken());
+        assertThat(leaveTeam(login(admin.email())).status()).isEqualTo(204);
+        assertThat(leaveTeam(login(other.email())).text("code")).isEqualTo("LAST_ADMIN");
+    }
+
+    @Test
+    void doisAdministradoresSaindoAoMesmoTempoNaoDeixamAEmpresaSemNenhum() {
+        for (int attempt = 0; attempt < 5; attempt++) {
+            Session first = registerActiveTenant();
+            Session second = createMember(first, Role.ADMIN_EMPRESA);
+
+            List<Integer> statuses = Stream.of(first, second)
+                    .map(admin -> CompletableFuture.supplyAsync(() -> leaveTeam(admin).status()))
+                    .toList().stream()
+                    .map(CompletableFuture::join)
+                    .toList();
+
+            assertThat(statuses).containsExactlyInAnyOrder(204, 409);
+        }
+    }
+
     // ---------------------------------------------------------------- responsáveis
 
     @Test
@@ -594,6 +672,10 @@ class MembershipIT extends IntegrationTest {
         Map<String, Object> body = new HashMap<>(company);
         body.put("refreshToken", session.refreshToken());
         return api.post("/api/auth/create-tenant", body, null);
+    }
+
+    private Response leaveTeam(Session session) {
+        return api.post("/api/auth/leave-team", Map.of("refreshToken", session.refreshToken()), null);
     }
 
     private static UUID tenantIdOf(Response sessionResponse) {

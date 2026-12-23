@@ -206,6 +206,33 @@ public class AuthService {
         return enterAsAdmin(userRepository.getReferenceById(userId), tenant);
     }
 
+    /**
+     * A pessoa sai da equipe da empresa da sessão. É o mesmo que um administrador desativá-la: libera o assento e mantém
+     * os registros no nome dela. As outras sessões dela nesta empresa param na próxima renovação.
+     */
+    @Transactional(noRollbackFor = BusinessException.class)
+    Departure leaveTeam(String rawRefreshToken) {
+        RefreshToken current = loadUsable(rawRefreshToken);
+        Membership membership = membershipRepository
+                .findByTenantIdAndUserIdAndActiveTrue(current.getTenantId(), current.getUserId())
+                .orElseThrow(AuthService::invalidSession);
+        if (membership.getRole() == Role.ADMIN_EMPRESA
+                && membershipRepository.lockActiveAdmins(current.getTenantId()).size() < 2) {
+            throw new BusinessException("LAST_ADMIN", "Você é o único administrador desta empresa. Antes de sair, torne "
+                    + "outra pessoa administradora na tela Equipe.", HttpStatus.CONFLICT);
+        }
+        membership.setActive(false);
+        // Flush: a próxima empresa é procurada por SQL e não pode ser esta.
+        membershipRepository.saveAndFlush(membership);
+        current.revoke();
+        return new Departure(current.getUserId(),
+                tenantLookup.byLoginEmail(membership.getUser().getEmail()).orElse(null));
+    }
+
+    /** @param nextTenantId empresa que o login abriria agora; nulo se a pessoa não participa de mais nenhuma */
+    record Departure(UUID userId, UUID nextTenantId) {
+    }
+
     /** Cria a empresa com o funil e o catálogo iniciais e passa a transação para ela. */
     private Tenant openTenant(String name, CatalogPreset catalogPreset, List<String> catalogItems) {
         Tenant tenant = tenantRepository.save(new Tenant(name.trim(),

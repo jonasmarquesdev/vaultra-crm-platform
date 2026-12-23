@@ -4,10 +4,11 @@ import com.vaultra.crm.auth.AuthDtos.CreateTenantRequest;
 import com.vaultra.crm.auth.AuthDtos.TokenResponse;
 import org.springframework.stereotype.Service;
 
+import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Troca da empresa ativa sem novo login, para uma que já existe ou para uma recém-criada.
+ * Troca da empresa ativa sem novo login: para uma que já existe, para uma recém-criada ou ao sair da equipe da atual.
  * <p>
  * São duas transações porque, com o RLS, cada uma pertence a uma única empresa: o token antigo é revogado na atual e o
  * novo é gravado na de destino. O acesso é conferido antes de revogar, então um pedido recusado mantém a sessão. Se a
@@ -30,5 +31,12 @@ public class TenantSwitchService {
     public TokenResponse createAndEnter(CreateTenantRequest request) {
         UUID userId = authService.leaveToNewTenant(request.refreshToken());
         return authService.createTenant(userId, request);
+    }
+
+    /** @return a sessão na próxima empresa da pessoa, ou vazio se aquela era a única */
+    public Optional<TokenResponse> leaveTeam(String rawRefreshToken) {
+        AuthService.Departure departure = authService.leaveTeam(rawRefreshToken);
+        return Optional.ofNullable(departure.nextTenantId())
+                .map(tenantId -> authService.enterTenant(departure.userId(), tenantId));
     }
 }

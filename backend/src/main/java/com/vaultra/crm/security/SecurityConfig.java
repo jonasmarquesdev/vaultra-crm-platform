@@ -45,6 +45,7 @@ public class SecurityConfig {
             "/api/auth/refresh",
             "/api/auth/switch-tenant",
             "/api/auth/create-tenant",
+            "/api/auth/leave-team",
             "/api/auth/logout"
     };
 
@@ -78,7 +79,7 @@ public class SecurityConfig {
 
     /**
      * Nos endpoints de sessão o access token é ignorado. Ele é da empresa atual e prenderia a transação a ela
-     * ({@link TenantScope}), mas o login, a troca e a criação de empresa gravam em outra.
+     * ({@link TenantScope}), mas o login, a troca, a criação e a saída de empresa gravam em outra.
      */
     private static BearerTokenResolver bearerTokenResolver() {
         DefaultBearerTokenResolver resolver = new DefaultBearerTokenResolver();
