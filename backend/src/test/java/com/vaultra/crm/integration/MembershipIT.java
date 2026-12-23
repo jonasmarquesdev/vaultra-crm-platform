@@ -490,6 +490,30 @@ class MembershipIT extends IntegrationTest {
     }
 
     @Test
+    void soUmaEmpresaAguardandoAtivacaoPorAdministrador() {
+        Session inA = registerTenant();
+        Session companyB = registerTenant();
+
+        Response refused = requestNewTenant(inA, Map.of("companyName", "Não deveria existir"));
+        assertThat(refused.status()).isEqualTo(409);
+        assertThat(refused.text("code")).isEqualTo("PENDING_TENANT");
+
+        setSubscription(inA.tenantId(), "ACTIVE", 3);
+        setSubscription(companyB.tenantId(), "ACTIVE", 3);
+        addToTeam(companyB, inA.email(), Role.VENDEDOR);
+        setSubscription(companyB.tenantId(), "INCOMPLETE", 3);
+        Response second = requestNewTenant(inA, Map.of("companyName", "Segunda"));
+        assertThat(second.status()).as("a de outra pessoa não conta, e a recusa mantém a sessão").isEqualTo(201);
+
+        // A segunda ainda não foi ativada: vale também a partir da primeira, que está em dia.
+        Session backInA = switchTo(login(inA.email()), inA.tenantId());
+        assertThat(requestNewTenant(backInA, Map.of("companyName", "Terceira")).text("code"))
+                .isEqualTo("PENDING_TENANT");
+        setSubscription(tenantIdOf(second), "ACTIVE", 3);
+        assertThat(requestNewTenant(backInA, Map.of("companyName", "Terceira")).status()).isEqualTo(201);
+    }
+
+    @Test
     void dadosInvalidosNaoCriamEmpresaNemDerrubamASessao() {
         Session inA = registerActiveTenant();
 
@@ -570,6 +594,10 @@ class MembershipIT extends IntegrationTest {
         Map<String, Object> body = new HashMap<>(company);
         body.put("refreshToken", session.refreshToken());
         return api.post("/api/auth/create-tenant", body, null);
+    }
+
+    private static UUID tenantIdOf(Response sessionResponse) {
+        return UUID.fromString(sessionResponse.body().path("user").path("tenant").path("id").asText());
     }
 
     private Response refresh(Session session) {

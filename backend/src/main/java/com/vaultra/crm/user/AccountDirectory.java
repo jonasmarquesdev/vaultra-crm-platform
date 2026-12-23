@@ -53,6 +53,11 @@ public class AccountDirectory {
                 .list();
     }
 
+    /** Empresas que a pessoa administra e cuja assinatura nunca foi ativada. */
+    public long countPendingTenantsOf(UUID userId) {
+        return jdbc.sql("select app_pending_tenants_of_admin(:user)").param("user", userId).query(Long.class).single();
+    }
+
     /** @param passwordHash para conferir a senha antes de usar a conta; nunca sai da API */
     public record IdleAccount(UUID id, String passwordHash) {
     }

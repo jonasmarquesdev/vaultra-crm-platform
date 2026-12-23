@@ -174,7 +174,8 @@ public class AuthService {
 
     /**
      * Primeira metade da criação de outra empresa, na transação da atual: confere o perfil e revoga o token. Só o
-     * administrador da empresa ativa cria outra. O perfil vem do banco, e não do access token, que pode estar defasado.
+     * administrador da empresa ativa cria outra, e uma por vez até ativar a assinatura. O perfil vem do banco, e não do
+     * access token, que pode estar defasado.
      *
      * @return a pessoa dona da sessão
      */
@@ -187,6 +188,12 @@ public class AuthService {
         if (membership.getRole() != Role.ADMIN_EMPRESA) {
             throw new BusinessException("FORBIDDEN", "Apenas o administrador pode criar outra empresa",
                     HttpStatus.FORBIDDEN);
+        }
+        // Sem cobrança (ambiente local), nenhuma assinatura chega a ser ativada: o limite só atrapalharia.
+        if (properties.billing().enforceSubscription()
+                && accountDirectory.countPendingTenantsOf(current.getUserId()) > 0) {
+            throw new BusinessException("PENDING_TENANT", "Você já tem uma empresa aguardando ativação. Ative a "
+                    + "assinatura dela antes de criar outra.", HttpStatus.CONFLICT);
         }
         current.revoke();
         return current.getUserId();
