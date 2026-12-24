@@ -76,7 +76,7 @@ public class DealService {
         deal.setOwner(resolveOwner(user, request.ownerId() == null ? user.userId() : request.ownerId()));
         dealRepository.save(deal);
         registerWin(user, deal, false);
-        return DealResponse.of(deal);
+        return flushed(deal);
     }
 
     @Transactional
@@ -96,7 +96,7 @@ public class DealService {
             deal.setOwner(resolveOwner(user, request.ownerId()));
         }
         registerWin(user, deal, alreadyWon);
-        return DealResponse.of(deal);
+        return flushed(deal);
     }
 
     /** Movimentação no Kanban do funil. */
@@ -106,6 +106,12 @@ public class DealService {
         boolean alreadyWon = isWon(deal);
         deal.moveTo(pipelineService.get(user.tenantId(), stageId));
         registerWin(user, deal, alreadyWon);
+        return flushed(deal);
+    }
+
+    /** Grava antes de responder: só no flush a oportunidade recebe as datas de criação e de atualização. */
+    private DealResponse flushed(Deal deal) {
+        dealRepository.flush();
         return DealResponse.of(deal);
     }
 

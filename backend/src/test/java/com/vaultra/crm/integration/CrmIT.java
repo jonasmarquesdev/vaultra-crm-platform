@@ -95,10 +95,15 @@ class CrmIT extends IntegrationTest {
                 Map.of("stageId", stages.get(3).path("id").asText()), admin.accessToken());
         assertThat(won.status()).isEqualTo(200);
         assertThat(won.body().path("closedAt").isNull()).isFalse();
+        assertThat(updatedAt(won)).as("mover conta como mudança já na resposta").isAfter(updatedAt(deal));
 
         Response reopened = api.patch("/api/deals/" + deal.text("id") + "/stage",
                 Map.of("stageId", stages.get(1).path("id").asText()), admin.accessToken());
         assertThat(reopened.body().path("closedAt").isNull()).isTrue();
+
+        Response edited = api.put("/api/deals/" + deal.text("id"), Map.of("title", "Consultoria semestral",
+                "leadId", leadId, "value", 6000), admin.accessToken());
+        assertThat(updatedAt(edited)).as("editar também").isAfter(updatedAt(reopened));
 
         Response board = api.get("/api/deals?leadId=" + leadId, admin.accessToken());
         assertThat(board.body().size()).isEqualTo(1);
@@ -206,6 +211,10 @@ class CrmIT extends IntegrationTest {
         Response response = api.post("/api/follow-ups", body, session.accessToken());
         assertThat(response.status()).as(response.toString()).isEqualTo(201);
         return response.text("id");
+    }
+
+    private static Instant updatedAt(Response deal) {
+        return Instant.parse(deal.text("updatedAt"));
     }
 
     private static List<String> ids(JsonNode array) {
