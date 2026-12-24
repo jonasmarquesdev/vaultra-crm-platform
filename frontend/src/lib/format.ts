@@ -103,6 +103,26 @@ export function formatRelative(value: string | null | undefined): string {
   return formatDate(value);
 }
 
+const calendarDay = new Intl.DateTimeFormat("en-CA", {
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  timeZone: DISPLAY_TIME_ZONE,
+});
+
+/** Dias de calendário desde a data, sem hora: "hoje", "ontem", "há 12 dias". */
+export function formatDaysAgo(value: string): string {
+  const [today, day] = [new Date(), new Date(value)].map((instant) => Date.parse(calendarDay.format(instant)));
+  const days = Math.round((today - day) / 86_400_000);
+  if (days <= 0) return "hoje";
+  return days === 1 ? "ontem" : `há ${formatNumber(days)} dias`;
+}
+
+/** Se uma data "pura" (yyyy-MM-dd) já passou. A de hoje ainda não passou. */
+export function isPastDay(value: string): boolean {
+  return value < calendarDay.format(new Date());
+}
+
 /** Exibe telefones armazenados só com dígitos (E.164 sem "+"), com máscara para números do Brasil. */
 export function formatPhone(digits: string | null | undefined): string {
   if (!digits) {

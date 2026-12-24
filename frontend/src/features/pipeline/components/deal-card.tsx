@@ -2,11 +2,13 @@
 
 import { useDraggable } from "@dnd-kit/core";
 import { CSS } from "@dnd-kit/utilities";
-import { CalendarIcon, GripVerticalIcon, TagIcon, UserIcon } from "lucide-react";
+import { CalendarIcon, ClockIcon, TagIcon, UserRoundIcon } from "lucide-react";
 import type { ComponentProps } from "react";
 
+import { PersonAvatar } from "@/components/person-avatar";
+import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
-import { formatCurrency, formatDate } from "@/lib/format";
+import { formatCurrency, formatDate, formatDateTime, formatDaysAgo, isPastDay } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { Deal } from "@/types/api";
 
@@ -18,6 +20,10 @@ type DealCardContentProps = {
 
 /** Visual do card; reutilizado no DragOverlay. */
 export function DealCardContent({ deal, dragging, overlay, className, ...props }: DealCardContentProps) {
+  const { title, value, lead, interest, owner, expectedCloseDate, closedAt, updatedAt } = deal;
+  // Negócio fechado não atrasa, mesmo que tenha fechado depois da previsão.
+  const overdue = expectedCloseDate !== null && closedAt === null && isPastDay(expectedCloseDate);
+
   return (
     <Card
       className={cn(
@@ -28,33 +34,39 @@ export function DealCardContent({ deal, dragging, overlay, className, ...props }
       )}
       {...props}
     >
-      <div className="flex items-start justify-between gap-2">
-        <p className="leading-snug font-medium">{deal.title}</p>
-        <GripVerticalIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
-      </div>
-      <p className="font-semibold tabular-nums">{formatCurrency(deal.value)}</p>
-      <div className="grid gap-1 text-xs text-muted-foreground">
-        <span className="truncate">{deal.lead.name}</span>
-        {deal.interest && (
-          <span className="flex items-center gap-1 truncate">
-            <TagIcon className="size-3 shrink-0" />
-            <span className="truncate">{deal.interest.name}</span>
-          </span>
+      <div className="grid gap-1">
+        <p className="leading-snug font-medium">{title}</p>
+        <p className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
+          <UserRoundIcon className="size-3.5 shrink-0" />
+          <span className="truncate">{lead.name}</span>
+        </p>
+        {interest && (
+          <p className="flex min-w-0 items-center gap-1.5 text-xs font-medium text-primary">
+            <TagIcon className="size-3.5 shrink-0" />
+            <span className="truncate">{interest.name}</span>
+          </p>
         )}
-        <span className="flex items-center gap-3">
-          {deal.owner && (
-            <span className="flex items-center gap-1 truncate">
-              <UserIcon className="size-3" />
-              {deal.owner.name}
-            </span>
-          )}
-          {deal.expectedCloseDate && (
-            <span className="flex items-center gap-1">
-              <CalendarIcon className="size-3" />
-              {formatDate(deal.expectedCloseDate)}
-            </span>
-          )}
+      </div>
+      <p className="text-base font-semibold tabular-nums">{formatCurrency(value)}</p>
+      {overdue && (
+        <Badge variant="warning">
+          <CalendarIcon data-icon="inline-start" />
+          Previsão vencida: {formatDate(expectedCloseDate)}
+        </Badge>
+      )}
+      <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+        <span className="flex min-w-0 items-center gap-1.5" title={owner?.name}>
+          <PersonAvatar name={owner?.name} seed={owner?.id} size="sm" />
+          <span className="truncate">{owner ? owner.name.split(/\s+/)[0] : "Sem responsável"}</span>
         </span>
+        <time
+          dateTime={updatedAt}
+          title={`Última mudança em ${formatDateTime(updatedAt)}`}
+          className="flex shrink-0 items-center gap-1"
+        >
+          <ClockIcon className="size-3.5" />
+          {formatDaysAgo(updatedAt)}
+        </time>
       </div>
     </Card>
   );
