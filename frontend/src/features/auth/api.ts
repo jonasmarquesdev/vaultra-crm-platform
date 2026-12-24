@@ -37,6 +37,19 @@ export function createTenant(values: CreateTenantValues): Promise<MeResponse> {
   return startSession("/api/auth/create-tenant", values);
 }
 
+/**
+ * Sai da equipe da empresa ativa. Devolve a sessão na próxima empresa da pessoa ou {@code null} se não houver outra, e
+ * aí a sessão acabou. Vale o mesmo aviso de {@link switchTenant}.
+ */
+export async function leaveTeam(): Promise<MeResponse | null> {
+  const me = await request<MeResponse | undefined>("/api/auth/leave-team", { method: "POST", body: {} });
+  if (!me) {
+    return null;
+  }
+  announceSession(me);
+  return me;
+}
+
 /** Encerra a sessão e recarrega a página para descartar todo o estado do cliente. */
 export async function logout(): Promise<void> {
   await request<void>("/api/auth/logout", { method: "POST" }).catch(() => undefined);

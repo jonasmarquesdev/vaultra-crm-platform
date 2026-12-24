@@ -74,13 +74,19 @@ export async function authenticate(request: NextRequest, path: string, successSt
   }
 }
 
-/** Grava nos cookies a sessão devolvida pelo backend, ou repassa o erro dele. */
+/** Grava nos cookies a sessão devolvida pelo backend, ou repassa o erro dele. Um 204 quer dizer que ela acabou. */
 async function startSession(upstream: Response, successStatus = 200): Promise<NextResponse> {
   if (!upstream.ok) {
     return new NextResponse(upstream.body, {
       status: upstream.status,
       headers: { "Content-Type": upstream.headers.get("Content-Type") ?? "application/problem+json" },
     });
+  }
+
+  if (upstream.status === 204) {
+    const response = new NextResponse(null, { status: 204 });
+    clearSessionCookies(response);
+    return response;
   }
 
   const tokens = (await upstream.json()) as TokenResponse;
@@ -150,9 +156,9 @@ export function refreshSession(refreshToken: string): Promise<RefreshResult> {
 }
 
 /**
- * Muda a empresa ativa, para uma que já existe ou para uma recém-criada. Repassa o corpo com o refresh token do cookie;
- * o backend devolve uma sessão nova, que substitui a atual, e a anterior deixa de valer. Um pedido recusado mantém a
- * sessão como está.
+ * Muda a empresa ativa: para uma que já existe, para uma recém-criada ou ao sair da atual. Repassa o corpo com o refresh
+ * token do cookie; o backend devolve uma sessão nova, que substitui a atual, e a anterior deixa de valer. Um pedido
+ * recusado mantém a sessão como está.
  */
 export async function changeTenant(request: NextRequest, path: string, successStatus = 200): Promise<NextResponse> {
   const payload: unknown = await request.json().catch(() => null);
