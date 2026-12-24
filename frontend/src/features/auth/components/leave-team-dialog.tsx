@@ -29,7 +29,7 @@ export function LeaveTeamDialog({ me, open, onOpenChange }: LeaveTeamDialogProps
       description={
         <>
           Você perde o acesso a esta empresa, e só um administrador dela pode incluir você de novo. Seus leads,
-          oportunidades e tarefas continuam lá, no seu nome.
+          oportunidades e tarefas continuam lá, no seu nome, e os administradores serão avisados da sua saída.
           {isOnlyTenant &&
             " Você não participa de outra empresa: para voltar a usar o Vaultra, cadastre uma com este e-mail e a senha que já usa."}
         </>

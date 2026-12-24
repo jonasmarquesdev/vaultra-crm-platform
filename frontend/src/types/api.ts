@@ -284,13 +284,14 @@ export type NotificationType =
   | "CONVERSATION_STARTED"
   | "MESSAGE_FAILED"
   | "DEAL_WON"
-  | "PAYMENT_FAILED";
+  | "PAYMENT_FAILED"
+  | "MEMBER_LEFT";
 
 /** O texto é montado na tela a partir do tipo; os ids dizem o que a notificação abre. */
 export type AppNotification = {
   id: string;
   type: NotificationType;
-  /** De quem ou do que se trata: nome do lead, título da tarefa. */
+  /** De quem ou do que se trata: nome do lead ou da pessoa, título da tarefa. */
   subject: string | null;
   /** Complemento: prévia da mensagem, título da oportunidade. */
   detail: string | null;

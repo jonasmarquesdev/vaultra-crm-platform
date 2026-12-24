@@ -5,7 +5,9 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { toast } from "sonner";
 
+import { billingKeys } from "@/features/billing/api";
 import { useRealtimeEvent } from "@/features/realtime/realtime-provider";
+import { teamKeys } from "@/features/team/api";
 
 import { refreshNotifications, useMarkAsRead } from "./api";
 import { presentNotification } from "./presentation";
@@ -35,6 +37,11 @@ export function useNotificationsRealtime(listOpen: boolean) {
     CREATED,
     (notification) => {
       refresh();
+      if (notification.type === "MEMBER_LEFT") {
+        // A lista da equipe, os selects de responsável e os assentos em uso ainda contam com quem saiu.
+        void queryClient.invalidateQueries({ queryKey: teamKeys.all });
+        void queryClient.invalidateQueries({ queryKey: billingKeys.subscription });
+      }
       if (listOpen) {
         return;
       }

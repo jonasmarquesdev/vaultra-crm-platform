@@ -5,6 +5,7 @@ import {
   MessagesSquareIcon,
   TrophyIcon,
   UserRoundCheckIcon,
+  UserRoundMinusIcon,
   UserRoundPlusIcon,
   type LucideIcon,
 } from "lucide-react";
@@ -38,11 +39,19 @@ const STYLES: Record<NotificationType, Style> = {
     icon: CreditCardIcon,
     className: "bg-destructive/10 text-destructive",
   },
+  MEMBER_LEFT: {
+    title: "Uma pessoa saiu da equipe",
+    icon: UserRoundMinusIcon,
+    className: "bg-warning-soft text-warning",
+  },
 };
 
 function describe({ type, subject, detail, amount }: AppNotification): string {
   if (type === "PAYMENT_FAILED") {
     return "Atualize a forma de pagamento para manter o acesso.";
+  }
+  if (type === "MEMBER_LEFT") {
+    return `${subject}. Veja se há leads, oportunidades ou tarefas para reatribuir.`;
   }
   return [subject, detail, amount === null ? null : formatCurrency(amount)].filter(Boolean).join(" · ");
 }
@@ -57,6 +66,8 @@ function hrefFor({ type, leadId, dealId, conversationId }: AppNotification): str
       return `/funil?deal=${dealId}`;
     case "PAYMENT_FAILED":
       return "/configuracoes/assinatura";
+    case "MEMBER_LEFT":
+      return "/equipe";
     default:
       return conversationId ? `/atendimento?c=${conversationId}` : `/leads?lead=${leadId}`;
   }
