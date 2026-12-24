@@ -74,7 +74,7 @@ Esta página reúne como uma empresa entra no Vaultra, como as pessoas acessam o
 - O único administrador ativo não pode sair: "Você é o único administrador desta empresa. Antes de sair, torne outra pessoa administradora na tela Equipe." Quem está sozinho na empresa pode excluí-la.
 - Depois de sair, a pessoa continua conectada na última empresa que usou entre as outras. Se não participa de nenhuma, volta para o login, que passa a recusá-la. Para voltar a usar o CRM, ela cadastra uma empresa com a mesma conta (ver Cadastro da empresa).
 - Para voltar à empresa, depende de um administrador dela, que a reativa na tela Equipe.
-- Os administradores não são avisados. Na tela Equipe, a pessoa aparece como inativa.
+- Os administradores da empresa recebem um aviso no sino, para reatribuir os registros (ver [Notificações](./notificacoes.md)). Na tela Equipe, a pessoa aparece como inativa.
 
 ### Excluir a empresa
 
