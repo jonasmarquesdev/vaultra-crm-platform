@@ -140,6 +140,7 @@ flowchart TD
   - Access token: obrigatório na primeira configuração;
   - Canal ativo: ligado por padrão.
 - O Phone Number ID é único na plataforma. Um número já vinculado a outra empresa é recusado com "Este número já está vinculado a outra empresa".
+- Excluir a empresa apaga a configuração do WhatsApp e libera o número na hora. As mensagens que chegam nele deixam de entrar no CRM. Se a empresa for restaurada, o canal precisa ser configurado de novo (ver [Equipe, perfis e acesso](./equipe-perfis-e-acesso.md), seção Excluir a empresa).
 - Sem token na primeira configuração, o CRM recusa com "Informe o access token do WhatsApp". Na edição, deixar o token em branco mantém o atual.
 - O token nunca é devolvido nem exibido. A tela só indica que existe um token salvo ("•••••••• (mantido)"). Ele é guardado cifrado (ver [arquitetura](../tecnico/arquitetura.md), seção 5).
 - O CRM não testa o token ao salvar. Um token inválido só aparece no primeiro envio, que fica como Falhou.

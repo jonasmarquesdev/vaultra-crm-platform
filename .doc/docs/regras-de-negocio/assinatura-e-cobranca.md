@@ -82,10 +82,12 @@ Vale para Aguardando ativação e Cancelada. Pagamento pendente não bloqueia na
 - Continua liberado:
   - entrar, renovar a sessão e sair;
   - a tela Assinatura: todos os perfis veem a situação, e o Administrador assina ou abre o portal;
+  - Configurações › Empresa, só para o Administrador, que ali também pode excluir a empresa;
+  - trocar de empresa, criar outra e sair da empresa;
   - os avisos automáticos do Stripe, que atualizam o status;
   - o recebimento de mensagens do WhatsApp, que continuam sendo registradas e podem criar leads (ver A confirmar).
 - Fica bloqueado todo o resto: Dashboard, Leads, Funil, Clientes, Follow-ups, Atendimento, Equipe, Configurações › WhatsApp, Configurações › Serviços e as atualizações em tempo real.
-- Ao tentar usar algo bloqueado, o CRM mostra "A assinatura da empresa não está ativa." e leva a pessoa para a tela Assinatura, qualquer que seja o perfil.
+- Ao tentar usar algo bloqueado, o CRM mostra "A assinatura da empresa não está ativa." e leva a pessoa para a tela Assinatura, qualquer que seja o perfil. Quem está em Configurações › Empresa continua nela.
 - Nota para devs: o bloqueio responde HTTP 402 com o código `SUBSCRIPTION_INACTIVE` e o status atual em `subscriptionStatus`.
 
 ## Início da assinatura (checkout)
@@ -121,7 +123,9 @@ Vale para Aguardando ativação e Cancelada. Pagamento pendente não bloqueia na
 
 - O cancelamento é feito pelo portal do Stripe.
 - O CRM bloqueia quando o Stripe encerra a assinatura e o status vira Cancelada. Enquanto o Stripe mantiver a assinatura ativa, como num cancelamento agendado para o fim do período, o acesso continua.
-- Com a assinatura Cancelada, os dados da empresa continuam guardados. A equipe consegue entrar, mas só usa a tela Assinatura.
+- Com a assinatura Cancelada, os dados da empresa continuam guardados. A equipe consegue entrar, mas só usa a tela Assinatura (e o Administrador, também Configurações › Empresa).
+- Cancelar não apaga nada, e não há prazo para isso. Para apagar os dados, o Administrador exclui a empresa depois do cancelamento (ver [Equipe, perfis e acesso](./equipe-perfis-e-acesso.md), seção Excluir a empresa).
+- Um pagamento concluído depois da exclusão, por um checkout que já estava aberto, restaura a empresa: ninguém paga por uma empresa que será apagada.
 - Para voltar, o Administrador usa Assinar agora. Um novo checkout cria uma nova assinatura, com a quantidade de assentos da regra do checkout (o maior valor entre 3 e os membros ativos).
 - Com a assinatura bloqueada, a tela Equipe também fica bloqueada. Não é possível desativar membros antes de assinar de novo.
 
@@ -161,7 +165,7 @@ Nota para devs:
 - A tela não mostra cancelamento agendado nem faturas. As faturas ficam no portal do Stripe.
 - O status depende dos avisos do Stripe. Se um aviso atrasar, a tela mostra o status anterior até ele chegar.
 - Não há modo somente leitura: com a assinatura bloqueada, a equipe não consegue nem consultar os dados.
-- Com a assinatura bloqueada, o administrador não consegue gerenciar a equipe nem as configurações.
+- Com a assinatura bloqueada, o administrador não consegue gerenciar a equipe nem as configurações de WhatsApp e Serviços.
 - Há um único plano, sem diferença de funcionalidades entre planos.
 - O CRM não tem prazo próprio de tolerância para inadimplência.
 - O checkout não define período de teste.
@@ -171,7 +175,7 @@ Nota para devs:
 - **Prazo de tolerância e `unpaid`.** O prazo depende das novas tentativas e da ação final configuradas no Stripe. Como `unpaid` conta como Pagamento pendente, uma assinatura não paga mantém o acesso sem limite de tempo se o Stripe estiver configurado para marcar a assinatura como não paga em vez de encerrá-la. Decidir se `unpaid` deve bloquear.
 - **Reassinatura depois do cancelamento.** O novo checkout cobra todos os membros ativos (no mínimo 3), e a empresa não consegue desativar membros antes, porque a tela Equipe está bloqueada.
 - **WhatsApp com a assinatura bloqueada.** Mensagens continuam sendo recebidas e criando leads, e o administrador não consegue desligar o canal nesse estado (ver [Atendimento (WhatsApp)](./atendimento-whatsapp.md)).
-- **Retenção de dados após o cancelamento.** O código não apaga nada. Falta definir prazo de guarda, exportação e exclusão.
+- **Retenção de dados após o cancelamento.** Os dados de uma empresa cancelada ficam guardados sem prazo até um administrador excluí-la. Falta definir se haverá um prazo de guarda e uma forma de exportar os dados antes da exclusão.
 - **Periodicidade.** Quando não há período informado, a tela diz "Cobrança mensal recorrente via Stripe", mas a periodicidade vem do preço configurado no Stripe.
 - **Cobrança proporcional.** Se a mudança de assentos no meio do período é cobrada de forma proporcional depende da configuração do portal do Stripe, não do CRM.
 

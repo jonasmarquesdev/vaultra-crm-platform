@@ -254,8 +254,8 @@ Referência visual no tema claro. No app são os componentes shadcn de `frontend
 
 **Barra lateral:** assinatura negativa, cartão da empresa com iniciais, nome e cidade (recolhida, só o símbolo e as
 iniciais), grupos Comercial e Configurações, item ativo com ícone em ouro e, no rodapé, a
-pessoa com o cargo (ou o perfil, quando não há cargo). O cartão abre a lista de empresas da pessoa, com a opção Criar
-empresa no fim para o administrador.
+pessoa com o cargo (ou o perfil, quando não há cargo). O cartão abre a lista de empresas da pessoa, com as
+excluídas num grupo à parte e a opção Criar empresa no fim para o administrador.
 
 ![Barra lateral](../identidade-visual/imagens/barra-lateral.png)
 

@@ -56,7 +56,7 @@ Modelo **banco compartilhado, schema compartilhado, coluna `tenant_id`**.
 | Decisão | Motivo |
 |---|---|
 | `tenant_id` em toda tabela de negócio, sempre o primeiro campo dos índices compostos | Isola as consultas e mantém os índices eficientes por empresa |
-| `tenant_id` vem **do JWT** (`AuthenticatedUser`) e nunca do corpo ou da URL | O cliente não consegue trocar de empresa manipulando a requisição. As exceções são as rotas que emitem outro JWT: `POST /api/auth/switch-tenant` recebe a empresa de destino e confere o vínculo antes, e `POST /api/auth/create-tenant` cria a empresa na hora |
+| `tenant_id` vem **do JWT** (`AuthenticatedUser`) e nunca do corpo ou da URL | O cliente não consegue trocar de empresa manipulando a requisição. As exceções são as rotas que emitem outro JWT: `POST /api/auth/switch-tenant` recebe a empresa de destino e confere o vínculo antes, `POST /api/auth/create-tenant` cria a empresa na hora e `POST /api/auth/leave-team` escolhe a próxima entre os vínculos da pessoa |
 | A pessoa (`users`) não tem empresa; o vínculo (`memberships`) tem | A mesma conta participa de várias empresas, com perfil e situação em cada uma |
 | Repositórios expõem `findByIdAndTenantId` e Specifications com o tenant | Um id de outra empresa retorna 404, igual a um id inexistente |
 | Webhooks descobrem o tenant por um identificador externo (`stripe_customer_id`, `phone_number_id`) | Chamadas sem usuário autenticado também ficam isoladas |
@@ -78,8 +78,9 @@ e, para pessoas e vínculos, [`V8__vinculos_entre_pessoa_e_empresa.sql`](https:/
 | Empresa da transação | `TenantTransactionManager` executa `set_config('app.tenant_id', <tenant do JWT>, true)` logo após o `BEGIN`. O valor é local à transação: some no commit e funciona com o PgBouncer do Neon em modo transação |
 | Sem empresa | As tabelas aparecem vazias e não aceitam gravação (falha fechada). Toda consulta precisa estar numa transação; os métodos `find...` declarados nos repositórios não abrem uma sozinhos |
 | Fluxos sem JWT | Login, refresh, troca de empresa, logout e webhooks descobrem a empresa com o `TenantLookup` (funções `SECURITY DEFINER` que devolvem só o `tenant_id`) e chamam `TenantScope.bind`. Uma transação pertence a uma única empresa; cada número do webhook do WhatsApp é processado na própria transação |
-| Consultas entre empresas | Só funções `SECURITY DEFINER` da V8, com o mínimo na resposta: se um e-mail já tem conta, em quais empresas a pessoa está ativa (a lista do seletor) e o encerramento das sessões dela em todas. A API as chama pelo `AccountDirectory` e pelo `RefreshTokenRepository` |
-| Troca de empresa | São duas transações (`TenantSwitchService`), uma por empresa: a primeira confere o vínculo e revoga o refresh token atual; a segunda grava o novo na empresa de destino. Criar outra empresa segue o mesmo caminho, e a segunda transação é a da empresa nova. Se a segunda falhar, a pessoa fica sem sessão e entra de novo, e nenhuma empresa é criada pela metade |
+| Consultas entre empresas | Só funções `SECURITY DEFINER` (V8, V10, V11 e V12), com o mínimo na resposta: se um e-mail já tem conta, em quais empresas a pessoa está ativa (a lista do seletor), o encerramento das sessões dela em todas, a conta que ficou sem empresa, quantas empresas aguardam ativação e quais passaram do prazo de exclusão. A API as chama pelo `AccountDirectory`, pelo `RefreshTokenRepository` e pelo `TenantDeletionService` |
+| Troca de empresa | São duas transações (`TenantSwitchService`), uma por empresa: a primeira confere o vínculo e revoga o refresh token atual; a segunda grava o novo na empresa de destino. Criar outra empresa segue o mesmo caminho, e a segunda transação é a da empresa nova. Sair de uma empresa também: a primeira desativa o vínculo, e a segunda abre a sessão na próxima, se houver. Se a segunda falhar, a pessoa fica sem sessão e entra de novo, e nenhuma empresa é criada pela metade |
+| Exclusão de empresa | `tenants.archived_at` marca a empresa excluída. A tarefa diária das 03:40 (`TenantDeletionService.purgeExpired`) apaga as que passaram de 30 dias, uma transação por empresa, com o RLS valendo. As tabelas não apagam em cascata a partir de `tenants`: a ordem está na lista `TABLES`, e uma tabela nova com `tenant_id` precisa entrar nela |
 | Verificação na subida | `RowLevelSecurityConfig` interrompe a inicialização se o usuário do banco ignorar o RLS (superusuário, `BYPASSRLS` ou dono das tabelas) |
 | Testes | `RowLevelSecurityIT` confere que toda tabela com `tenant_id` tem RLS e política, e que consultas sem filtro só enxergam a empresa da transação. `MembershipIT` e `RealtimeIT` cobrem a pessoa em duas empresas |
 
@@ -104,15 +105,25 @@ O RLS protege contra erros de lógica na aplicação. Ele não protege contra SQ
   (`TENANT_UNAVAILABLE`), e a sessão atual continua.
 - **Criação de outra empresa**: `POST /api/auth/create-tenant` recebe o refresh token, o nome e o catálogo inicial.
   Exige vínculo ativo com a empresa atual e o perfil `ADMIN_EMPRESA` nela, conferido no banco (403 para os outros
-  perfis, sem encerrar a sessão), e devolve tokens da empresa nova. Fica fora do bloqueio por assinatura, como todo
-  o `/api/auth`.
-- **Rotas de sessão** (login, cadastro, refresh, troca, criação de empresa e logout) ignoram o `Authorization`: a
+  perfis, sem encerrar a sessão), e devolve tokens da empresa nova. Com o bloqueio por assinatura ligado, recusa a
+  segunda empresa aguardando ativação da mesma pessoa (409, `PENDING_TENANT`). Fica fora do bloqueio por assinatura,
+  como todo o `/api/auth`.
+- **Saída de uma empresa**: `POST /api/auth/leave-team` recebe o refresh token e desativa o vínculo com a empresa
+  dele. Devolve tokens da próxima empresa da pessoa ou **204**, sem sessão, e o BFF apaga os cookies. O único
+  administrador ativo recebe 409 (`LAST_ADMIN`); a conferência bloqueia as linhas dos administradores, para que dois não
+  saiam ao mesmo tempo.
+- **Exclusão de empresa**: `POST /api/settings/company/deletion` arquiva a empresa e `DELETE` na mesma rota a restaura.
+  O perfil é conferido no banco, e não só no JWT. Login, troca e refresh de uma empresa arquivada só funcionam para os
+  administradores dela.
+- **Cadastro com conta existente**: `POST /api/auth/register` aceita o e-mail de quem não está ativo em nenhuma empresa,
+  se a senha for a da conta. Nos outros casos, responde `EMAIL_IN_USE` sempre com o mesmo texto.
+- **Rotas de sessão** (login, cadastro, refresh, troca, criação e saída de empresa e logout) ignoram o `Authorization`: a
   empresa vem do refresh token, do e-mail ou é criada ali, e não de um JWT que o cliente ainda esteja enviando.
-- **Outras abas**: os cookies valem para o navegador inteiro. Login, cadastro, troca e criação avisam as outras abas por
+- **Outras abas**: os cookies valem para o navegador inteiro. Login, cadastro, troca, criação e saída avisam as outras abas por
   `BroadcastChannel`, e elas recarregam no Dashboard da empresa nova. A recarga descarta o cache e reabre o SSE.
 - **Assinatura**: o `SubscriptionAccessFilter` responde **402** (`SUBSCRIPTION_INACTIVE`) quando a assinatura
-  está em `INCOMPLETE` ou `CANCELED`. Continuam liberados `/api/auth`, `/api/billing` e os webhooks, para que a
-  empresa consiga regularizar. `PAST_DUE` mantém o acesso enquanto o Stripe tenta cobrar de novo.
+  está em `INCOMPLETE` ou `CANCELED`. Continuam liberados `/api/auth`, `/api/billing`, `/api/settings/company` e os
+  webhooks, para que a empresa consiga regularizar ou ser excluída. `PAST_DUE` mantém o acesso enquanto o Stripe tenta cobrar de novo.
 
 | Recurso | ADMIN_EMPRESA | VENDEDOR / ATENDENTE |
 |---|---|---|
@@ -122,7 +133,8 @@ O RLS protege contra erros de lógica na aplicação. Ele não protege contra SQ
 | Conversas (WhatsApp) | inbox compartilhada da empresa | inbox compartilhada da empresa |
 | Dashboard | empresa inteira + desempenho por membro | só os próprios números |
 | Ver o status da assinatura | sim | sim |
-| Equipe, contratar ou alterar a assinatura, dados da empresa, config. WhatsApp, criar outra empresa | sim | não (403) |
+| Equipe, contratar ou alterar a assinatura, dados da empresa, excluir e restaurar a empresa, config. WhatsApp, criar outra empresa | sim | não (403) |
+| Sair da empresa | sim, se não for o único administrador ativo | sim |
 
 Regras completas de cada perfil, da sessão e da gestão da equipe:
 [Equipe, perfis e acesso](../regras-de-negocio/equipe-perfis-e-acesso.md).
@@ -206,7 +218,7 @@ erDiagram
 
 | Tabela | Campos principais |
 |---|---|
-| `tenants` | name, city, state (UF), timezone, subscription_status, seat_limit, stripe_customer_id, stripe_subscription_id, current_period_end |
+| `tenants` | name, city, state (UF), timezone, subscription_status, seat_limit, stripe_customer_id, stripe_subscription_id, current_period_end, archived_at (exclusão, com 30 dias para restaurar) |
 | `users` | name, email (único global), password_hash |
 | `memberships` | tenant_id, user_id (únicos em conjunto), role, job_title (cargo, só informativo), active, last_login_at |
 | `refresh_tokens` | tenant_id, user_id, token_hash, expires_at, revoked_at |
@@ -227,7 +239,7 @@ Toda alteração de schema entra como uma nova migration (`V2__...`). O Hibernat
 
 ```
 backend/src/main/java/com/vaultra/crm/
-├── auth/          cadastro da empresa, login, refresh token, troca de empresa, /me
+├── auth/          cadastro da empresa, login, refresh token, troca e saída de empresa, /me
 ├── billing/       Stripe: checkout, portal, webhooks
 ├── common/        entidades base, erros (ProblemDetail), paginação, utilitários
 ├── config/        AppProperties (app.*), configuração MVC
@@ -243,7 +255,7 @@ backend/src/main/java/com/vaultra/crm/
 ├── realtime/      hub SSE por empresa e por usuário
 ├── search/        busca global (consulta os serviços de leads, conversas e oportunidades)
 ├── security/      JWT, RBAC, bloqueio por assinatura, cifra de segredos, empresa da transação (RLS)
-├── tenant/        empresa, dados dela e status da assinatura
+├── tenant/        empresa, dados dela, exclusão e status da assinatura
 └── user/          pessoas, vínculos com as empresas e gestão da equipe
 
 backend/src/main/resources/
