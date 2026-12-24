@@ -31,12 +31,15 @@ import { formatCurrency } from "@/lib/format";
 import type { Deal } from "@/types/api";
 
 import { deleteDeal, moveDeal, pipelineKeys, useDeal, useDeals, useStages } from "../api";
+import type { DealSort } from "../sort";
 import { DealCardContent } from "./deal-card";
 import { DealFormDialog } from "./deal-form-dialog";
 import { showDealWon } from "./deal-won-toast";
 import { PipelineColumn } from "./pipeline-column";
 
 type MoveVariables = { deal: Deal; stageId: string };
+
+const NO_DEALS: Deal[] = [];
 
 export function PipelineBoard() {
   const router = useRouter();
@@ -49,6 +52,8 @@ export function PipelineBoard() {
   const dealsKey = pipelineKeys.deals(ownerId);
 
   const [interestFilter, setInterestFilter] = useState(NO_INTEREST);
+  // Fica aqui, e não na coluna, para sobreviver à troca de responsável, que desmonta o quadro enquanto carrega.
+  const [sortByStage, setSortByStage] = useState<Record<string, DealSort>>({});
 
   const { data: stages, isPending: stagesPending } = useStages();
   const { data: allDeals, isPending: dealsPending } = useDeals(ownerId);
@@ -101,7 +106,10 @@ export function PipelineBoard() {
       await queryClient.cancelQueries({ queryKey: dealsKey });
       const previous = queryClient.getQueryData<Deal[]>(dealsKey);
       queryClient.setQueryData<Deal[]>(dealsKey, (current) =>
-        current?.map((item) => (item.id === deal.id ? { ...item, stageId } : item)),
+        current?.map((item) =>
+          // Mover é uma mudança: o card já entra como o mais recente da coluna, sem pular depois da resposta.
+          item.id === deal.id ? { ...item, stageId, updatedAt: new Date().toISOString() } : item,
+        ),
       );
       return { previous };
     },
@@ -202,7 +210,9 @@ export function PipelineBoard() {
               <PipelineColumn
                 key={stage.id}
                 stage={stage}
-                deals={dealsByStage.get(stage.id) ?? []}
+                deals={dealsByStage.get(stage.id) ?? NO_DEALS}
+                sort={sortByStage[stage.id] ?? "RECENT"}
+                onSortChange={(stageId, sort) => setSortByStage((current) => ({ ...current, [stageId]: sort }))}
                 onCreate={(stageId) => setDialog({ deal: null, stageId })}
                 onOpen={(deal) => setDialog({ deal })}
               />
