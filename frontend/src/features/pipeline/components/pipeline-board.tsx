@@ -33,6 +33,7 @@ import type { Deal } from "@/types/api";
 import { deleteDeal, moveDeal, pipelineKeys, useDeal, useDeals, useStages } from "../api";
 import { DealCardContent } from "./deal-card";
 import { DealFormDialog } from "./deal-form-dialog";
+import { showDealWon } from "./deal-won-toast";
 import { PipelineColumn } from "./pipeline-column";
 
 type MoveVariables = { deal: Deal; stageId: string };
@@ -116,7 +117,7 @@ export function PipelineBoard() {
       );
       const stage = stages?.find((item) => item.id === updated.stageId);
       if (stage?.type === "WON") {
-        toast.success(`Negócio ganho: ${updated.title}`);
+        showDealWon(updated);
       }
     },
   });

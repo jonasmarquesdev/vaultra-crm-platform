@@ -27,6 +27,7 @@ import type { Deal, Stage } from "@/types/api";
 
 import { createDeal, pipelineKeys, updateDeal } from "../api";
 import { dealFormSchema, dealToFormValues, toDealRequest, type DealFormValues } from "../schemas";
+import { showDealWon } from "./deal-won-toast";
 
 type DealFormDialogProps = {
   open: boolean;
@@ -60,11 +61,17 @@ export function DealFormDialog({
     }
   }, [open, deal, initialStage, form]);
 
+  const isWon = (stageId: string | undefined) => stages.find((stage) => stage.id === stageId)?.type === "WON";
+
   const mutation = useMutation({
     mutationFn: (values: DealFormValues) =>
       deal ? updateDeal(deal.id, toDealRequest(values)) : createDeal(toDealRequest(values)),
-    onSuccess: async () => {
-      toast.success(deal ? "Oportunidade atualizada" : "Oportunidade criada");
+    onSuccess: async (saved) => {
+      if (isWon(saved.stageId) && !isWon(deal?.stageId)) {
+        showDealWon(saved);
+      } else {
+        toast.success(deal ? "Oportunidade atualizada" : "Oportunidade criada");
+      }
       await queryClient.invalidateQueries({ queryKey: pipelineKeys.allDeals });
       onOpenChange(false);
     },
