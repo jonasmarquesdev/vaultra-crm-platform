@@ -21,6 +21,8 @@ export type TenantSummary = CompanyLocation & {
   subscriptionStatus: SubscriptionStatus;
   seatLimit: number;
   timezone: string;
+  /** Empresa excluída: quando os dados serão apagados. Até lá, dá para restaurar. */
+  purgeAt: string | null;
 };
 
 /** Empresa em que a pessoa pode entrar, com o perfil que ela tem lá. */
@@ -28,6 +30,8 @@ export type ActiveTenant = CompanyLocation & {
   id: string;
   name: string;
   role: Role;
+  /** Como em {@link TenantSummary}. As excluídas só vêm para os administradores delas. */
+  purgeAt: string | null;
 };
 
 export type MeResponse = {

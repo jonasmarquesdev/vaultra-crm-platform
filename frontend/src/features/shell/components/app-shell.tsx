@@ -22,6 +22,7 @@ import type { MeResponse } from "@/types/api";
 import { titleForPath } from "../navigation";
 import { AppBreadcrumb } from "./app-breadcrumb";
 import { AppSidebar } from "./app-sidebar";
+import { DeletedTenantScreen } from "./deleted-tenant-screen";
 import { SubscriptionBanner } from "./subscription-banner";
 import { HeaderUserMenu } from "./user-menu";
 
@@ -51,7 +52,7 @@ function AppSync({ me }: { me: MeResponse }) {
 
 /**
  * Estrutura autenticada: carrega o usuário atual (GET /auth/me), abre a conexão de tempo real e monta sidebar,
- * cabeçalho e banner de assinatura. Erros 401 são tratados globalmente (redireciona ao login).
+ * cabeçalho e banner de assinatura. Com a empresa excluída, mostra só a tela para restaurá-la. Erros 401 são tratados globalmente (redireciona ao login).
  */
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
@@ -72,6 +73,10 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   if (isPending || !me) {
     return <ShellSkeleton />;
+  }
+
+  if (me.tenant.purgeAt) {
+    return <DeletedTenantScreen me={me} />;
   }
 
   return (

@@ -12,6 +12,19 @@ export function saveCompany(body: CompanyLocation): Promise<CompanyLocation> {
   return api<CompanyLocation>("/settings/company", { method: "PUT", body });
 }
 
+/**
+ * Exclui a empresa ativa. Ela ainda pode ser restaurada por um prazo, que passa a vir em {@code me.tenant.purgeAt}.
+ *
+ * @param companyName nome digitado para confirmar
+ */
+export function deleteCompany(companyName: string): Promise<{ purgeAt: string }> {
+  return api<{ purgeAt: string }>("/settings/company/deletion", { method: "POST", body: { companyName } });
+}
+
+export function restoreCompany(): Promise<void> {
+  return api<void>("/settings/company/deletion", { method: "DELETE" });
+}
+
 /** Retorna {@code null} quando a empresa ainda não configurou um número (HTTP 204). */
 export function useWhatsAppChannel() {
   return useQuery({

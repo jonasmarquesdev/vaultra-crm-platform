@@ -18,12 +18,12 @@ import {
 import { meQueryKey, switchTenant } from "@/features/auth/api";
 import { CreateTenantDialog } from "@/features/auth/components/create-tenant-dialog";
 import { errorMessage } from "@/lib/api-client";
-import { initials } from "@/lib/format";
+import { formatDate, initials } from "@/lib/format";
 import { roleLabels } from "@/lib/labels";
 import { formatCity } from "@/lib/location";
 import { hardNavigate } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
-import type { MeResponse } from "@/types/api";
+import type { ActiveTenant, MeResponse } from "@/types/api";
 
 /** Recolhida, a barra mostra só as iniciais. */
 const CARD =
@@ -52,6 +52,21 @@ function CurrentTenant({ name, detail }: { name: string; detail: string | null }
   );
 }
 
+function TenantOption({ tenant }: { tenant: ActiveTenant }) {
+  const detail = tenant.purgeAt
+    ? `Será apagada em ${formatDate(tenant.purgeAt)}`
+    : [roleLabels[tenant.role], formatCity(tenant.city, tenant.state)].filter(Boolean).join(" · ");
+  return (
+    <DropdownMenuRadioItem value={tenant.id} className="gap-2.5 py-1.5">
+      <TenantMark name={tenant.name} className="bg-muted text-foreground" />
+      <span className="grid min-w-0 leading-tight">
+        <span className="truncate font-medium">{tenant.name}</span>
+        <span className="truncate text-xs text-muted-foreground">{detail}</span>
+      </span>
+    </DropdownMenuRadioItem>
+  );
+}
+
 /**
  * Cartão da empresa ativa. Abre a lista de empresas da pessoa, para trocar sem novo login, e o administrador também cria
  * outra por ali. Para quem não tem nenhuma das duas opções, é só o cartão.
@@ -74,6 +89,9 @@ export function TenantSwitcher({ me }: { me: MeResponse }) {
   const { tenant, tenants } = me;
   const city = formatCity(tenant.city, tenant.state);
   const canCreate = me.role === "ADMIN_EMPRESA";
+  const inUse = tenants.filter((option) => !option.purgeAt);
+  // Só para os administradores delas, que entram para restaurar.
+  const deleted = tenants.filter((option) => option.purgeAt);
 
   if (tenants.length < 2 && !canCreate) {
     return (
@@ -108,17 +126,18 @@ export function TenantSwitcher({ me }: { me: MeResponse }) {
               }
             }}
           >
-            {tenants.map((option) => (
-              <DropdownMenuRadioItem key={option.id} value={option.id} className="gap-2.5 py-1.5">
-                <TenantMark name={option.name} className="bg-muted text-foreground" />
-                <span className="grid min-w-0 leading-tight">
-                  <span className="truncate font-medium">{option.name}</span>
-                  <span className="truncate text-xs text-muted-foreground">
-                    {[roleLabels[option.role], formatCity(option.city, option.state)].filter(Boolean).join(" · ")}
-                  </span>
-                </span>
-              </DropdownMenuRadioItem>
+            {inUse.map((option) => (
+              <TenantOption key={option.id} tenant={option} />
             ))}
+            {deleted.length > 0 && (
+              <>
+                <DropdownMenuSeparator />
+                <DropdownMenuLabel>Excluídas</DropdownMenuLabel>
+                {deleted.map((option) => (
+                  <TenantOption key={option.id} tenant={option} />
+                ))}
+              </>
+            )}
           </DropdownMenuRadioGroup>
           {canCreate && (
             <>

@@ -10,11 +10,13 @@ import { ApiError } from "@/lib/api-client";
 import { hardNavigate } from "@/lib/navigation";
 
 const SUBSCRIPTION_PAGE = "/configuracoes/assinatura";
+/** Funcionam sem assinatura ativa. Na da empresa, quem cancelou pode excluí-la. */
+const PAGES_WITHOUT_SUBSCRIPTION = [SUBSCRIPTION_PAGE, "/configuracoes/empresa"];
 
 /**
  * Tratamento global de erros da API:
  * - 401: sessão expirada/inválida → recarrega em /login (limpa todo o estado do cliente);
- * - 402: assinatura inativa → leva à tela de assinatura.
+ * - 402: assinatura inativa → leva à tela de assinatura, a não ser nas que funcionam sem ela.
  */
 function handleGlobalError(error: unknown) {
   if (!(error instanceof ApiError) || typeof window === "undefined") {
@@ -25,7 +27,8 @@ function handleGlobalError(error: unknown) {
     hardNavigate(`/login?next=${next}`);
     return;
   }
-  if (error.isSubscriptionInactive && !window.location.pathname.startsWith(SUBSCRIPTION_PAGE)) {
+  const { pathname } = window.location;
+  if (error.isSubscriptionInactive && !PAGES_WITHOUT_SUBSCRIPTION.some((page) => pathname.startsWith(page))) {
     toast.warning("A assinatura da empresa não está ativa.", { id: "subscription-inactive" });
     hardNavigate(SUBSCRIPTION_PAGE);
   }
