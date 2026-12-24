@@ -10,6 +10,9 @@ import com.vaultra.crm.catalog.CatalogService;
 import com.vaultra.crm.common.exception.BusinessException;
 import com.vaultra.crm.common.exception.NotFoundException;
 import com.vaultra.crm.config.AppProperties;
+import com.vaultra.crm.notification.NotificationContent;
+import com.vaultra.crm.notification.NotificationService;
+import com.vaultra.crm.notification.NotificationType;
 import com.vaultra.crm.pipeline.PipelineService;
 import com.vaultra.crm.security.AuthenticatedUser;
 import com.vaultra.crm.security.JwtService;
@@ -55,6 +58,7 @@ public class AuthService {
     private final RefreshTokenRepository refreshTokenRepository;
     private final PipelineService pipelineService;
     private final CatalogService catalogService;
+    private final NotificationService notificationService;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final AppProperties properties;
@@ -65,8 +69,9 @@ public class AuthService {
     public AuthService(TenantRepository tenantRepository, UserRepository userRepository,
                        MembershipRepository membershipRepository, AccountDirectory accountDirectory,
                        RefreshTokenRepository refreshTokenRepository, PipelineService pipelineService,
-                       CatalogService catalogService, PasswordEncoder passwordEncoder, JwtService jwtService,
-                       AppProperties properties, TenantLookup tenantLookup, TenantScope tenantScope) {
+                       CatalogService catalogService, NotificationService notificationService,
+                       PasswordEncoder passwordEncoder, JwtService jwtService, AppProperties properties,
+                       TenantLookup tenantLookup, TenantScope tenantScope) {
         this.tenantRepository = tenantRepository;
         this.userRepository = userRepository;
         this.membershipRepository = membershipRepository;
@@ -74,6 +79,7 @@ public class AuthService {
         this.refreshTokenRepository = refreshTokenRepository;
         this.pipelineService = pipelineService;
         this.catalogService = catalogService;
+        this.notificationService = notificationService;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
         this.properties = properties;
@@ -213,7 +219,8 @@ public class AuthService {
 
     /**
      * A pessoa sai da equipe da empresa da sessão. É o mesmo que um administrador desativá-la: libera o assento e mantém
-     * os registros no nome dela. As outras sessões dela nesta empresa param na próxima renovação.
+     * os registros no nome dela. As outras sessões dela nesta empresa param na próxima renovação. Os administradores são
+     * avisados, para poderem redistribuir os registros.
      */
     @Transactional(noRollbackFor = BusinessException.class)
     Departure leaveTeam(String rawRefreshToken) {
@@ -230,6 +237,8 @@ public class AuthService {
         // Flush: a próxima empresa é procurada por SQL e não pode ser esta.
         membershipRepository.saveAndFlush(membership);
         current.revoke();
+        notificationService.notifyAdmins(current.getTenantId(), current.getUserId(),
+                NotificationContent.of(NotificationType.MEMBER_LEFT, membership.getUser().getName(), null));
         return new Departure(current.getUserId(),
                 tenantLookup.byLoginEmail(membership.getUser().getEmail()).orElse(null));
     }

@@ -194,6 +194,29 @@ class NotificationIT extends IntegrationTest {
     }
 
     @Test
+    void quemSaiDaEquipeAvisaSoOsAdministradoresQueFicam() {
+        Session admin = registerActiveTenant();
+        Session otherAdmin = createMember(admin, Role.ADMIN_EMPRESA);
+        Session seller = createMember(admin, Role.VENDEDOR);
+        Session attendant = createMember(admin, Role.ATENDENTE);
+
+        assertThat(leaveTeam(seller).status()).isEqualTo(204);
+
+        JsonNode notification = onlyNotification(admin);
+        assertThat(notification.path("type").asText()).isEqualTo("MEMBER_LEFT");
+        assertThat(notification.path("subject").asText()).isEqualTo("Membro VENDEDOR");
+        assertThat(types(otherAdmin)).containsExactly("MEMBER_LEFT");
+        assertThat(types(attendant)).isEmpty();
+
+        // Desativar é decisão de um administrador, e a recusa ao único administrador não é uma saída: não avisam.
+        api.patch("/api/team/" + attendant.userId(), Map.of("active", false), admin.accessToken());
+        assertThat(leaveTeam(otherAdmin).status()).isEqualTo(204);
+        assertThat(leaveTeam(admin).status()).isEqualTo(409);
+        assertThat(subjects(admin)).containsExactly("Membro ADMIN_EMPRESA", "Membro VENDEDOR");
+        assertThat(types(otherAdmin)).as("quem sai não é avisado da própria saída").hasSize(1);
+    }
+
+    @Test
     void cobrancaRecusadaAvisaOsAdministradoresUmaVez() {
         Session admin = registerActiveTenant();
         Session seller = createMember(admin, Role.VENDEDOR);
@@ -350,6 +373,10 @@ class NotificationIT extends IntegrationTest {
     }
 
     // ---------------------------------------------------------------- auxiliares
+
+    private Response leaveTeam(Session session) {
+        return api.post("/api/auth/leave-team", Map.of("refreshToken", session.refreshToken()), null);
+    }
 
     private JsonNode notifications(Session session) {
         Response response = api.get("/api/notifications", session.accessToken());

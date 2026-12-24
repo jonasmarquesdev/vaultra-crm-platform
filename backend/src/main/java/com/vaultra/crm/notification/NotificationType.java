@@ -13,5 +13,7 @@ public enum NotificationType {
     /** Só para administradores. */
     DEAL_WON,
     /** Cobrança da assinatura recusada. Só para administradores. */
-    PAYMENT_FAILED
+    PAYMENT_FAILED,
+    /** A pessoa saiu da equipe sozinha; desativada por um administrador, não avisa. Só para administradores. */
+    MEMBER_LEFT
 }
