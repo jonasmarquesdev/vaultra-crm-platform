@@ -73,7 +73,7 @@ public class DealService {
         Deal deal = new Deal(user.tenantId(), request.title().trim(), leadService.loadAccessible(user, request.leadId()), stage);
         deal.setValue(request.value());
         deal.setExpectedCloseDate(request.expectedCloseDate());
-        deal.setOwner(resolveOwner(user, request.ownerId() == null ? user.userId() : request.ownerId()));
+        deal.setOwner(resolveOwner(user, null, request.ownerId() == null ? user.userId() : request.ownerId()));
         dealRepository.save(deal);
         registerWin(user, deal, false);
         return flushed(deal);
@@ -93,7 +93,7 @@ public class DealService {
             deal.moveTo(pipelineService.get(user.tenantId(), request.stageId()));
         }
         if (request.ownerId() != null) {
-            deal.setOwner(resolveOwner(user, request.ownerId()));
+            deal.setOwner(resolveOwner(user, deal.getOwner(), request.ownerId()));
         }
         registerWin(user, deal, alreadyWon);
         return flushed(deal);
@@ -151,7 +151,11 @@ public class DealService {
         return deal.getStage().getType() == StageType.WON;
     }
 
-    private User resolveOwner(AuthenticatedUser user, UUID ownerId) {
+    /** Quem saiu da equipe só pode continuar onde já era o responsável; não pode ser escolhido de novo. */
+    private User resolveOwner(AuthenticatedUser user, User current, UUID ownerId) {
+        if (current != null && current.getId().equals(ownerId)) {
+            return current;
+        }
         if (!user.isAdmin() && !ownerId.equals(user.userId())) {
             throw new BusinessException("FORBIDDEN_ASSIGNMENT",
                     "Apenas o administrador pode atribuir oportunidades a outros usuários", HttpStatus.FORBIDDEN);

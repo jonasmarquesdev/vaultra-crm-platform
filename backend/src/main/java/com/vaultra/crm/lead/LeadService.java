@@ -63,7 +63,7 @@ public class LeadService {
         apply(user, lead, request);
         if (request.ownerId() == null) {
             // Cadastro manual: o responsável padrão é quem criou (leads sem responsável vêm do WhatsApp).
-            lead.setOwner(resolveOwner(user, user.userId()));
+            lead.setOwner(resolveOwner(user, null, user.userId()));
         }
         leadRepository.save(lead);
         notifyAssignment(user, lead);
@@ -121,7 +121,7 @@ public class LeadService {
             lead.setStatus(request.status());
         }
         if (request.ownerId() != null) {
-            lead.setOwner(resolveOwner(user, request.ownerId()));
+            lead.setOwner(resolveOwner(user, lead.getOwner(), request.ownerId()));
         }
     }
 
@@ -140,7 +140,11 @@ public class LeadService {
         return item;
     }
 
-    private User resolveOwner(AuthenticatedUser user, UUID ownerId) {
+    /** Quem saiu da equipe só pode continuar onde já era o responsável; não pode ser escolhido de novo. */
+    private User resolveOwner(AuthenticatedUser user, User current, UUID ownerId) {
+        if (current != null && current.getId().equals(ownerId)) {
+            return current;
+        }
         if (!user.isAdmin() && !ownerId.equals(user.userId())) {
             throw new BusinessException("FORBIDDEN_ASSIGNMENT",
                     "Apenas o administrador pode atribuir leads a outros usuários", HttpStatus.FORBIDDEN);

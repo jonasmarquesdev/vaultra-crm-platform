@@ -93,7 +93,8 @@ public class FollowUpService {
 
     @Transactional
     public FollowUpResponse create(AuthenticatedUser user, FollowUpRequest request) {
-        User assignee = resolveAssignee(user, request.assigneeId() == null ? user.userId() : request.assigneeId());
+        User assignee = resolveAssignee(user, null,
+                request.assigneeId() == null ? user.userId() : request.assigneeId());
         FollowUp followUp = new FollowUp(user.tenantId(), request.title().trim(), request.dueAt(), assignee);
         applyLinks(user, followUp, request);
         followUp.setDescription(blankToNull(request.description()));
@@ -113,7 +114,7 @@ public class FollowUpService {
         followUp.setKind(request.kind());
         followUp.setRecurrence(request.recurrence());
         if (request.assigneeId() != null) {
-            followUp.setAssignee(resolveAssignee(user, request.assigneeId()));
+            followUp.setAssignee(resolveAssignee(user, followUp.getAssignee(), request.assigneeId()));
         }
         applyLinks(user, followUp, request);
         publishChange(user, followUp);
@@ -173,7 +174,11 @@ public class FollowUpService {
         }
     }
 
-    private User resolveAssignee(AuthenticatedUser user, UUID assigneeId) {
+    /** Quem saiu da equipe só pode continuar onde já era o responsável; não pode ser escolhido de novo. */
+    private User resolveAssignee(AuthenticatedUser user, User current, UUID assigneeId) {
+        if (current != null && current.getId().equals(assigneeId)) {
+            return current;
+        }
         if (!user.isAdmin() && !assigneeId.equals(user.userId())) {
             throw new BusinessException("FORBIDDEN_ASSIGNMENT",
                     "Apenas o administrador pode criar follow-ups para outros usuários", HttpStatus.FORBIDDEN);

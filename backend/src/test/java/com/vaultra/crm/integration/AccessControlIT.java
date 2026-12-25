@@ -6,6 +6,7 @@ import com.vaultra.crm.integration.support.Session;
 import com.vaultra.crm.user.Role;
 import org.junit.jupiter.api.Test;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.Map;
 import java.util.UUID;
@@ -130,5 +131,38 @@ class AccessControlIT extends IntegrationTest {
 
         assertThat(role.text("code")).isEqualTo("CANNOT_CHANGE_OWN_ROLE");
         assertThat(active.text("code")).isEqualTo("CANNOT_DEACTIVATE_SELF");
+    }
+
+    @Test
+    void registroDeQuemSaiuDaEquipePodeSerEditadoSemTrocarOResponsavel() {
+        Session admin = registerActiveTenant();
+        Session seller = createMember(admin, Role.VENDEDOR);
+        UUID leadId = createLead(seller, "Lead de quem saiu", null);
+        String dealId = api.post("/api/deals", Map.of("title", "Negócio", "leadId", leadId, "value", 100),
+                seller.accessToken()).text("id");
+        String dueAt = Instant.now().plus(Duration.ofDays(1)).toString();
+        String taskId = api.post("/api/follow-ups", Map.of("title", "Ligar", "dueAt", dueAt), seller.accessToken())
+                .text("id");
+        UUID otherLead = createLead(admin, "Lead do administrador", null);
+        api.patch("/api/team/" + seller.userId(), Map.of("active", false), admin.accessToken());
+
+        // As telas reenviam o responsável atual junto com o que mudou.
+        Map<String, Object> lead = Map.of("name", "Lead editado", "source", "OTHER", "ownerId", seller.userId());
+        Response editedLead = api.put("/api/leads/" + leadId, lead, admin.accessToken());
+        assertThat(editedLead.status()).as(editedLead.toString()).isEqualTo(200);
+        assertThat(editedLead.text("name")).isEqualTo("Lead editado");
+        assertThat(editedLead.body().path("owner").path("id").asText()).isEqualTo(seller.userId().toString());
+
+        Response editedDeal = api.put("/api/deals/" + dealId, Map.of("title", "Negócio editado", "leadId", leadId,
+                "value", 200, "ownerId", seller.userId()), admin.accessToken());
+        assertThat(editedDeal.status()).as(editedDeal.toString()).isEqualTo(200);
+
+        Response editedTask = api.put("/api/follow-ups/" + taskId, Map.of("title", "Ligar de novo", "dueAt", dueAt,
+                "assigneeId", seller.userId()), admin.accessToken());
+        assertThat(editedTask.status()).as(editedTask.toString()).isEqualTo(200);
+
+        // Continua sem poder receber registros novos nem os de outra pessoa.
+        assertThat(api.put("/api/leads/" + otherLead, lead, admin.accessToken()).status()).isEqualTo(404);
+        assertThat(api.post("/api/leads", lead, admin.accessToken()).status()).isEqualTo(404);
     }
 }
