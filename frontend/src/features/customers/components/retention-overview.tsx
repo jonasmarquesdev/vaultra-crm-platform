@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { formatCount, formatDateTime, formatNumber, formatPercent } from "@/lib/format";
+import { formatCount, formatDateTime, formatNumber, formatWholePercent } from "@/lib/format";
 import { followUpKindLabels } from "@/lib/labels";
 import { cn } from "@/lib/utils";
 import type { LeadRef, RetentionSummary } from "@/types/api";
@@ -78,7 +78,7 @@ export function RetentionOverview({ summary, isAdmin, onOpenCustomer, onShowWith
                 className="h-auto p-0 text-xs text-warning"
                 onClick={onShowWithoutContact}
               >
-                {formatPercent(share)} da base · ver clientes
+                {formatWholePercent(share)} da base · ver clientes
               </Button>
             ) : (
               "Todos com contato recente"

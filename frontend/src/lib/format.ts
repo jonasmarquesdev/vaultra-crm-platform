@@ -70,6 +70,13 @@ export function formatPercent(ratio: number | null | undefined): string {
   return percent.format(ratio ?? 0);
 }
 
+const wholePercent = new Intl.NumberFormat("pt-BR", { style: "percent", maximumFractionDigits: 0 });
+
+/** Percentual sem casa decimal. Uma parte pequena não vira "0%", que diria que não há nada. */
+export function formatWholePercent(ratio: number): string {
+  return ratio > 0 && ratio < 0.005 ? "menos de 1%" : wholePercent.format(ratio);
+}
+
 /** Datas "puras" (yyyy-MM-dd) são exibidas sem conversão de fuso para não mudar o dia. */
 export function formatDate(value: string | null | undefined): string {
   if (!value) {
