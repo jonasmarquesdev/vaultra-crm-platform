@@ -29,18 +29,22 @@ import { errorMessage } from "@/lib/api-client";
 import { formatDateTime, isoToLocalDateTime } from "@/lib/format";
 import { applyServerErrors } from "@/lib/forms";
 import { interactionTypeLabels, interactionTypes, messageTypeLabels } from "@/lib/labels";
+import { cn } from "@/lib/utils";
 import type { InteractionType, TimelineEntry } from "@/types/api";
 
 import { createInteraction, deleteInteraction, invalidateCustomers, useTimeline } from "../api";
 import { emptyInteraction, interactionFormSchema, toInteractionRequest, type InteractionFormValues } from "../schemas";
 
-const typeIcons: Record<InteractionType, LucideIcon> = {
-  MEETING: UsersIcon,
-  CALL: PhoneIcon,
-  WHATSAPP: MessageCircleIcon,
-  EMAIL: MailIcon,
-  NOTE: StickyNoteIcon,
-  SUPPORT: HeadsetIcon,
+type EntryStyle = { icon: LucideIcon; className: string };
+
+/** Verde para WhatsApp, azul para os outros contatos com o cliente e ouro para o que a equipe anotou ou atendeu. */
+const STYLES: Record<InteractionType, EntryStyle> = {
+  MEETING: { icon: UsersIcon, className: "bg-info-soft text-info" },
+  CALL: { icon: PhoneIcon, className: "bg-info-soft text-info" },
+  WHATSAPP: { icon: MessageCircleIcon, className: "bg-success-soft text-success" },
+  EMAIL: { icon: MailIcon, className: "bg-info-soft text-info" },
+  NOTE: { icon: StickyNoteIcon, className: "bg-warning-soft text-warning" },
+  SUPPORT: { icon: HeadsetIcon, className: "bg-warning-soft text-warning" },
 };
 
 const SERVER_FIELDS = ["type", "summary", "occurredAt"] as const;
@@ -182,13 +186,18 @@ export function CustomerTimeline({ leadId }: { leadId: string }) {
           Nenhuma interação registrada ainda.
         </div>
       ) : (
-        <ol className="relative space-y-4 border-l pl-6">
+        <ol className="relative ml-4 space-y-4 border-l pl-8">
           {entries.map((entry) => {
-            const Icon = entry.source === "WHATSAPP" ? MessageCircleIcon : typeIcons[entry.type ?? "NOTE"];
+            const { icon: Icon, className } = STYLES[entry.source === "WHATSAPP" ? "WHATSAPP" : (entry.type ?? "NOTE")];
             return (
               <li key={`${entry.source}-${entry.id}`} className="relative">
-                <span className="absolute top-0.5 -left-9 flex size-6 items-center justify-center rounded-full border bg-background">
-                  <Icon className="size-3.5 text-muted-foreground" />
+                <span
+                  className={cn(
+                    "absolute top-0.5 -left-12 flex size-8 items-center justify-center rounded-full",
+                    className,
+                  )}
+                >
+                  <Icon className="size-4" />
                 </span>
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
