@@ -92,7 +92,7 @@ flowchart TD
 - Na edição, deixar o responsável vazio mantém o atual. Não há como devolver um lead para "sem responsável".
 - Só existem leads sem responsável quando eles chegam pelo WhatsApp. Eles funcionam como uma fila compartilhada da equipe.
 - Quem recebe um lead de outra pessoa é avisado pelo sino (ver [Notificações](./notificacoes.md)).
-- Desativar um usuário não transfere os leads dele: o usuário desativado continua como responsável (ver [Equipe, perfis e acesso](./equipe-perfis-e-acesso.md)).
+- Quem sai da equipe continua como responsável pelos leads que tinha (ver [Equipe, perfis e acesso](./equipe-perfis-e-acesso.md)). No formulário, aparece como "Nome (fora da equipe)". Dá para editar o lead sem trocar o responsável, mas quem saiu não pode ser escolhido para outro lead.
 
 **Quem vê cada lead**
 
@@ -175,7 +175,7 @@ Com a assinatura da empresa inativa, a tela de leads fica bloqueada para todos o
 - Não há importação nem exportação de leads.
 - A exclusão não tem lixeira.
 - Desativar um usuário não transfere os leads dele, e não há transferência em lote.
-- Para salvar a edição de um lead cujo responsável foi desativado, o administrador precisa escolher outro responsável. Salvar mantendo o atual dá erro ("Responsável não encontrado(a)").
+- O filtro por Responsável só lista quem está na equipe. Não dá para filtrar os leads de quem saiu.
 
 ## A confirmar
 

@@ -31,6 +31,7 @@ Um follow-up é uma tarefa ou lembrete com data e hora, atribuído a um membro d
 - Só o administrador pode atribuir uma tarefa a outra pessoa, na criação ou na edição.
 - Vendedor ou atendente que tenta atribuir a outra pessoa recebe o erro "Apenas o administrador pode criar follow-ups para outros usuários" (`FORBIDDEN_ASSIGNMENT`).
 - O responsável precisa ser um membro **ativo** da mesma empresa. Caso contrário, a API responde "Responsável não encontrado(a)".
+- A exceção é a tarefa que já era de quem saiu da equipe: dá para editá-la sem trocar o responsável, que aparece no formulário como "Nome (fora da equipe)".
 - O administrador pode atribuir uma tarefa a um membro mesmo que o lead vinculado pertença a outra pessoa. Veja [A confirmar](#a-confirmar).
 
 ## Vínculo com lead e oportunidade
@@ -174,7 +175,7 @@ Vendedor e atendente seguem as mesmas regras. Perfis em [Equipe, perfis e acesso
 - A lista não é paginada: cada filtro devolve todos os registros, inclusive Concluídos.
 - Pela tela não dá para vincular uma tarefa a uma oportunidade; só a API faz isso.
 - A tela Follow-ups não se atualiza sozinha quando outra pessoa altera uma tarefa.
-- Tarefas de um membro desativado continuam atribuídas a ele, e a próxima ocorrência de uma recorrente também vai para ele. Como a tela sempre envia o responsável atual, editar uma tarefa assim exige escolher outro responsável ativo.
+- Tarefas de um membro desativado continuam atribuídas a ele, e a próxima ocorrência de uma recorrente também vai para ele.
 - A recorrência é só por meses (1, 3, 6 ou 12). Não há semanal, diária nem data de término.
 
 ## A confirmar

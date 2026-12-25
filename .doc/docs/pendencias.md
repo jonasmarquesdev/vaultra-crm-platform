@@ -10,7 +10,7 @@ Problemas encontrados no teste ponta a ponta do frontend contra o backend (14/12
 corrigidos. O que foi corrigido nesse teste está no commit `6cd137a`. Limitações de arquitetura já conhecidas
 estão em [arquitetura.md](./tecnico/arquitetura.md#9-limitações-conhecidas-do-mvp).
 
-Os itens 9 a 17 apareceram ao documentar as [regras de negócio](./regras-de-negocio/visao-geral.md) (17/12/2026).
+Os itens 9 a 16 apareceram ao documentar as [regras de negócio](./regras-de-negocio/visao-geral.md) (17/12/2026).
 Foram lidos no código e ainda não foram reproduzidos na tela: estão em
 [Prováveis bugs nas regras de negócio](#prováveis-bugs-nas-regras-de-negócio).
 
@@ -89,20 +89,7 @@ Foram lidos no código e ainda não foram reproduzidos na tela: estão em
 
 ## Prováveis bugs nas regras de negócio
 
-### 9. Editar um registro cujo responsável foi desativado falha
-
-- **Onde:** `resolveOwner` em
-  [LeadService.java](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/lead/LeadService.java)
-  e [DealService.java](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/deal/DealService.java),
-  `resolveAssignee` em
-  [FollowUpService.java](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/followup/FollowUpService.java).
-- **O que acontece:** o responsável só é aceito se estiver ativo, e a validação roda mesmo quando ele não muda.
-  Os formulários reenviam o responsável atual (`leadToFormValues`, `dealToFormValues`, `followUpToFormValues`).
-  Depois que um membro é desativado, qualquer edição de lead, oportunidade ou follow-up dele retorna
-  "Responsável não encontrado" até alguém trocar o responsável.
-- **Sugestão:** exigir usuário ativo só quando o responsável muda.
-
-### 10. Recorrência perde o dia original do mês
+### 9. Recorrência perde o dia original do mês
 
 - **Onde:** `Recurrence.next` em
   [Recurrence.java](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/followup/Recurrence.java).
@@ -111,7 +98,7 @@ Foram lidos no código e ainda não foram reproduzidos na tela: estão em
 - **Sugestão:** calcular a partir do primeiro vencimento da série e usar o último dia do mês só quando o dia
   original não existir.
 
-### 11. Reabrir uma tarefa recorrente deixa duas pendentes
+### 10. Reabrir uma tarefa recorrente deixa duas pendentes
 
 - **Onde:** `complete` e `reopen` em
   [FollowUpService.java](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/followup/FollowUpService.java).
@@ -119,7 +106,7 @@ Foram lidos no código e ainda não foram reproduzidos na tela: estão em
   continua lá. Concluir de novo não cria uma terceira (`existsByPreviousId`), mas até lá há duas pendentes.
 - **Sugestão:** ao reabrir, excluir a próxima ocorrência se ela ainda estiver pendente, ou avisar na tela.
 
-### 12. Limite do catálogo conta itens desativados
+### 11. Limite do catálogo conta itens desativados
 
 - **Onde:** `CatalogService.create` em
   [CatalogService.java](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/catalog/CatalogService.java).
@@ -128,7 +115,7 @@ Foram lidos no código e ainda não foram reproduzidos na tela: estão em
 - **Sugestão:** contar só os ativos (e validar o limite também ao reativar), ou mudar a mensagem para pedir que
   se renomeie um item.
 
-### 13. Mensagem pode passar de "Lida" para "Falhou"
+### 12. Mensagem pode passar de "Lida" para "Falhou"
 
 - **Onde:** `MessageStatus.canTransitionTo` em
   [MessageEnums.java](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/messaging/MessageEnums.java).
@@ -136,7 +123,7 @@ Foram lidos no código e ainda não foram reproduzidos na tela: estão em
   troca "Lida" por "Falhou" na tela.
 - **Sugestão:** aceitar `FAILED` só antes de `DELIVERED`.
 
-### 14. Envio que falhou conta como último contato com o cliente
+### 13. Envio que falhou conta como último contato com o cliente
 
 - **Onde:** `ConversationService.prepare` em
   [ConversationService.java](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/messaging/ConversationService.java)
@@ -146,7 +133,7 @@ Foram lidos no código e ainda não foram reproduzidos na tela: estão em
   o envio falhar. O pós-venda usa essa data como último contato, então mostra um contato que não aconteceu.
 - **Sugestão:** atualizar a conversa só depois que a Meta aceitar o envio.
 
-### 15. Admin rebaixado mantém o poder por até 15 minutos
+### 14. Admin rebaixado mantém o poder por até 15 minutos
 
 - **Onde:** `TeamService.update` em
   [TeamService.java](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/user/TeamService.java)
@@ -156,7 +143,7 @@ Foram lidos no código e ainda não foram reproduzidos na tela: estão em
   rebaixar ou desativar o outro admin, e a empresa fica sem nenhum admin.
 - **Sugestão:** conferir no banco o perfil de quem altera e impedir rebaixar ou desativar o último admin ativo.
 
-### 16. Canal do WhatsApp desativado descarta as mensagens recebidas
+### 15. Canal do WhatsApp desativado descarta as mensagens recebidas
 
 - **Onde:** `processValue` em
   [WhatsAppWebhookService.java](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/messaging/whatsapp/WhatsAppWebhookService.java)
@@ -168,7 +155,7 @@ Foram lidos no código e ainda não foram reproduzidos na tela: estão em
 - **Decidir:** gravar as mensagens mesmo com o canal desativado (bloqueando só o envio), ou deixar claro na tela
   que elas são descartadas.
 
-### 17. Excluir uma oportunidade apaga os follow-ups dela sem aviso
+### 16. Excluir uma oportunidade apaga os follow-ups dela sem aviso
 
 - **Onde:** `follow_ups.deal_id` com `on delete cascade` em
   [V1__schema_inicial.sql](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/resources/db/migration/V1__schema_inicial.sql);

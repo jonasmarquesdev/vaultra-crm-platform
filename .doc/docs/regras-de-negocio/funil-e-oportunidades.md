@@ -47,6 +47,7 @@ Toda empresa nasce com o funil padrão, criado no cadastro da empresa:
 - A oportunidade pode ser criada já numa etapa fechada. Nesse caso, as regras de [Ganhar e perder](#ganhar-e-perder) valem no ato.
 - Na edição, dá para trocar o lead da oportunidade por outro lead que a pessoa vê.
 - Na edição, deixar o responsável vazio mantém o atual.
+- Quem sai da equipe continua como responsável pelas oportunidades que tinha. No formulário, aparece como "Nome (fora da equipe)". Dá para editar a oportunidade sem trocar o responsável, mas quem saiu não pode ser escolhido para outra.
 - O card mostra título, nome do lead, interesse do lead, valor, primeiro nome do responsável e há quantos dias a oportunidade mudou pela última vez ("hoje", "ontem", "há 12 dias").
   - Conta como mudança mover de etapa ou salvar alterações no formulário. Mudanças no lead não contam.
   - Os dias são de calendário, no horário de São Paulo.
@@ -156,7 +157,7 @@ Se um vendedor ou atendente tentar, pela API, atribuir uma oportunidade a outra 
 - A previsão de fechamento vencida só aparece no card: não gera notificação nem lembrete.
 - O status Cliente do lead não volta atrás quando a oportunidade ganha é reaberta, perdida ou excluída.
 - Desativar um usuário não transfere as oportunidades dele.
-- Para salvar a edição de uma oportunidade cujo responsável foi desativado, o administrador precisa escolher outro responsável. Salvar mantendo o atual dá erro ("Responsável não encontrado(a)"). Arrastar o card entre colunas continua funcionando.
+- O filtro por responsável só lista quem está na equipe. Não dá para filtrar as oportunidades de quem saiu.
 
 ## A confirmar
 
