@@ -9,6 +9,7 @@ import {
   type PaginationState,
 } from "@tanstack/react-table";
 
+import { PersonAvatar } from "@/components/person-avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -40,26 +41,38 @@ const columns = helper.columns([
         .filter(Boolean)
         .join(" · ");
       return (
-        <div className="min-w-40">
-          <button
-            type="button"
-            className="text-left font-medium underline-offset-4 hover:underline focus-visible:underline focus-visible:outline-none"
-            onClick={(event) => {
-              event.stopPropagation();
-              meta.onOpen(customer);
-            }}
-          >
-            {customer.name}
-          </button>
-          {details && <p className="text-xs text-muted-foreground">{details}</p>}
+        <div className="flex min-w-48 items-center gap-3">
+          <PersonAvatar className="size-9" name={customer.name} seed={customer.id} />
+          <div>
+            <button
+              type="button"
+              className="text-left font-medium underline-offset-4 hover:underline focus-visible:underline focus-visible:outline-none"
+              onClick={(event) => {
+                event.stopPropagation();
+                meta.onOpen(customer);
+              }}
+            >
+              {customer.name}
+            </button>
+            {details && <p className="text-xs text-muted-foreground">{details}</p>}
+          </div>
         </div>
       );
     },
   }),
-  helper.accessor((customer) => customer.owner?.name ?? null, {
-    id: "owner",
+  helper.accessor("owner", {
     header: "Responsável",
-    cell: (info) => info.getValue() ?? <span className="text-muted-foreground">Sem responsável</span>,
+    cell: (info) => {
+      const owner = info.getValue();
+      return owner ? (
+        <span className="flex items-center gap-2 whitespace-nowrap">
+          <PersonAvatar name={owner.name} seed={owner.id} size="sm" />
+          {owner.name}
+        </span>
+      ) : (
+        <span className="text-muted-foreground">Sem responsável</span>
+      );
+    },
   }),
   helper.accessor("customerSince", {
     header: "Cliente desde",
