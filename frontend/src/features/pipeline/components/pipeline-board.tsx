@@ -27,7 +27,7 @@ import { NO_INTEREST } from "@/features/catalog/constants";
 import { UserSelect } from "@/features/team/components/user-select";
 import { NO_USER } from "@/features/team/constants";
 import { errorMessage } from "@/lib/api-client";
-import { formatCurrency } from "@/lib/format";
+import { formatCount, formatCurrency } from "@/lib/format";
 import type { Deal } from "@/types/api";
 
 import { deleteDeal, moveDeal, pipelineKeys, useDeal, useDeals, useStages } from "../api";
@@ -94,9 +94,12 @@ export function PipelineBoard() {
     return grouped;
   }, [deals]);
 
-  const pipelineTotal = useMemo(() => {
+  const pipelineSummary = useMemo(() => {
     const openStages = new Set((stages ?? []).filter((stage) => stage.type === "OPEN").map((stage) => stage.id));
-    return (deals ?? []).filter((deal) => openStages.has(deal.stageId)).reduce((sum, deal) => sum + deal.value, 0);
+    const open = (deals ?? []).filter((deal) => openStages.has(deal.stageId));
+    const total = open.reduce((sum, deal) => sum + deal.value, 0);
+    const count = formatCount(open.length, "oportunidade em aberto", "oportunidades em aberto");
+    return `${count} · ${formatCurrency(total)} em pipeline`;
   }, [deals, stages]);
 
   /** Atualização otimista: move o card na hora e desfaz se a API recusar. */
@@ -141,7 +144,7 @@ export function PipelineBoard() {
     onError: (error) => toast.error(errorMessage(error)),
   });
 
-  const filteredInterest = interestFilter !== NO_INTEREST;
+  const filtered = ownerId !== null || interestFilter !== NO_INTEREST;
 
   function handleDragStart(event: DragStartEvent) {
     setActiveDeal(deals?.find((deal) => deal.id === event.active.id) ?? null);
@@ -163,7 +166,7 @@ export function PipelineBoard() {
     <>
       <PageHeader
         title="Funil de vendas"
-        description={`Pipeline em aberto${filteredInterest ? " (filtrado)" : ""}: ${formatCurrency(pipelineTotal)}`}
+        description={loading ? "Carregando..." : `${pipelineSummary}${filtered ? " (filtrado)" : ""}`}
         actions={
           <>
             <InterestSelect
@@ -179,7 +182,7 @@ export function PipelineBoard() {
                 className="w-52"
                 value={ownerFilter}
                 onValueChange={setOwnerFilter}
-                emptyLabel="Toda a equipe"
+                emptyLabel="Todos os consultores"
               />
             )}
             <Button onClick={() => setDialog({ deal: null })} disabled={!stages?.length}>
