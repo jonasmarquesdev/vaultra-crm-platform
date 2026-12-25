@@ -224,6 +224,7 @@ export function LeadFormSheet({ open, onOpenChange, lead }: LeadFormSheetProps) 
                       value={field.value}
                       onValueChange={field.onChange}
                       emptyLabel={ownerEmptyLabel(lead)}
+                      current={lead?.owner}
                       invalid={fieldState.invalid}
                     />
                     <FieldError errors={[fieldState.error]} />

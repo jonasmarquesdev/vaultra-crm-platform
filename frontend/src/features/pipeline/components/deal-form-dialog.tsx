@@ -184,6 +184,7 @@ export function DealFormDialog({
                         value={field.value}
                         onValueChange={field.onChange}
                         emptyLabel={deal ? undefined : "Eu mesmo"}
+                        current={deal?.owner}
                       />
                     </Field>
                   )}

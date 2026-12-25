@@ -128,6 +128,7 @@ export function FollowUpFormDialog({ open, onOpenChange, followUp, defaults, onS
                         value={field.value}
                         onValueChange={field.onChange}
                         emptyLabel="Eu mesmo"
+                        current={followUp?.assignee}
                       />
                     </Field>
                   )}
