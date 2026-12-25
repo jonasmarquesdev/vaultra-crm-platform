@@ -16,6 +16,7 @@ A tela Atendimento é a caixa de entrada do WhatsApp Business da empresa. Ela re
 - Cada item da lista mostra o nome do contato, a prévia da última mensagem, há quanto tempo ela chegou e quantas mensagens não foram lidas.
 - O item Atendimento do menu mostra, em qualquer tela, quantas **conversas** têm mensagem não lida (não o total de mensagens). O número é o mesmo para toda a equipe e muda em tempo real quando chega mensagem ou alguém abre a conversa.
 - O nome do contato vem do perfil do WhatsApp ou, nas conversas iniciadas pelo CRM, do nome do lead. Sem nome, a lista mostra o telefone.
+- O telefone aparece mascarado na lista e no topo da conversa, onde um botão mostra o número completo (ver [Leads](./leads.md#telefone-mascarado)).
 - A busca procura no nome do contato e no telefone, que pode ser digitado com ou sem formatação: "(21) 97777" e "2197777" encontram o mesmo contato.
 - Ao abrir uma conversa, aparecem as 50 mensagens mais recentes. O botão "Carregar mensagens anteriores" traz as anteriores.
 - Mensagens novas e mudanças de status aparecem em tempo real para toda a equipe. O selo no topo da tela mostra a conexão: Tempo real ativo, Conectando... ou Desconectado.

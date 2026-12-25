@@ -129,6 +129,21 @@ Três campos opcionais e fixos, no bloco "Qualificação (opcional)" do formulá
 - O interesse do lead aparece no card das oportunidades dele e serve de filtro em Leads, Funil, Clientes e Dashboard.
 - Regras do catálogo em [Catálogo de serviços](./catalogo-de-servicos.md).
 
+## Telefone mascarado
+
+- Nas telas, o telefone aparece com o meio escondido, para quem olha de fora não ver o número: "(19) 9••••-4821". Vale para todos os perfis.
+- O botão de olho mostra o número completo, só naquele lugar. O número volta a ficar escondido ao clicar de novo, trocar de contato ou sair da tela.
+
+| Onde | O que aparece |
+|---|---|
+| Lista de leads, ficha do cliente e topo da conversa | Mascarado, com o botão de olho |
+| Lista de conversas, busca global e escolha do lead nos formulários | Só mascarado |
+| Formulário do lead | Completo, porque é onde se edita |
+
+- Número de fora do Brasil mostra só os 4 últimos dígitos: "+•••• 5678".
+- A busca por telefone funciona com o número completo ou parte dele.
+- É uma proteção de tela, não de acesso: a API envia o número completo a quem pode ver o lead ou a conversa, e mostrar o número não fica registrado.
+
 ## Busca, filtros e ordenação
 
 - A busca procura por nome, e-mail ou telefone, em qualquer parte do texto.
@@ -174,6 +189,7 @@ Com a assinatura da empresa inativa, a tela de leads fica bloqueada para todos o
 - Origens e status são listas fixas, e não há campos personalizados.
 - Não há importação nem exportação de leads.
 - A exclusão não tem lixeira.
+- Um contato do WhatsApp sem nome de perfil vira um lead com o telefone no lugar do nome. Esse número aparece completo, porque o nome não é mascarado.
 - Desativar um usuário não transfere os leads dele, e não há transferência em lote.
 - O filtro por Responsável só lista quem está na equipe. Não dá para filtrar os leads de quem saiu.
 

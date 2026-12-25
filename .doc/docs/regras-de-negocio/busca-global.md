@@ -26,6 +26,8 @@ O campo "Buscar leads, conversas e negócios" fica no topo de todas as telas. El
 - O termo vale em qualquer parte do texto e não diferencia maiúsculas, mas diferencia acentos: "joao" não encontra "João".
 - Um termo só com números e sinais de telefone é comparado pelos dígitos: "(11) 98888-7777" e "98888" encontram `5511988887777`. Se o termo tiver letras, o telefone não é comparado: "Plano 2" não traz todo telefone que tenha um 2.
 
+- O telefone aparece mascarado nos resultados, mesmo quando a busca foi por ele (ver [Leads](./leads.md#telefone-mascarado)).
+
 ## O que cada perfil encontra
 
 A busca não tem regra de acesso própria: cada pessoa encontra só o que já veria na tela de cada módulo.

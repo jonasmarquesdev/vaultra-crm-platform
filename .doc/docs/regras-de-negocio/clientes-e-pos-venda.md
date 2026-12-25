@@ -21,8 +21,8 @@ A tela Clientes acompanha quem já fechou negócio: há quanto tempo a equipe n�
 
 | Coluna na tela | Definição |
 |---|---|
-| Cliente | Nome do lead, com interesse e tipo de cliente (Pessoa física ou Pessoa jurídica) abaixo, quando informados. |
-| Responsável | Responsável pelo lead, ou "Sem responsável". |
+| Cliente | Nome do lead, com interesse e tipo de cliente (Pessoa física ou Pessoa jurídica) abaixo, quando informados. O avatar traz as iniciais. |
+| Responsável | Avatar e nome do responsável pelo lead, ou "Sem responsável". |
 | Cliente desde | Data de fechamento da **primeira** oportunidade ganha do lead. Se essa oportunidade não tiver data de fechamento, vale a data da última alteração dela. Vazio ("—") quando o cliente não tem oportunidade ganha. |
 | Último contato | Ver [Último contato e dias sem contato](#último-contato-e-dias-sem-contato). |
 | Próxima tarefa | Follow-up pendente do cliente com o prazo mais antigo (pode estar atrasado; nesse caso aparece destacado). Mostra título, prazo, tipo (se não for Follow-up) e "+N" quando há outras pendentes. "Nenhuma" quando não há. |
@@ -71,7 +71,7 @@ Os quatro cartões e a lista "Próximos prazos" ficam no topo da tela.
 | Cartão na tela | Definição |
 |---|---|
 | Clientes | Total de clientes visíveis para o usuário. |
-| Sem contato há +N dias | Clientes cujo último contato (ou cadastro, se nunca houve contato) é anterior a agora menos N × 24 horas. N é o limite escolhido no filtro Tempo sem contato, ou 60 quando o filtro está em "Qualquer último contato". O texto abaixo mostra o percentual da base: sem contato ÷ total de clientes. |
+| Sem contato há +N dias | Clientes cujo último contato (ou cadastro, se nunca houve contato) é anterior a agora menos N × 24 horas. N é o limite escolhido no filtro Tempo sem contato, ou 60 quando o filtro está em "Qualquer último contato". O texto abaixo mostra o percentual da base, sem casa decimal: sem contato ÷ total de clientes. Quando há algum cliente, mas menos de 0,5%, mostra "menos de 1%". |
 | Tarefas atrasadas | Follow-ups pendentes vinculados a clientes, com prazo antes de agora. |
 | Vencem em 30 dias | Follow-ups pendentes vinculados a clientes, com prazo entre agora e agora + 30 × 24 horas. A API aceita de 1 a 3.650 dias; a tela usa sempre 30. |
 
@@ -89,7 +89,7 @@ Os quatro cartões e a lista "Próximos prazos" ficam no topo da tela.
 
 ## Ficha do cliente
 
-Clicar no nome abre a ficha, com os dados do lead, os botões "Abrir conversa" (WhatsApp, ver [Atendimento pelo WhatsApp](./atendimento-whatsapp.md)) e "Editar cadastro", e duas abas: Histórico e Tarefas.
+Clicar no nome abre a ficha, com os dados do lead, os botões "Abrir conversa" (WhatsApp, ver [Atendimento pelo WhatsApp](./atendimento-whatsapp.md)) e "Editar cadastro", e duas abas: Histórico e Tarefas. O telefone aparece mascarado, com um botão para mostrar (ver [Leads](./leads.md#telefone-mascarado)).
 
 ### Interações registradas
 
@@ -118,6 +118,7 @@ Interação é um registro manual, feito pela equipe, de algo que já aconteceu 
 - Junta, numa só lista, as interações registradas e as mensagens do WhatsApp de todas as conversas vinculadas ao lead. A mais recente fica no topo.
 - As mensagens do WhatsApp não são copiadas: são lidas direto da caixa de atendimento. Se a conversa deixar de estar vinculada ao lead, as mensagens dela saem do histórico.
 - Mensagens recebidas aparecem como "WhatsApp · mensagem recebida". Mensagens enviadas aparecem como "WhatsApp · mensagem enviada", com o nome de quem enviou.
+- A cor do ícone separa os tipos: verde para WhatsApp, azul para Reunião, Ligação e E-mail, e ouro para Nota e Atendimento. O tipo também aparece escrito.
 - Mensagem sem texto (imagem, áudio, vídeo, documento) aparece como o tipo entre colchetes, por exemplo "[Imagem]".
 - Mensagens do WhatsApp não podem ser excluídas pelo histórico.
 - A tela carrega as 100 entradas mais recentes. A API devolve 50 por padrão e no máximo 200.

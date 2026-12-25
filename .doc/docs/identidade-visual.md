@@ -105,9 +105,9 @@ Os nomes são os do shadcn/ui, então cada token vira classe do Tailwind (`bg-pr
 | `sidebar-accent` | `#14503F` | `#0F3229` | Fundo do item ativo e do hover. |
 | `sidebar-border` | `#1B4C40` | `#12332B` | Divisórias na barra. |
 | `brand` / `brand-foreground` | `#0B3B31` / `#F7F6F2` | `#145C4C` / `#F7F6F2` | Superfície de marca (login, cadastro) e texto sobre ela. |
-| `success` / `success-soft` | `#16704F` / `#DFF2E9` | `#7ED6B2` / `#0F2E24` | Qualificado, assinatura Ativa, conexão ativa. |
-| `warning` / `warning-soft` | `#875A0A` / `#FBEFD3` | `#F2C266` / `#2E2410` | Em contato, Pagamento pendente, atrasos. |
-| `info` / `info-soft` | `#1D5E8A` / `#E2EEF7` | `#8DC3EA` / `#10283A` | Lead Novo. |
+| `success` / `success-soft` | `#16704F` / `#DFF2E9` | `#7ED6B2` / `#0F2E24` | Qualificado, assinatura Ativa, conexão ativa, WhatsApp no histórico. |
+| `warning` / `warning-soft` | `#875A0A` / `#FBEFD3` | `#F2C266` / `#2E2410` | Em contato, Pagamento pendente, atrasos, Nota e Atendimento no histórico. |
+| `info` / `info-soft` | `#1D5E8A` / `#E2EEF7` | `#8DC3EA` / `#10283A` | Lead Novo; Reunião, Ligação e E-mail no histórico. |
 | `avatar-violet` / `avatar-violet-soft` | `#6B3F99` / `#EFE7F6` | `#C9A8EA` / `#231A31` | Só avatares: o quinto tom de identificação. |
 
 ### Regras
@@ -188,16 +188,17 @@ e no `title`.
 
 - **Números** em colunas, cards e no funil usam `tabular-nums`, para os dígitos se alinharem.
 - **Formatos pt-BR** (helpers de [format.ts](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/frontend/src/lib/format.ts)): moeda `R$ 15.000,50`; compacto
-  `R$ 245,3 mil`; data `14/12/2026`; data e hora `14/12/2026, 15:30`; telefone `+55 (11) 98888-7777`; porcentagem
-  `32,5%`; quantidades concordam com o número (`formatCount`: "1 atrasado", "2 atrasados").
+  `R$ 245,3 mil`; data `14/12/2026`; data e hora `14/12/2026, 15:30`; telefone `(11) 98888-7777`, mascarado como
+  `(11) 9••••-7777` (componente `PhoneNumber`); porcentagem `32,5%`, ou `11%` em frases
+  (`formatWholePercent`); quantidades concordam com o número (`formatCount`: "1 atrasado", "2 atrasados").
 - **Caixa de frase** em títulos, botões e menus: "Nova oportunidade", não "Nova Oportunidade".
 - Peso 600 só no display e no título da página; o resto da hierarquia vem de tamanho e cor.
 
 ## Forma e espaço
 
 - **Raios:** `rounded-lg` (10px) em botões, campos e selects; `rounded-xl` (14px) em cards, colunas do funil, sheets e
-  diálogos; `rounded-md` (8px) em itens de menu e da barra lateral; pílula só em badges e círculo só em avatares,
-  ecoando as pontas redondas do símbolo.
+  diálogos; `rounded-md` (8px) em itens de menu e da barra lateral; pílula só em badges e círculo só em avatares
+  e nos ícones da linha do tempo, ecoando as pontas redondas do símbolo.
 - **Espaço** em passos de 4px: `gap-2` (8px) entre ícone e texto, `gap-3` (12px) entre campos, `p-4`/`gap-4` (16px) em
   cards e entre cards, `p-6` (24px) nas margens da página.
 - **Densidade:** controles com 32px de altura (`h-8`); linhas de tabela compactas. É uma ferramenta de uso diário.
