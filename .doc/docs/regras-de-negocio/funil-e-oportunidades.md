@@ -28,7 +28,8 @@ Toda empresa nasce com o funil padrão, criado no cadastro da empresa:
   - Perdido (`LOST`): fechamento sem venda.
 - Na tela, o tipo aparece só como a cor do marcador da coluna.
 - Cada coluna mostra a quantidade de oportunidades e a soma dos valores delas.
-- O topo da tela mostra o "Pipeline em aberto": a soma dos valores das oportunidades em etapas Em andamento que estão no quadro, respeitando os filtros.
+- O topo da tela mostra quantas oportunidades estão em etapas Em andamento e a soma dos valores delas, como "41 oportunidades em aberto · R$ 1.195.800,00 em pipeline". Os dois números seguem os filtros, e nesse caso o texto termina com "(filtrado)".
+- O menu "…" de cada coluna cria uma oportunidade naquela etapa e muda a ordem dos cards (ver [Mover entre etapas](#mover-entre-etapas)).
 - O dashboard usa os mesmos tipos para contar pipeline, ganhos, perdas e taxa de conversão (ver [Dashboard](./dashboard.md)).
 
 ## Criar oportunidade
@@ -39,14 +40,18 @@ Toda empresa nasce com o funil padrão, criado no cadastro da empresa:
 | Lead | Sim | Um lead que a pessoa vê (ver [Leads](./leads.md#responsável-e-visibilidade)). |
 | Valor estimado (R$) | Sim | Maior ou igual a zero, com até 12 dígitos inteiros e 2 casas decimais. Na tela, deixar vazio grava 0. |
 | Previsão de fechamento | Não | Uma data. Não há validação de passado ou futuro. |
-| Etapa | Não | Sem etapa, a oportunidade entra na primeira etapa Em andamento (Novo Lead). Na tela, vem preenchida com a primeira coluna ou com a coluna em que se clicou em "+". |
+| Etapa | Não | Sem etapa, a oportunidade entra na primeira etapa Em andamento (Novo Lead). Na tela, vem preenchida com a primeira coluna ou com a coluna em que se usou "Nova oportunidade nesta etapa". |
 | Responsável | Não | Padrão: quem criou. Só o administrador escolhe outra pessoa, e só entre usuários ativos. |
 
 - Um lead pode ter várias oportunidades ao mesmo tempo.
 - A oportunidade pode ser criada já numa etapa fechada. Nesse caso, as regras de [Ganhar e perder](#ganhar-e-perder) valem no ato.
 - Na edição, dá para trocar o lead da oportunidade por outro lead que a pessoa vê.
 - Na edição, deixar o responsável vazio mantém o atual.
-- O card mostra título, valor, nome do lead, interesse do lead, responsável e previsão de fechamento.
+- O card mostra título, nome do lead, interesse do lead, valor, primeiro nome do responsável e há quantos dias a oportunidade mudou pela última vez ("hoje", "ontem", "há 12 dias").
+  - Conta como mudança mover de etapa ou salvar alterações no formulário. Mudanças no lead não contam.
+  - Os dias são de calendário, no horário de São Paulo.
+  - Passar o mouse mostra o nome completo do responsável e a data e hora da última mudança.
+- A previsão de fechamento só aparece no card depois de vencida, no selo "Previsão vencida: 16/12/2026". No próprio dia da previsão ainda não aparece. Uma oportunidade em etapa fechada nunca mostra o selo.
 - A oportunidade não tem interesse próprio: o card mostra o interesse do lead. Se o interesse do lead mudar, o card muda junto (ver [Catálogo de serviços](./catalogo-de-servicos.md)).
 - Follow-ups podem ser ligados a uma oportunidade (ver [Follow-ups](./follow-ups.md)).
 
@@ -55,7 +60,8 @@ Toda empresa nasce com o funil padrão, criado no cadastro da empresa:
 - Para mover, arraste o card para outra coluna ou troque a Etapa no formulário da oportunidade.
 - Uma oportunidade pode ir de qualquer etapa para qualquer outra, inclusive voltar ou pular etapas. O sistema não impõe ordem.
 - Se a movimentação falhar, o card volta para a coluna de origem e a tela mostra o erro.
-- Dentro de cada coluna, os cards aparecem do atualizado mais recentemente para o mais antigo. Não há ordenação manual.
+- Dentro de cada coluna, os cards aparecem dos mais recentes para os mais antigos, pela última mudança. O card movido vai para o topo da coluna.
+- O menu "…" da coluna troca a ordem para Maior valor; os de mesmo valor ficam dos mais recentes para os mais antigos. A escolha vale só para aquela coluna e volta ao padrão quando a pessoa sai da tela.
 - O sistema não guarda o histórico de movimentações (de qual etapa veio e quando).
 
 O diagrama mostra o caminho esperado no funil padrão. Os demais movimentos também são permitidos.
@@ -85,15 +91,15 @@ stateDiagram-v2
 - Mover de uma etapa fechada para outra (de Ganho para Perdido, ou o contrário) mantém a data de fechamento original.
 - Voltar para uma etapa Em andamento (`OPEN`) apaga a data de fechamento.
 - A data de fechamento não aparece no quadro. Ela é usada em Clientes, como "cliente desde" (ver [Clientes e pós-venda](./clientes-e-pos-venda.md)).
-- A previsão de fechamento é só informativa: nada muda quando a data passa.
+- A previsão de fechamento é só informativa: quando a data passa, o card ganha o selo de previsão vencida, e nada mais muda.
 
 **Ganhar**
 
 - Quando a oportunidade fica numa etapa do tipo Ganho, o lead dela passa para o status Cliente (`CUSTOMER`) e aparece na tela Clientes.
 - Isso acontece ao criar a oportunidade já em Ganho, ao movê-la para Ganho e ao salvar qualquer edição de uma oportunidade que está em Ganho.
 - A mudança vale para qualquer status anterior do lead, inclusive Desqualificado.
-- Ao arrastar um card para Ganho, a tela mostra o aviso "Negócio ganho" com o título da oportunidade.
-- Quando a oportunidade entra em Ganho, os administradores são avisados pelo sino, menos quem fez a mudança (ver [Notificações](./notificacoes.md)).
+- Quando a oportunidade entra em Ganho, arrastando o card ou pelo formulário, quem fez a mudança vê o aviso "Negócio ganho", com o título, o nome do lead e o valor. Editar uma oportunidade que já estava em Ganho não repete o aviso.
+- Os administradores são avisados pelo sino, menos quem fez a mudança (ver [Notificações](./notificacoes.md)).
 
 **Perder e reabrir**
 
@@ -105,7 +111,7 @@ stateDiagram-v2
 
 | Perfil | Oportunidades que vê |
 |---|---|
-| Administrador (`ADMIN_EMPRESA`) | Todas as da empresa. Pode filtrar por responsável ("Toda a equipe" ou uma pessoa). |
+| Administrador (`ADMIN_EMPRESA`) | Todas as da empresa. Pode filtrar por responsável ("Todos os consultores" ou uma pessoa). |
 | Vendedor (`VENDEDOR`) | Só aquelas de que é responsável. |
 | Atendente (`ATENDENTE`) | Só aquelas de que é responsável. |
 
@@ -113,7 +119,7 @@ stateDiagram-v2
 - O responsável da oportunidade e o do lead são independentes: trocar um não muda o outro.
 - Uma oportunidade que a pessoa não vê é tratada como inexistente: abrir, editar, mover ou excluir responde "não encontrada".
 - Quem vê a oportunidade pode editá-la, movê-la e excluí-la.
-- O filtro por interesse está disponível para todos os perfis e mostra só os cards cujo lead tem aquele interesse. O "Pipeline em aberto" acompanha o filtro.
+- O filtro por interesse está disponível para todos os perfis e mostra só os cards cujo lead tem aquele interesse. O resumo do topo acompanha o filtro.
 - Para vendedor e atendente não existe filtro por responsável. Se ele for enviado pela API, é ignorado.
 - O quadro mostra todas as oportunidades visíveis de uma vez, inclusive as fechadas há muito tempo. Não há paginação nem filtro por período.
 
@@ -144,10 +150,10 @@ Se um vendedor ou atendente tentar, pela API, atribuir uma oportunidade a outra 
 - Há um único funil por empresa.
 - Não há campo para o motivo da perda.
 - Não há histórico de movimentações entre etapas.
-- Não dá para ordenar os cards manualmente dentro de uma coluna.
+- Não dá para ordenar os cards manualmente dentro de uma coluna, e a ordem escolhida no menu não fica salva.
 - O quadro carrega todas as oportunidades de uma vez, sem paginação nem filtro por período. As colunas Fechado Ganho e Fechado Perdido só crescem.
 - A data de fechamento não aparece na tela do funil.
-- A previsão de fechamento não gera alerta nem lembrete.
+- A previsão de fechamento vencida só aparece no card: não gera notificação nem lembrete.
 - O status Cliente do lead não volta atrás quando a oportunidade ganha é reaberta, perdida ou excluída.
 - Desativar um usuário não transfere as oportunidades dele.
 - Para salvar a edição de uma oportunidade cujo responsável foi desativado, o administrador precisa escolher outro responsável. Salvar mantendo o atual dá erro ("Responsável não encontrado(a)"). Arrastar o card entre colunas continua funcionando.
@@ -169,5 +175,5 @@ Se um vendedor ou atendente tentar, pela API, atribuir uma oportunidade a outra 
 - [PipelineStage.java](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/pipeline/PipelineStage.java), [StageType.java](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/pipeline/StageType.java): etapas e tipos.
 - [AuthService.java](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/auth/AuthService.java): cadastro da empresa, que cria o funil padrão.
 - [V1__schema_inicial.sql](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/resources/db/migration/V1__schema_inicial.sql): tabelas `pipeline_stages` e `deals` e exclusões em cascata.
-- [pipeline-board.tsx](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/frontend/src/features/pipeline/components/pipeline-board.tsx), [deal-form-dialog.tsx](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/frontend/src/features/pipeline/components/deal-form-dialog.tsx), [schemas.ts](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/frontend/src/features/pipeline/schemas.ts): quadro, formulário e validações da tela.
+- [pipeline-board.tsx](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/frontend/src/features/pipeline/components/pipeline-board.tsx), [pipeline-column.tsx](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/frontend/src/features/pipeline/components/pipeline-column.tsx), [deal-card.tsx](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/frontend/src/features/pipeline/components/deal-card.tsx), [deal-form-dialog.tsx](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/frontend/src/features/pipeline/components/deal-form-dialog.tsx), [schemas.ts](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/frontend/src/features/pipeline/schemas.ts): quadro, coluna, card, formulário e validações da tela.
 - Testes: [CrmIT.java](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/test/java/com/vaultra/crm/integration/CrmIT.java), [AccessControlIT.java](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/test/java/com/vaultra/crm/integration/AccessControlIT.java), [CustomerIT.java](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/test/java/com/vaultra/crm/integration/CustomerIT.java).
