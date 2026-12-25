@@ -9,7 +9,7 @@ import { Command, CommandGroup, CommandInput, CommandItem, CommandList } from "@
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { errorMessage } from "@/lib/api-client";
-import { formatCurrency, formatPhone } from "@/lib/format";
+import { formatCurrency, maskPhone } from "@/lib/format";
 import { leadStatusLabels } from "@/lib/labels";
 
 import { MIN_SEARCH_LENGTH, useGlobalSearch } from "../api";
@@ -81,7 +81,7 @@ function SearchResults({ onNavigate }: { onNavigate: (href: string) => void }) {
                       value={`lead-${lead.id}`}
                       icon={UserRoundSearchIcon}
                       title={lead.name}
-                      detail={[leadStatusLabels[lead.status], lead.phone ? formatPhone(lead.phone) : lead.email]
+                      detail={[leadStatusLabels[lead.status], lead.phone ? maskPhone(lead.phone) : lead.email]
                         .filter(Boolean)
                         .join(" · ")}
                       onSelect={() => onNavigate(`/leads?lead=${lead.id}`)}
@@ -96,8 +96,8 @@ function SearchResults({ onNavigate }: { onNavigate: (href: string) => void }) {
                       key={conversation.id}
                       value={`conversation-${conversation.id}`}
                       icon={MessagesSquareIcon}
-                      title={conversation.contactName ?? formatPhone(conversation.contactPhone)}
-                      detail={conversation.lastMessagePreview ?? formatPhone(conversation.contactPhone)}
+                      title={conversation.contactName ?? maskPhone(conversation.contactPhone)}
+                      detail={conversation.lastMessagePreview ?? maskPhone(conversation.contactPhone)}
                       onSelect={() => onNavigate(`/atendimento?c=${conversation.id}`)}
                     />
                   ))}

@@ -3,6 +3,7 @@
 import { CheckIcon, ChevronsUpDownIcon } from "lucide-react";
 import { useState } from "react";
 
+import { MaskedPhone } from "@/components/phone-number";
 import { Button } from "@/components/ui/button";
 import {
   Command,
@@ -14,7 +15,6 @@ import {
 } from "@/components/ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
-import { formatPhone } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { LeadRef } from "@/types/api";
 
@@ -93,7 +93,7 @@ export function LeadCombobox({
                   <span className="grid">
                     <span>{lead.name}</span>
                     <span className="text-xs text-muted-foreground">
-                      {lead.phone ? formatPhone(lead.phone) : (lead.email ?? "")}
+                      {lead.phone ? <MaskedPhone value={lead.phone} /> : (lead.email ?? "")}
                     </span>
                   </span>
                 </CommandItem>

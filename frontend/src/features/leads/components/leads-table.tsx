@@ -20,6 +20,7 @@ import {
   Trash2Icon,
 } from "lucide-react";
 
+import { PhoneNumber } from "@/components/phone-number";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -30,7 +31,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { formatDate, formatPhone } from "@/lib/format";
+import { formatDate } from "@/lib/format";
 import { leadSourceLabels } from "@/lib/labels";
 import type { Lead } from "@/types/api";
 
@@ -55,7 +56,7 @@ const columns = helper.columns([
   helper.accessor("phone", {
     header: "Telefone",
     enableSorting: false,
-    cell: (info) => <span className="whitespace-nowrap">{formatPhone(info.getValue())}</span>,
+    cell: (info) => <PhoneNumber value={info.getValue()} />,
   }),
   helper.accessor("email", {
     header: "E-mail",

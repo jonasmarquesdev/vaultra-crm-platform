@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 import { toast } from "sonner";
 
+import { PhoneNumber } from "@/components/phone-number";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -14,7 +15,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { startConversation } from "@/features/inbox/api";
 import { useLead } from "@/features/leads/api";
 import { errorMessage } from "@/lib/api-client";
-import { formatCurrency, formatPhone } from "@/lib/format";
+import { formatCurrency } from "@/lib/format";
 import { clientTypeLabels, leadTimeframeLabels } from "@/lib/labels";
 import type { Lead, LeadRef } from "@/types/api";
 
@@ -34,7 +35,9 @@ function CustomerDetails({ lead }: { lead: Lead }) {
   return (
     <div className="space-y-3">
       <dl className="grid grid-cols-2 gap-x-4 gap-y-3">
-        <Detail label="Telefone">{formatPhone(lead.phone)}</Detail>
+        <Detail label="Telefone">
+          <PhoneNumber key={lead.id} value={lead.phone} />
+        </Detail>
         <Detail label="E-mail">{lead.email ?? "—"}</Detail>
         <Detail label="Responsável">{lead.owner?.name ?? "Sem responsável"}</Detail>
         <Detail label="Tipo de cliente">{lead.clientType ? clientTypeLabels[lead.clientType] : "—"}</Detail>

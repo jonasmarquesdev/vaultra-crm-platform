@@ -7,11 +7,12 @@ import { useEffect, useRef } from "react";
 import { toast } from "sonner";
 
 import { EmptyState } from "@/components/empty-state";
+import { MaskedPhone, PhoneNumber } from "@/components/phone-number";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { errorMessage } from "@/lib/api-client";
-import { formatDateTime, formatPhone, formatTime } from "@/lib/format";
+import { formatDateTime, formatTime } from "@/lib/format";
 import { messageStatusLabels } from "@/lib/labels";
 import { cn } from "@/lib/utils";
 import type { ConversationSummary, Message } from "@/types/api";
@@ -131,15 +132,16 @@ export function ConversationPane({ conversation }: { conversation: ConversationS
     );
   }
 
-  const title = conversation.contactName ?? formatPhone(conversation.contactPhone);
   const oldest = messages?.[0];
 
   return (
     <div className="flex min-h-0 flex-col">
       <div className="flex items-center justify-between gap-2 border-b px-4 py-3">
         <div className="min-w-0">
-          <p className="truncate font-medium">{title}</p>
-          <p className="text-xs text-muted-foreground">{formatPhone(conversation.contactPhone)}</p>
+          <p className="truncate font-medium">
+            {conversation.contactName ?? <MaskedPhone value={conversation.contactPhone} />}
+          </p>
+          <PhoneNumber key={conversation.id} value={conversation.contactPhone} className="text-xs text-muted-foreground" />
         </div>
         {conversation.lead && (
           <Button asChild variant="outline" size="sm">

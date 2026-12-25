@@ -4,11 +4,12 @@ import { MessagesSquareIcon, SearchIcon } from "lucide-react";
 
 import { EmptyState } from "@/components/empty-state";
 import { PersonAvatar } from "@/components/person-avatar";
+import { MaskedPhone } from "@/components/phone-number";
 import { Badge } from "@/components/ui/badge";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Skeleton } from "@/components/ui/skeleton";
-import { formatPhone, formatRelative } from "@/lib/format";
+import { formatRelative } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { ConversationSummary } from "@/types/api";
 
@@ -60,7 +61,7 @@ export function ConversationList({
         ) : (
           <ul className="divide-y">
             {conversations.map((conversation) => {
-              const name = conversation.contactName ?? formatPhone(conversation.contactPhone);
+              const name = conversation.contactName ?? <MaskedPhone value={conversation.contactPhone} />;
               return (
                 <li key={conversation.id}>
                   <button

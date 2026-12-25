@@ -130,16 +130,16 @@ export function isPastDay(value: string): boolean {
   return value < calendarDay.format(new Date());
 }
 
-/** Exibe telefones armazenados só com dígitos (E.164 sem "+"), com máscara para números do Brasil. */
-export function formatPhone(digits: string | null | undefined): string {
-  if (!digits) {
-    return "—";
-  }
+/** Telefone guardado só com dígitos (E.164 sem "+"): "(19) 98888-4821" no Brasil, "+351912345678" fora dele. */
+export function formatPhone(digits: string): string {
   const match = /^55(\d{2})(\d{4,5})(\d{4})$/.exec(digits);
-  if (match) {
-    return `+55 (${match[1]}) ${match[2]}-${match[3]}`;
-  }
-  return `+${digits}`;
+  return match ? `(${match[1]}) ${match[2]}-${match[3]}` : `+${digits}`;
+}
+
+/** O mesmo telefone com o meio escondido, contra olhares de terceiros: "(19) 9••••-4821". */
+export function maskPhone(digits: string): string {
+  const match = /^55(\d{2})(9?)\d{4}(\d{4})$/.exec(digits);
+  return match ? `(${match[1]}) ${match[2]}••••-${match[3]}` : `+•••• ${digits.slice(-4)}`;
 }
 
 /** Primeira e última inicial do nome, ignorando sinais: "Ana (Ipê) Souza" → "AS". */
