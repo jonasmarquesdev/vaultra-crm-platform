@@ -1,5 +1,6 @@
 "use client";
 
+import { FilterTrigger } from "@/components/filter-trigger";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { UserRef } from "@/types/api";
 
@@ -24,6 +25,8 @@ type UserSelectProps = {
   className?: string;
   /** Rótulo acessível quando não há FieldLabel (ex.: filtros). */
   ariaLabel?: string;
+  /** Nome do campo à frente do valor ("Responsável: Todos"). Dispensa {@link ariaLabel}. */
+  filterLabel?: string;
 };
 
 /** Select de usuários da empresa. O valor {@link NO_USER} representa "nenhum". */
@@ -39,6 +42,7 @@ export function UserSelect({
   invalid,
   className,
   ariaLabel,
+  filterLabel,
 }: UserSelectProps) {
   const filtering = mode === "filter";
   const options = useTeamOptions(!filtering);
@@ -54,9 +58,13 @@ export function UserSelect({
 
   return (
     <Select value={value} onValueChange={onValueChange} disabled={disabled || isPending}>
-      <SelectTrigger id={id} aria-invalid={invalid} aria-label={ariaLabel} className={className ?? "w-full"}>
-        <SelectValue placeholder={placeholder} />
-      </SelectTrigger>
+      {filterLabel ? (
+        <FilterTrigger label={filterLabel} placeholder={placeholder} className={className} />
+      ) : (
+        <SelectTrigger id={id} aria-invalid={invalid} aria-label={ariaLabel} className={className ?? "w-full"}>
+          <SelectValue placeholder={placeholder} />
+        </SelectTrigger>
+      )}
       <SelectContent>
         {emptyLabel && <SelectItem value={NO_USER}>{emptyLabel}</SelectItem>}
         {users?.map((user) => (

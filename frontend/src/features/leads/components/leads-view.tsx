@@ -8,10 +8,11 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 import { ConfirmDialog } from "@/components/confirm-dialog";
+import { FilterTrigger } from "@/components/filter-trigger";
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select, SelectContent, SelectItem } from "@/components/ui/select";
 import { useSession } from "@/features/auth/session-context";
 import { InterestSelect } from "@/features/catalog/components/interest-select";
 import { NO_INTEREST } from "@/features/catalog/constants";
@@ -64,6 +65,7 @@ export function LeadsView() {
 
   const { data, isFetching } = useLeads({
     search: debouncedSearch || undefined,
+    searchInterest: debouncedSearch ? true : undefined,
     status: status === ALL ? undefined : status,
     source: source === ALL ? undefined : source,
     ownerId: ownerId === NO_USER ? undefined : ownerId,
@@ -112,12 +114,12 @@ export function LeadsView() {
       />
 
       <div className="mb-4 flex flex-wrap items-center gap-2">
-        <InputGroup className="w-full sm:w-72">
+        <InputGroup className="w-full sm:w-90">
           <InputGroupAddon>
             <SearchIcon />
           </InputGroupAddon>
           <InputGroupInput
-            placeholder="Buscar por nome, e-mail ou telefone"
+            placeholder="Buscar por nome, e-mail, telefone ou interesse"
             value={search}
             onChange={(event) => {
               setSearch(event.target.value);
@@ -132,11 +134,9 @@ export function LeadsView() {
             resetPage();
           }}
         >
-          <SelectTrigger className="w-40" aria-label="Filtrar por status">
-            <SelectValue />
-          </SelectTrigger>
+          <FilterTrigger label="Status" />
           <SelectContent>
-            <SelectItem value={ALL}>Todos os status</SelectItem>
+            <SelectItem value={ALL}>Todos</SelectItem>
             {leadStatuses.map((item) => (
               <SelectItem key={item} value={item}>
                 {leadStatusLabels[item]}
@@ -151,11 +151,9 @@ export function LeadsView() {
             resetPage();
           }}
         >
-          <SelectTrigger className="w-40" aria-label="Filtrar por origem">
-            <SelectValue />
-          </SelectTrigger>
+          <FilterTrigger label="Origem" />
           <SelectContent>
-            <SelectItem value={ALL}>Todas as origens</SelectItem>
+            <SelectItem value={ALL}>Todas</SelectItem>
             {leadSources.map((item) => (
               <SelectItem key={item} value={item}>
                 {leadSourceLabels[item]}
@@ -165,26 +163,24 @@ export function LeadsView() {
         </Select>
         <InterestSelect
           mode="filter"
-          ariaLabel="Filtrar por interesse"
-          className="w-48"
+          filterLabel="Interesse"
           value={interestId}
           onValueChange={(value) => {
             setInterestId(value);
             resetPage();
           }}
-          emptyLabel="Todos os interesses"
+          emptyLabel="Todos"
         />
         {isAdmin && (
           <UserSelect
             mode="filter"
-            ariaLabel="Filtrar por responsável"
-            className="w-48"
+            filterLabel="Responsável"
             value={ownerId}
             onValueChange={(value) => {
               setOwnerId(value);
               resetPage();
             }}
-            emptyLabel="Todos os responsáveis"
+            emptyLabel="Todos"
           />
         )}
       </div>

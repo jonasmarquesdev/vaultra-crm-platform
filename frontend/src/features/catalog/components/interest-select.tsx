@@ -1,5 +1,6 @@
 "use client";
 
+import { FilterTrigger } from "@/components/filter-trigger";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { CatalogRef } from "@/types/api";
 
@@ -22,6 +23,8 @@ type InterestSelectProps = {
   className?: string;
   /** Rótulo acessível quando não há FieldLabel (ex.: filtros). */
   ariaLabel?: string;
+  /** Nome do campo à frente do valor ("Interesse: Todos"). Dispensa {@link ariaLabel}. */
+  filterLabel?: string;
 };
 
 /** Select do catálogo de interesses/serviços da empresa. O valor {@link NO_INTEREST} representa "nenhum". */
@@ -35,19 +38,25 @@ export function InterestSelect({
   invalid,
   className,
   ariaLabel,
+  filterLabel,
 }: InterestSelectProps) {
   const { data: items = [], isPending } = useCatalog();
   const options =
     mode === "filter"
       ? items
       : items.filter((item) => item.active || item.id === current?.id || item.id === value);
+  const placeholder = isPending ? "Carregando..." : "Selecione";
   const missingCurrent = current && !options.some((item) => item.id === current.id);
 
   return (
     <Select value={value} onValueChange={onValueChange} disabled={isPending}>
-      <SelectTrigger id={id} aria-invalid={invalid} aria-label={ariaLabel} className={className ?? "w-full"}>
-        <SelectValue placeholder={isPending ? "Carregando..." : "Selecione"} />
-      </SelectTrigger>
+      {filterLabel ? (
+        <FilterTrigger label={filterLabel} placeholder={placeholder} className={className} />
+      ) : (
+        <SelectTrigger id={id} aria-invalid={invalid} aria-label={ariaLabel} className={className ?? "w-full"}>
+          <SelectValue placeholder={placeholder} />
+        </SelectTrigger>
+      )}
       <SelectContent>
         {emptyLabel && <SelectItem value={NO_INTEREST}>{emptyLabel}</SelectItem>}
         {options.map((item) => (

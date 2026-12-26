@@ -5,6 +5,8 @@ import type { Lead, LeadRequest, LeadSource, LeadStatus, LeadSummary, Page } fro
 
 export type LeadQuery = {
   search?: string;
+  /** Se a busca também procura no nome do interesse. */
+  searchInterest?: boolean;
   status?: LeadStatus;
   source?: LeadSource;
   ownerId?: string;
