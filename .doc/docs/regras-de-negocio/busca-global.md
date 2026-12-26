@@ -18,14 +18,13 @@ O campo "Buscar leads, conversas e negócios" fica no topo de todas as telas. El
 
 | Grupo | Procura em | O resultado abre |
 |---|---|---|
-| Leads | Nome, e-mail e telefone | O lead, na tela [Leads](./leads.md) |
+| Leads | Nome, e-mail e telefone (o interesse, só na tela Leads) | O lead, na tela [Leads](./leads.md) |
 | Conversas | Nome do contato e telefone | A conversa, no [Atendimento](./atendimento-whatsapp.md) |
 | Negócios | Título da oportunidade e nome do lead | A oportunidade, no [Funil](./funil-e-oportunidades.md) |
 
 - Cada grupo mostra até 5 resultados. Leads e negócios vêm dos alterados mais recentemente para os mais antigos; conversas, pela última mensagem.
 - O termo vale em qualquer parte do texto e não diferencia maiúsculas, mas diferencia acentos: "joao" não encontra "João".
 - Um termo só com números e sinais de telefone é comparado pelos dígitos: "(11) 98888-7777" e "98888" encontram `5511988887777`. Se o termo tiver letras, o telefone não é comparado: "Plano 2" não traz todo telefone que tenha um 2.
-
 - O telefone aparece mascarado nos resultados, mesmo quando a busca foi por ele (ver [Leads](./leads.md#telefone-mascarado)).
 
 ## O que cada perfil encontra

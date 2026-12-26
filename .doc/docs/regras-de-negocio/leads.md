@@ -146,13 +146,14 @@ Três campos opcionais e fixos, no bloco "Qualificação (opcional)" do formulá
 
 ## Busca, filtros e ordenação
 
-- A busca procura por nome, e-mail ou telefone, em qualquer parte do texto.
+- O topo da tela mostra quantos leads a pessoa vê e quantos deles foram cadastrados nos últimos 30 × 24 horas ("248 leads · 37 novos nos últimos 30 dias"). Para vendedor e atendente, diz também "seus ou sem responsável". Esses números não seguem a busca nem os filtros; a contagem do resultado fica abaixo da lista.
+- A busca procura por nome, e-mail, telefone ou nome do interesse, em qualquer parte do texto.
 - A busca não diferencia maiúsculas, mas diferencia acentos: "joao" não encontra "João" pelo nome.
 - No telefone, a busca usa só os dígitos digitados: "98888-7777" encontra o lead com telefone `5511988887777`. Se o termo tiver letras, o telefone não é comparado.
-- A [busca global](./busca-global.md), no topo do app, segue as mesmas regras.
+- O interesse só entra na busca desta tela. A [busca global](./busca-global.md) e a escolha do lead nos formulários procuram só por nome, e-mail e telefone, para quem digita "Pat" achar a Patrícia antes de todos os leads de "Planejamento patrimonial". Na API, `searchInterest=true` liga essa parte.
 - Filtros disponíveis: Status, Origem, Interesse e Responsável. O filtro por Responsável aparece só para o administrador.
-- O filtro por Interesse lista todos os itens do catálogo, inclusive os desativados (marcados como "(desativado)").
 - O filtro por Responsável também lista quem saiu da equipe, como "Nome (fora da equipe)", para o administrador achar os leads que ficaram com a pessoa e repassá-los.
+- O filtro por Interesse lista todos os itens do catálogo, inclusive os desativados (marcados como "(desativado)").
 - Busca e filtros se somam: o lead precisa atender a todos.
 - Vendedor e atendente buscam e filtram só dentro dos leads que veem.
 - A lista mostra 20 leads por página, dos cadastrados mais recentemente para os mais antigos.

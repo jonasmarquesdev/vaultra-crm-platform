@@ -142,6 +142,9 @@ Badge sempre com o rótulo em texto: a cor reforça, nunca substitui.
 | Assinatura | Cancelada | `destructive` |
 | Follow-up | Atrasado | `warning` |
 
+A origem do lead usa o mesmo formato, mas neutra: variante `outline` com ícone (`LeadSourceBadge`). Assim, na lista de
+leads, só o status tem cor.
+
 ### Gráficos
 
 Séries em ordem fixa, nunca recicladas: **Em aberto = `chart-1`** (verde), **Ganhos = `chart-2`** (ouro),
