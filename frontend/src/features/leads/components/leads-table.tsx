@@ -20,6 +20,8 @@ import {
   Trash2Icon,
 } from "lucide-react";
 
+import { PersonAvatar } from "@/components/person-avatar";
+import { PersonLabel } from "@/components/person-label";
 import { PhoneNumber } from "@/components/phone-number";
 import { Button } from "@/components/ui/button";
 import {
@@ -31,10 +33,10 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { formatDate } from "@/lib/format";
-import { leadSourceLabels } from "@/lib/labels";
+import { formatCount, formatDate } from "@/lib/format";
 import type { Lead } from "@/types/api";
 
+import { LeadSourceBadge } from "./lead-source-badge";
 import { LeadStatusBadge } from "./lead-status-badge";
 
 const features = tableFeatures({ rowSortingFeature, rowPaginationFeature });
@@ -51,7 +53,12 @@ export type LeadRowActions = {
 const columns = helper.columns([
   helper.accessor("name", {
     header: "Nome",
-    cell: (info) => <span className="font-medium">{info.getValue()}</span>,
+    cell: ({ row }) => (
+      <span className="flex items-center gap-3 font-medium whitespace-nowrap">
+        <PersonAvatar name={row.original.name} seed={row.original.id} />
+        {row.original.name}
+      </span>
+    ),
   }),
   helper.accessor("phone", {
     header: "Telefone",
@@ -64,7 +71,7 @@ const columns = helper.columns([
   }),
   helper.accessor("source", {
     header: "Origem",
-    cell: (info) => leadSourceLabels[info.getValue()],
+    cell: (info) => <LeadSourceBadge source={info.getValue()} />,
   }),
   helper.accessor("status", {
     header: "Status",
@@ -83,11 +90,10 @@ const columns = helper.columns([
       );
     },
   }),
-  helper.accessor((lead) => lead.owner?.name ?? null, {
-    id: "owner",
+  helper.accessor("owner", {
     header: "Responsável",
     enableSorting: false,
-    cell: (info) => info.getValue() ?? <span className="text-muted-foreground">Sem responsável</span>,
+    cell: (info) => <PersonLabel person={info.getValue()} emptyLabel="Sem responsável" />,
   }),
   helper.accessor("createdAt", {
     header: "Criado em",
@@ -237,7 +243,7 @@ export function LeadsTable({
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-muted-foreground">
         <span>
-          {totalElements} {totalElements === 1 ? "lead" : "leads"}
+          {formatCount(totalElements, "lead", "leads")}
         </span>
         <div className="flex items-center gap-2">
           <span>

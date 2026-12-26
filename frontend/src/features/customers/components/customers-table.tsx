@@ -10,6 +10,7 @@ import {
 } from "@tanstack/react-table";
 
 import { PersonAvatar } from "@/components/person-avatar";
+import { PersonLabel } from "@/components/person-label";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -62,17 +63,7 @@ const columns = helper.columns([
   }),
   helper.accessor("owner", {
     header: "Responsável",
-    cell: (info) => {
-      const owner = info.getValue();
-      return owner ? (
-        <span className="flex items-center gap-2 whitespace-nowrap">
-          <PersonAvatar name={owner.name} seed={owner.id} size="sm" />
-          {owner.name}
-        </span>
-      ) : (
-        <span className="text-muted-foreground">Sem responsável</span>
-      );
-    },
+    cell: (info) => <PersonLabel person={info.getValue()} emptyLabel="Sem responsável" />,
   }),
   helper.accessor("customerSince", {
     header: "Cliente desde",
