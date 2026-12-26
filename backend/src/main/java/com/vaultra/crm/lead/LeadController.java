@@ -3,6 +3,7 @@ package com.vaultra.crm.lead;
 import com.vaultra.crm.common.web.PageResponse;
 import com.vaultra.crm.lead.LeadDtos.LeadRequest;
 import com.vaultra.crm.lead.LeadDtos.LeadResponse;
+import com.vaultra.crm.lead.LeadDtos.LeadSummary;
 import com.vaultra.crm.security.AuthenticatedUser;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Pageable;
@@ -43,6 +44,11 @@ public class LeadController {
                                              @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC)
                                              Pageable pageable) {
         return leadService.search(user, search, status, source, ownerId, interestId, pageable);
+    }
+
+    @GetMapping("/summary")
+    public LeadSummary summary(AuthenticatedUser user) {
+        return leadService.summary(user);
     }
 
     @GetMapping("/{id}")

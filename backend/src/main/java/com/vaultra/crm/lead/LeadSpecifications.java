@@ -4,6 +4,7 @@ import com.vaultra.crm.common.PhoneNumbers;
 import com.vaultra.crm.security.AuthenticatedUser;
 import org.springframework.data.jpa.domain.Specification;
 
+import java.time.Instant;
 import java.util.UUID;
 
 final class LeadSpecifications {
@@ -32,6 +33,10 @@ final class LeadSpecifications {
 
     static Specification<Lead> hasInterest(UUID interestId) {
         return interestId == null ? null : (root, query, cb) -> cb.equal(root.get("interest").get("id"), interestId);
+    }
+
+    static Specification<Lead> createdSince(Instant instant) {
+        return (root, query, cb) -> cb.greaterThanOrEqualTo(root.get("createdAt"), instant);
     }
 
     static Specification<Lead> ownedBy(UUID ownerId) {

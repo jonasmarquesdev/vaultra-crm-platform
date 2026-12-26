@@ -8,6 +8,7 @@ import com.vaultra.crm.common.exception.NotFoundException;
 import com.vaultra.crm.common.web.PageResponse;
 import com.vaultra.crm.lead.LeadDtos.LeadRequest;
 import com.vaultra.crm.lead.LeadDtos.LeadResponse;
+import com.vaultra.crm.lead.LeadDtos.LeadSummary;
 import com.vaultra.crm.notification.NotificationContent;
 import com.vaultra.crm.notification.NotificationService;
 import com.vaultra.crm.notification.NotificationType;
@@ -20,11 +21,15 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Duration;
+import java.time.Instant;
 import java.util.Objects;
 import java.util.UUID;
 
 @Service
 public class LeadService {
+
+    private static final Duration NEW_LEAD_PERIOD = Duration.ofDays(30);
 
     private final LeadRepository leadRepository;
     private final MembershipRepository membershipRepository;
@@ -50,6 +55,14 @@ public class LeadService {
                 LeadSpecifications.ownedBy(ownerId),
                 LeadSpecifications.hasInterest(interestId));
         return PageResponse.of(leadRepository.findAll(spec, pageable), LeadResponse::of);
+    }
+
+    @Transactional(readOnly = true)
+    public LeadSummary summary(AuthenticatedUser user) {
+        Specification<Lead> visible = LeadSpecifications.visibleTo(user);
+        Instant since = Instant.now().minus(NEW_LEAD_PERIOD);
+        return new LeadSummary(leadRepository.count(visible),
+                leadRepository.count(visible.and(LeadSpecifications.createdSince(since))));
     }
 
     @Transactional(readOnly = true)

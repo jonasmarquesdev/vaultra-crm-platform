@@ -4,8 +4,10 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.vaultra.crm.integration.support.Api.Response;
 import com.vaultra.crm.integration.support.IntegrationTest;
 import com.vaultra.crm.integration.support.Session;
+import com.vaultra.crm.user.Role;
 import org.junit.jupiter.api.Test;
 
+import java.sql.Timestamp;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -65,6 +67,32 @@ class CrmIT extends IntegrationTest {
         assertThat(page.body().path("totalElements").asLong()).isEqualTo(5);
         assertThat(page.body().path("totalPages").asInt()).isEqualTo(3);
         assertThat(page.body().path("content").get(0).path("name").asText()).isEqualTo("Lead 3");
+    }
+
+    @Test
+    void resumoContaOsLeadsQueAPessoaVeEOsDosUltimos30Dias() {
+        Session admin = registerActiveTenant();
+        Session seller = createMember(admin, Role.VENDEDOR);
+        UUID old = createLead(admin, "Antigo do administrador", null);
+        createLead(admin, "Novo do administrador", null);
+        UUID sellerOld = createLead(seller, "Antigo do vendedor", null);
+        createLead(seller, "Novo do vendedor", null);
+        createLead(registerActiveTenant(), "De outra empresa", null);
+        setCreatedAt(old, Instant.now().minus(Duration.ofDays(31)));
+        setCreatedAt(sellerOld, Instant.now().minus(Duration.ofDays(29)));
+
+        Response all = api.get("/api/leads/summary", admin.accessToken());
+        assertThat(all.body().path("total").asLong()).isEqualTo(4);
+        assertThat(all.body().path("newLast30Days").asLong()).isEqualTo(3);
+
+        Response own = api.get("/api/leads/summary", seller.accessToken());
+        assertThat(own.body().path("total").asLong()).isEqualTo(2);
+        assertThat(own.body().path("newLast30Days").asLong()).isEqualTo(2);
+    }
+
+    private void setCreatedAt(UUID leadId, Instant instant) {
+        jdbc.sql("update leads set created_at = :instant where id = :id")
+                .param("instant", Timestamp.from(instant)).param("id", leadId).update();
     }
 
     @Test
