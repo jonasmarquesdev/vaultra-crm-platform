@@ -112,7 +112,7 @@ stateDiagram-v2
 
 | Perfil | Oportunidades que vê |
 |---|---|
-| Administrador (`ADMIN_EMPRESA`) | Todas as da empresa. Pode filtrar por responsável ("Todos os consultores" ou uma pessoa). |
+| Administrador (`ADMIN_EMPRESA`) | Todas as da empresa. Pode filtrar por responsável ("Todos os consultores" ou uma pessoa, inclusive quem saiu da equipe). |
 | Vendedor (`VENDEDOR`) | Só aquelas de que é responsável. |
 | Atendente (`ATENDENTE`) | Só aquelas de que é responsável. |
 
@@ -157,7 +157,6 @@ Se um vendedor ou atendente tentar, pela API, atribuir uma oportunidade a outra 
 - A previsão de fechamento vencida só aparece no card: não gera notificação nem lembrete.
 - O status Cliente do lead não volta atrás quando a oportunidade ganha é reaberta, perdida ou excluída.
 - Desativar um usuário não transfere as oportunidades dele.
-- O filtro por responsável só lista quem está na equipe. Não dá para filtrar as oportunidades de quem saiu.
 
 ## A confirmar
 

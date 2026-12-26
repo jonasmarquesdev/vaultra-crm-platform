@@ -151,7 +151,7 @@ Matriz por módulo. Nas linhas abaixo, "enxerga" quer dizer o que o perfil conse
 | Seletor de empresa | Criar outra empresa | Sim, com no máximo uma aguardando ativação | Não |
 | Menu do usuário | Sair da empresa | Sim, se não for o único administrador ativo | Sim |
 | Equipe | Ver membros, criar, mudar perfil e cargo, ativar e desativar | Sim | Não |
-| Equipe | Escolher responsável e filtrar por responsável (lista de membros ativos) | Sim | Não aparece nas telas; a lista de nomes dos membros ativos fica disponível só pela API |
+| Equipe | Escolher responsável (membros ativos) e filtrar por responsável (também quem saiu) | Sim | Não aparece nas telas; a lista de nomes dos membros ativos fica disponível só pela API |
 | [Assinatura](./assinatura-e-cobranca.md) | Ver situação e assentos em uso | Sim | Sim |
 | Assinatura | Assinar e abrir o portal de pagamento | Sim | Não |
 | [Busca global](./busca-global.md) | Encontrar leads, conversas e negócios | Da empresa inteira | O que enxerga em cada módulo |

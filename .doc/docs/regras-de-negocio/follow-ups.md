@@ -91,7 +91,7 @@ A tela Follow-ups abre na aba Hoje. A aba escolhida fica no endereço da página
 | (sem aba) | `ALL` | Todos, pendentes e concluídos. Usado na aba Tarefas da ficha do cliente | Prazo mais próximo primeiro |
 
 - As abas se sobrepõem. Uma tarefa de hoje cujo horário já passou aparece em Hoje **e** em Atrasados. Uma tarefa de hoje com horário ainda por vir aparece em Hoje **e** em Próximos.
-- Todos os filtros também aceitam o lead (só tarefas daquele lead). O administrador ainda pode filtrar por responsável ("Toda a equipe" por padrão).
+- Todos os filtros também aceitam o lead (só tarefas daquele lead). O administrador ainda pode filtrar por responsável ("Toda a equipe" por padrão), inclusive por quem saiu da equipe.
 
 ### Fuso horário
 

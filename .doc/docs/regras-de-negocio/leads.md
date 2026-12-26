@@ -152,6 +152,7 @@ Três campos opcionais e fixos, no bloco "Qualificação (opcional)" do formulá
 - A [busca global](./busca-global.md), no topo do app, segue as mesmas regras.
 - Filtros disponíveis: Status, Origem, Interesse e Responsável. O filtro por Responsável aparece só para o administrador.
 - O filtro por Interesse lista todos os itens do catálogo, inclusive os desativados (marcados como "(desativado)").
+- O filtro por Responsável também lista quem saiu da equipe, como "Nome (fora da equipe)", para o administrador achar os leads que ficaram com a pessoa e repassá-los.
 - Busca e filtros se somam: o lead precisa atender a todos.
 - Vendedor e atendente buscam e filtram só dentro dos leads que veem.
 - A lista mostra 20 leads por página, dos cadastrados mais recentemente para os mais antigos.
@@ -191,7 +192,6 @@ Com a assinatura da empresa inativa, a tela de leads fica bloqueada para todos o
 - A exclusão não tem lixeira.
 - Um contato do WhatsApp sem nome de perfil vira um lead com o telefone no lugar do nome. Esse número aparece completo, porque o nome não é mascarado.
 - Desativar um usuário não transfere os leads dele, e não há transferência em lote.
-- O filtro por Responsável só lista quem está na equipe. Não dá para filtrar os leads de quem saiu.
 
 ## A confirmar
 
