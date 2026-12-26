@@ -3,16 +3,18 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { AlertCircleIcon, CheckCheckIcon, CheckIcon, ClockIcon, MessageSquareIcon, UserIcon } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useRef } from "react";
+import { Fragment, useEffect, useRef } from "react";
 import { toast } from "sonner";
 
 import { EmptyState } from "@/components/empty-state";
 import { MaskedPhone, PhoneNumber } from "@/components/phone-number";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { useToday } from "@/hooks/use-today";
 import { errorMessage } from "@/lib/api-client";
-import { formatDateTime, formatTime } from "@/lib/format";
+import { formatDateTime, formatDayLabel, formatTime } from "@/lib/format";
 import { messageStatusLabels } from "@/lib/labels";
 import { cn } from "@/lib/utils";
 import type { ConversationSummary, Message } from "@/types/api";
@@ -78,6 +80,25 @@ function MessageBubble({ message }: { message: Message }) {
       </div>
     </div>
   );
+}
+
+function MessageHistory({ messages }: { messages: Message[] }) {
+  const today = useToday();
+  return messages.map((message, index) => {
+    const previous = index > 0 ? messages[index - 1] : null;
+    const day = formatDayLabel(message.occurredAt, today);
+    const startsDay = !previous || formatDayLabel(previous.occurredAt, today) !== day;
+    return (
+      <Fragment key={message.id}>
+        {startsDay && (
+          <div className="flex justify-center py-2">
+            <Badge variant="muted">{day}</Badge>
+          </div>
+        )}
+        <MessageBubble message={message} />
+      </Fragment>
+    );
+  });
 }
 
 export function ConversationPane({ conversation }: { conversation: ConversationSummary | null }) {
@@ -171,7 +192,7 @@ export function ConversationPane({ conversation }: { conversation: ConversationS
                 </Button>
               </div>
             )}
-            {messages?.map((message) => <MessageBubble key={message.id} message={message} />)}
+            {messages && <MessageHistory messages={messages} />}
           </>
         )}
         <div ref={bottomRef} />

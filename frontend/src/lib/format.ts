@@ -117,17 +117,45 @@ const calendarDay = new Intl.DateTimeFormat("en-CA", {
   timeZone: DISPLAY_TIME_ZONE,
 });
 
+/** Hoje, como data "pura" (yyyy-MM-dd). Num componente que fica aberto por horas, use o hook useToday. */
+export function todayKey(): string {
+  return calendarDay.format(new Date());
+}
+
+/** Dias de calendário entre o instante e {@link todayKey hoje}. */
+function daysSince(value: string, today: string): number {
+  return Math.round((Date.parse(today) - Date.parse(calendarDay.format(new Date(value)))) / 86_400_000);
+}
+
 /** Dias de calendário desde a data, sem hora: "hoje", "ontem", "há 12 dias". */
 export function formatDaysAgo(value: string): string {
-  const [today, day] = [new Date(), new Date(value)].map((instant) => Date.parse(calendarDay.format(instant)));
-  const days = Math.round((today - day) / 86_400_000);
+  const days = daysSince(value, todayKey());
   if (days <= 0) return "hoje";
   return days === 1 ? "ontem" : `há ${formatNumber(days)} dias`;
 }
 
 /** Se uma data "pura" (yyyy-MM-dd) já passou. A de hoje ainda não passou. */
 export function isPastDay(value: string): boolean {
-  return value < calendarDay.format(new Date());
+  return value < todayKey();
+}
+
+/** Dia de uma conversa: "Hoje", "Ontem" ou a data. */
+export function formatDayLabel(value: string, today: string): string {
+  const days = daysSince(value, today);
+  if (days <= 0) return "Hoje";
+  return days === 1 ? "Ontem" : formatDate(value);
+}
+
+const weekday = new Intl.DateTimeFormat("pt-BR", { weekday: "short", timeZone: DISPLAY_TIME_ZONE });
+
+/** Última mensagem numa lista: "09:41" se foi hoje, "Ontem", "Seg" nos seis dias anteriores e a data antes disso. */
+export function formatLastMessageTime(value: string | null, today: string): string {
+  if (!value) return "";
+  const days = daysSince(value, today);
+  if (days <= 0) return formatTime(value);
+  if (days === 1 || days >= 7) return formatDayLabel(value, today);
+  const name = weekday.format(new Date(value)).replace(".", "");
+  return name.charAt(0).toUpperCase() + name.slice(1);
 }
 
 /** Telefone guardado só com dígitos (E.164 sem "+"): "(19) 98888-4821" no Brasil, "+351912345678" fora dele. */

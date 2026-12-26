@@ -9,7 +9,8 @@ import { Badge } from "@/components/ui/badge";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Skeleton } from "@/components/ui/skeleton";
-import { formatRelative } from "@/lib/format";
+import { useToday } from "@/hooks/use-today";
+import { formatDateTime, formatLastMessageTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { ConversationSummary } from "@/types/api";
 
@@ -30,6 +31,7 @@ export function ConversationList({
   search,
   onSearchChange,
 }: ConversationListProps) {
+  const today = useToday();
   return (
     <div className="flex min-h-0 flex-col border-b md:border-r md:border-b-0">
       <div className="border-b p-3">
@@ -80,8 +82,11 @@ export function ConversationList({
                     <span className="grid min-w-0 flex-1 grid-cols-1 gap-0.5">
                       <span className="flex items-center justify-between gap-2">
                         <span className="truncate text-sm font-medium">{name}</span>
-                        <span className="shrink-0 text-xs text-muted-foreground">
-                          {formatRelative(conversation.lastMessageAt)}
+                        <span
+                          className="shrink-0 text-xs text-muted-foreground tabular-nums"
+                          title={formatDateTime(conversation.lastMessageAt)}
+                        >
+                          {formatLastMessageTime(conversation.lastMessageAt, today)}
                         </span>
                       </span>
                       <span className="flex items-center justify-between gap-2">
