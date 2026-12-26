@@ -44,12 +44,14 @@ public class LeadService {
         this.notificationService = notificationService;
     }
 
+    /** @param byInterest se a busca também procura no nome do interesse. */
     @Transactional(readOnly = true)
-    public PageResponse<LeadResponse> search(AuthenticatedUser user, String search, LeadStatus status,
-                                             LeadSource source, UUID ownerId, UUID interestId, Pageable pageable) {
+    public PageResponse<LeadResponse> search(AuthenticatedUser user, String search, boolean byInterest,
+                                             LeadStatus status, LeadSource source, UUID ownerId, UUID interestId,
+                                             Pageable pageable) {
         Specification<Lead> spec = Specification.allOf(
                 LeadSpecifications.visibleTo(user),
-                LeadSpecifications.matches(search),
+                LeadSpecifications.matches(search, byInterest),
                 LeadSpecifications.hasStatus(status),
                 LeadSpecifications.hasSource(source),
                 LeadSpecifications.ownedBy(ownerId),

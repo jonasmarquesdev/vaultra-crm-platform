@@ -103,6 +103,24 @@ class CatalogIT extends IntegrationTest {
     }
 
     @Test
+    void buscaDeLeadsPorInteresseSoQuandoPedida() {
+        Session admin = activate(registerTenant());
+        String previdencia = catalog(admin).get(2).path("id").asText();
+        api.post("/api/leads", Map.of("name", "Ana", "source", "REFERRAL", "interestId", previdencia),
+                admin.accessToken());
+        createLead(admin, "Previna Seguros", null);
+        createLead(admin, "Bruno", null);
+
+        // O lead sem interesse continua sendo achado pelo nome.
+        Response both = api.get("/api/leads?search=previ&searchInterest=true&sort=name,asc", admin.accessToken());
+        assertThat(texts(both.body().path("content"), "name")).containsExactly("Ana", "Previna Seguros");
+        assertThat(both.body().path("totalElements").asLong()).isEqualTo(2);
+
+        Response nameOnly = api.get("/api/leads?search=previ", admin.accessToken());
+        assertThat(texts(nameOnly.body().path("content"), "name")).containsExactly("Previna Seguros");
+    }
+
+    @Test
     void leadGuardaInteresseECamposOpcionaisEFiltraPorInteresse() {
         Session admin = activate(registerTenant());
         JsonNode catalog = catalog(admin);

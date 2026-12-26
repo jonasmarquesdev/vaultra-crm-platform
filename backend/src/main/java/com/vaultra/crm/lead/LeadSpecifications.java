@@ -2,9 +2,13 @@ package com.vaultra.crm.lead;
 
 import com.vaultra.crm.common.PhoneNumbers;
 import com.vaultra.crm.security.AuthenticatedUser;
+import jakarta.persistence.criteria.JoinType;
+import jakarta.persistence.criteria.Predicate;
 import org.springframework.data.jpa.domain.Specification;
 
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 
 final class LeadSpecifications {
@@ -43,20 +47,29 @@ final class LeadSpecifications {
         return ownerId == null ? null : (root, query, cb) -> cb.equal(root.get("owner").get("id"), ownerId);
     }
 
-    /** Busca por nome, e-mail ou telefone (só quando o termo é um telefone, com ou sem formatação). */
-    static Specification<Lead> matches(String search) {
+    /**
+     * Busca por nome, e-mail ou telefone (só quando o termo é um telefone, com ou sem formatação).
+     *
+     * @param byInterest também procura no nome do interesse.
+     */
+    static Specification<Lead> matches(String search, boolean byInterest) {
         if (search == null || search.isBlank()) {
             return null;
         }
         String like = "%" + search.trim().toLowerCase() + "%";
         String digits = PhoneNumbers.searchDigits(search);
         return (root, query, cb) -> {
-            var byName = cb.like(cb.lower(root.get("name")), like);
-            var byEmail = cb.like(cb.lower(root.get("email")), like);
-            if (digits == null) {
-                return cb.or(byName, byEmail);
+            List<Predicate> fields = new ArrayList<>();
+            fields.add(cb.like(cb.lower(root.get("name")), like));
+            fields.add(cb.like(cb.lower(root.get("email")), like));
+            if (digits != null) {
+                fields.add(cb.like(root.get("phone"), "%" + digits + "%"));
             }
-            return cb.or(byName, byEmail, cb.like(root.get("phone"), "%" + digits + "%"));
+            if (byInterest) {
+                // Junção à esquerda: sem ela, os leads sem interesse sairiam do resultado.
+                fields.add(cb.like(cb.lower(root.join("interest", JoinType.LEFT).get("name")), like));
+            }
+            return cb.or(fields.toArray(Predicate[]::new));
         };
     }
 }

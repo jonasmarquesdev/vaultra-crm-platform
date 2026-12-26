@@ -40,7 +40,7 @@ public class SearchService {
         }
         PageRequest mostRecent = PageRequest.of(0, RESULTS_PER_TYPE, Sort.by("updatedAt").descending());
         return new SearchResponse(
-                leadService.search(user, term, null, null, null, null, mostRecent).content().stream()
+                leadService.search(user, term, false, null, null, null, null, mostRecent).content().stream()
                         .map(LeadMatch::of).toList(),
                 // A caixa de entrada já vem ordenada pela última mensagem.
                 conversationService.inbox(user, term, PageRequest.of(0, RESULTS_PER_TYPE)).content().stream()

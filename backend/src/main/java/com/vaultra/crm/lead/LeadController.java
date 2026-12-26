@@ -33,17 +33,23 @@ public class LeadController {
         this.leadService = leadService;
     }
 
-    /** Exemplo: {@code GET /api/leads?search=ana&status=NEW&interestId=<uuid>&page=0&size=20&sort=createdAt,desc}. */
+    /**
+     * Exemplo: {@code GET /api/leads?search=ana&status=NEW&interestId=<uuid>&page=0&size=20&sort=createdAt,desc}.
+     *
+     * @param searchInterest se {@code search} também procura no nome do interesse. Fica desligado para quem escolhe um
+     *                       lead pelo nome: "Pat" traria todos os de "Planejamento patrimonial" na frente da Patrícia.
+     */
     @GetMapping
     public PageResponse<LeadResponse> search(AuthenticatedUser user,
                                              @RequestParam(required = false) String search,
+                                             @RequestParam(defaultValue = "false") boolean searchInterest,
                                              @RequestParam(required = false) LeadStatus status,
                                              @RequestParam(required = false) LeadSource source,
                                              @RequestParam(required = false) UUID ownerId,
                                              @RequestParam(required = false) UUID interestId,
                                              @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC)
                                              Pageable pageable) {
-        return leadService.search(user, search, status, source, ownerId, interestId, pageable);
+        return leadService.search(user, search, searchInterest, status, source, ownerId, interestId, pageable);
     }
 
     @GetMapping("/summary")
