@@ -161,6 +161,13 @@ class AccessControlIT extends IntegrationTest {
                 "assigneeId", seller.userId()), admin.accessToken());
         assertThat(editedTask.status()).as(editedTask.toString()).isEqualTo(200);
 
+        // O filtro acha o que ficou com a pessoa, para repassar.
+        assertThat(api.get("/api/leads?ownerId=" + seller.userId(), admin.accessToken()).body()
+                .path("totalElements").asLong()).isEqualTo(1);
+        assertThat(api.get("/api/deals?ownerId=" + seller.userId(), admin.accessToken()).body().size()).isEqualTo(1);
+        assertThat(api.get("/api/follow-ups?filter=ALL&assigneeId=" + seller.userId(), admin.accessToken()).body()
+                .size()).isEqualTo(1);
+
         // Continua sem poder receber registros novos nem os de outra pessoa.
         assertThat(api.put("/api/leads/" + otherLead, lead, admin.accessToken()).status()).isEqualTo(404);
         assertThat(api.post("/api/leads", lead, admin.accessToken()).status()).isEqualTo(404);
