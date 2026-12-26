@@ -100,7 +100,14 @@ export function FollowUpsView() {
         actions={
           <>
             {isAdmin && (
-              <UserSelect className="w-52" value={assignee} onValueChange={setAssignee} emptyLabel="Toda a equipe" />
+              <UserSelect
+                mode="filter"
+                ariaLabel="Filtrar por responsável"
+                className="w-52"
+                value={assignee}
+                onValueChange={setAssignee}
+                emptyLabel="Toda a equipe"
+              />
             )}
             <Button onClick={() => setDialog({ followUp: null })}>
               <PlusIcon />

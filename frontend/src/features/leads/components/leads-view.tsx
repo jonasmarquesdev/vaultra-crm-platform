@@ -176,6 +176,8 @@ export function LeadsView() {
         />
         {isAdmin && (
           <UserSelect
+            mode="filter"
+            ariaLabel="Filtrar por responsável"
             className="w-48"
             value={ownerId}
             onValueChange={(value) => {

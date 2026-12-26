@@ -10,18 +10,21 @@ export const teamKeys = {
 };
 
 /** Usuários ativos (id e nome) para selects de responsável. Disponível para todos os perfis. */
-export function useTeamOptions() {
+export function useTeamOptions(enabled = true) {
   return useQuery({
     queryKey: teamKeys.options,
     queryFn: () => api<UserRef[]>("/team/options"),
     staleTime: 5 * 60_000,
+    enabled,
   });
 }
 
-export function useMembers() {
+/** Toda a equipe, com quem saiu. Só para o administrador. */
+export function useMembers(enabled = true) {
   return useQuery({
     queryKey: teamKeys.members,
     queryFn: () => api<Member[]>("/team"),
+    enabled,
   });
 }
 

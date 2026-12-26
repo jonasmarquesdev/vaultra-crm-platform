@@ -179,6 +179,8 @@ export function PipelineBoard() {
             />
             {isAdmin && (
               <UserSelect
+                mode="filter"
+                ariaLabel="Filtrar por responsável"
                 className="w-52"
                 value={ownerFilter}
                 onValueChange={setOwnerFilter}
