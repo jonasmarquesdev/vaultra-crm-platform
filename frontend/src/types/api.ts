@@ -6,6 +6,9 @@ export type Role = "ADMIN_EMPRESA" | "VENDEDOR" | "ATENDENTE";
 export type SubscriptionStatus = "INCOMPLETE" | "ACTIVE" | "PAST_DUE" | "CANCELED";
 
 export type UserRef = { id: string; name: string };
+/** Totais de leads que a pessoa vê, sem filtro nem busca. */
+export type LeadSummary = { total: number; newLast30Days: number };
+
 export type LeadRef = { id: string; name: string };
 export type DealRef = { id: string; title: string };
 

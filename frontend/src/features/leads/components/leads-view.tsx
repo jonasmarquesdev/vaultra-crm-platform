@@ -20,15 +20,22 @@ import { UserSelect } from "@/features/team/components/user-select";
 import { NO_USER } from "@/features/team/constants";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { errorMessage } from "@/lib/api-client";
+import { formatCount } from "@/lib/format";
 import { leadSourceLabels, leadSources, leadStatusLabels, leadStatuses } from "@/lib/labels";
-import type { Lead, LeadSource, LeadStatus } from "@/types/api";
+import type { Lead, LeadSource, LeadStatus, LeadSummary } from "@/types/api";
 
-import { deleteLead, leadKeys, useLead, useLeads } from "../api";
+import { deleteLead, leadKeys, useLead, useLeads, useLeadSummary } from "../api";
 import { LeadFormSheet } from "./lead-form-sheet";
 import { LeadsTable } from "./leads-table";
 
 const ALL = "all";
 const PAGE_SIZE = 20;
+
+/** Quem não é administrador vê só os próprios leads e os sem responsável: o total diz isso. */
+function describeLeads({ total, newLast30Days }: LeadSummary, isAdmin: boolean): string {
+  const scope = isAdmin ? "" : ", seus ou sem responsável";
+  return `${formatCount(total, "lead", "leads")}${scope} · ${formatCount(newLast30Days, "novo", "novos")} nos últimos 30 dias`;
+}
 
 export function LeadsView() {
   const router = useRouter();
@@ -66,6 +73,8 @@ export function LeadsView() {
     sort,
   });
 
+  const { data: summary, isPending: summaryPending } = useLeadSummary();
+
   const resetPage = () => setPagination((current) => ({ ...current, pageIndex: 0 }));
 
   const removeMutation = useMutation({
@@ -88,7 +97,7 @@ export function LeadsView() {
     <>
       <PageHeader
         title="Leads"
-        description={isAdmin ? "Todos os leads da empresa." : "Seus leads e os ainda sem responsável."}
+        description={summaryPending ? "Carregando..." : summary && describeLeads(summary, isAdmin)}
         actions={
           <Button
             onClick={() => {

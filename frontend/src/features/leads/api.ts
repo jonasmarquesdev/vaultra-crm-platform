@@ -1,7 +1,7 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 
 import { api } from "@/lib/api-client";
-import type { Lead, LeadRequest, LeadSource, LeadStatus, Page } from "@/types/api";
+import type { Lead, LeadRequest, LeadSource, LeadStatus, LeadSummary, Page } from "@/types/api";
 
 export type LeadQuery = {
   search?: string;
@@ -18,6 +18,7 @@ export type LeadQuery = {
 export const leadKeys = {
   all: ["leads"] as const,
   list: (query: LeadQuery) => ["leads", "list", query] as const,
+  summary: ["leads", "summary"] as const,
   search: (term: string) => ["leads", "search", term] as const,
 };
 
@@ -26,6 +27,14 @@ export function useLeads(query: LeadQuery) {
     queryKey: leadKeys.list(query),
     queryFn: ({ signal }) => api<Page<Lead>>("/leads", { query, signal }),
     placeholderData: keepPreviousData,
+  });
+}
+
+/** Totais dos leads que a pessoa vê, sem os filtros da lista. */
+export function useLeadSummary() {
+  return useQuery({
+    queryKey: leadKeys.summary,
+    queryFn: ({ signal }) => api<LeadSummary>("/leads/summary", { signal }),
   });
 }
 
