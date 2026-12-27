@@ -40,7 +40,7 @@ export function ConversationList({
             <SearchIcon />
           </InputGroupAddon>
           <InputGroupInput
-            placeholder="Buscar contato"
+            placeholder="Buscar conversa"
             value={search}
             onChange={(event) => onSearchChange(event.target.value)}
           />

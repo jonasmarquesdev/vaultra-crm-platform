@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { errorMessage } from "@/lib/api-client";
 import type { ConversationSummary, SendMessageRequest } from "@/types/api";
 
@@ -65,7 +66,7 @@ function TextComposer({ conversationId }: { conversationId: string }) {
           <Textarea
             {...field}
             rows={2}
-            placeholder="Escreva uma mensagem (Enter envia, Shift+Enter quebra linha)"
+            placeholder="Escreva uma mensagem"
             className="max-h-40 min-h-11 resize-none"
             aria-invalid={fieldState.invalid}
             onKeyDown={(event) => {
@@ -77,9 +78,14 @@ function TextComposer({ conversationId }: { conversationId: string }) {
           />
         )}
       />
-      <Button type="submit" size="icon" disabled={send.isPending} aria-label="Enviar mensagem">
-        <SendIcon />
-      </Button>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Button type="submit" size="icon" disabled={send.isPending} aria-label="Enviar mensagem">
+            <SendIcon />
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent>Enter envia, Shift+Enter quebra linha</TooltipContent>
+      </Tooltip>
     </form>
   );
 }

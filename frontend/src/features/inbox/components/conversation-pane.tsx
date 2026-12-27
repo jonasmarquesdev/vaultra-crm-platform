@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { AlertCircleIcon, CheckCheckIcon, CheckIcon, ClockIcon, MessageSquareIcon, UserIcon } from "lucide-react";
+import { AlertCircleIcon, CheckCheckIcon, CheckIcon, ClockIcon, MessageSquareIcon } from "lucide-react";
 import Link from "next/link";
 import { Fragment, useEffect, useRef } from "react";
 import { toast } from "sonner";
@@ -166,9 +166,12 @@ export function ConversationPane({ conversation }: { conversation: ConversationS
         </div>
         {conversation.lead && (
           <Button asChild variant="outline" size="sm">
-            <Link href={`/leads?lead=${conversation.lead.id}`}>
-              <UserIcon />
-              Lead: {conversation.lead.name}
+            <Link
+              href={`/leads?lead=${conversation.lead.id}`}
+              aria-label={`Ver lead ${conversation.lead.name}`}
+              title={conversation.lead.name}
+            >
+              Ver lead
             </Link>
           </Button>
         )}

@@ -6,16 +6,15 @@ import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { useRealtimeStatus, type RealtimeStatus } from "@/features/realtime/realtime-provider";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
-import { cn } from "@/lib/utils";
 
 import { useConversation, useConversations } from "../api";
 import { ConversationList } from "./conversation-list";
 import { ConversationPane } from "./conversation-pane";
 
-const STATUS_LABEL: Record<RealtimeStatus, string> = {
-  connecting: "Conectando...",
-  open: "Tempo real ativo",
-  closed: "Desconectado",
+const REALTIME: Record<RealtimeStatus, { label: string; variant: "success" | "warning" | "destructive" }> = {
+  connecting: { label: "Conectando...", variant: "warning" },
+  open: { label: "Tempo real", variant: "success" },
+  closed: { label: "Desconectado", variant: "destructive" },
 };
 
 export function InboxView() {
@@ -25,7 +24,7 @@ export function InboxView() {
   const selectedId = searchParams.get("c");
   const [search, setSearch] = useState("");
   const debouncedSearch = useDebouncedValue(search);
-  const realtime = useRealtimeStatus();
+  const realtime = REALTIME[useRealtimeStatus()];
 
   const { data: page, isPending } = useConversations(debouncedSearch);
   const fromList = page?.content.find((item) => item.id === selectedId) ?? null;
@@ -41,19 +40,14 @@ export function InboxView() {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-3">
         <div>
           <h2 className="text-2xl font-semibold tracking-tight">Atendimento</h2>
-          <p className="text-sm text-muted-foreground">Conversas do WhatsApp da empresa, compartilhadas pela equipe.</p>
+          <p className="text-sm text-muted-foreground">WhatsApp da empresa · caixa de entrada compartilhada</p>
         </div>
-        <Badge variant="outline" className="gap-1.5">
-          <span
-            className={cn(
-              "size-2 rounded-full",
-              realtime === "open" ? "bg-success" : realtime === "connecting" ? "bg-warning" : "bg-destructive",
-            )}
-          />
-          {STATUS_LABEL[realtime]}
+        <Badge variant={realtime.variant} className="gap-1.5">
+          <span className="size-2 rounded-full bg-current" />
+          {realtime.label}
         </Badge>
       </div>
       <div className="grid h-[calc(100svh-12rem)] min-h-[480px] grid-rows-[40%_1fr] overflow-hidden rounded-xl border bg-card md:grid-cols-[320px_1fr] md:grid-rows-1">
