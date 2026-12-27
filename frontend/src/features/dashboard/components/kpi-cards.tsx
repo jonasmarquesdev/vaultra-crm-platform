@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Progress } from "@/components/ui/progress";
 import { formatCount, formatCurrency, formatNumber, formatPercent } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { DashboardResponse } from "@/types/api";
@@ -17,6 +18,8 @@ type Kpi = {
   value: string;
   hint: string;
   icon: LucideIcon;
+  /** Parte de um todo, de 0 a 1: desenha uma barra ao lado do valor. */
+  progress?: number;
   tone?: "default" | "warning";
 };
 
@@ -45,6 +48,7 @@ function buildKpis(data: DashboardResponse): Kpi[] {
       value: formatPercent(data.conversionRate),
       hint: `${formatCount(data.wonDeals, "ganho", "ganhos")} × ${formatCount(data.lostDeals, "perdido", "perdidos")}`,
       icon: PercentIcon,
+      progress: data.conversionRate,
     },
     {
       label: "Follow-ups hoje",
@@ -67,7 +71,16 @@ export function KpiCards({ data }: { data: DashboardResponse }) {
               <CardDescription>{kpi.label}</CardDescription>
               <kpi.icon className="size-4 text-muted-foreground" />
             </div>
-            <CardTitle className="text-2xl tabular-nums">{kpi.value}</CardTitle>
+            <div className="flex items-center gap-3">
+              <CardTitle className="text-2xl tabular-nums">{kpi.value}</CardTitle>
+              {kpi.progress !== undefined && (
+                <Progress
+                  aria-hidden
+                  value={kpi.progress * 100}
+                  className="flex-1 *:data-[slot=progress-indicator]:bg-chart-1"
+                />
+              )}
+            </div>
             <p className={cn("text-xs text-muted-foreground", kpi.tone === "warning" && "text-warning")}>
               {kpi.hint}
             </p>
