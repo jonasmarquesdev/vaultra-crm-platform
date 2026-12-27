@@ -53,6 +53,8 @@ function TextComposer({ conversationId }: { conversationId: string }) {
   const form = useForm<TextValues>({ resolver: zodResolver(textSchema), defaultValues: { body: "" } });
 
   const submit = form.handleSubmit((values) => {
+    // O Enter não passa pelo botão desabilitado: sem isto, apertar duas vezes manda a mensagem repetida.
+    if (send.isPending) return;
     send.mutate({ type: "TEXT", body: values.body }, { onSuccess: () => form.reset({ body: "" }) });
   });
 
