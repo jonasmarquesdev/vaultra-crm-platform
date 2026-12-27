@@ -220,7 +220,7 @@ Matriz por módulo. Nas linhas abaixo, "enxerga" quer dizer o que o perfil conse
 
 - Não há recuperação nem troca de senha. A senha inicial é definida pelo administrador e não pode ser alterada depois. Quem a esqueceu também não consegue cadastrar outra empresa com o mesmo e-mail.
 - Não há convite por e-mail.
-- Não existe forma de renomear uma pessoa nem de trocar o e-mail de login ([pendências](../pendencias.md), item 5).
+- Não existe forma de renomear uma pessoa nem de trocar o e-mail de login ([pendências](../pendencias.md), item 4).
 - Não é possível excluir um usuário, só desativá-lo.
 - Desativar um membro não redistribui os registros dele. O administrador precisa reatribuí-los um a um.
 - Mudança de perfil e desativação levam até 15 minutos para valer. Nesse intervalo, um administrador rebaixado ainda consegue executar ações de administrador, inclusive mudar o perfil de outros administradores. Se ele rebaixar quem o rebaixou, a empresa fica sem administrador.
@@ -238,7 +238,7 @@ Matriz por módulo. Nas linhas abaixo, "enxerga" quer dizer o que o perfil conse
 - **Atendente x Vendedor.** A descrição dos perfis no código sugere que o Atendente cuida das conversas e dos próprios leads e follow-ups, sem mencionar oportunidades. Hoje ele tem exatamente as mesmas permissões do Vendedor, inclusive no funil. Definir se os perfis devem ser diferentes.
 - **Desativação imediata.** Desativar não encerra as sessões na hora: elas só falham na próxima renovação. Se o membro for reativado antes de o navegador dele tentar renovar, a sessão anterior volta a funcionar sem novo login. Definir se a desativação deve encerrar as sessões imediatamente.
 - **Administrador rebaixado.** Definir se a mudança de perfil de um administrador deve valer na hora, para evitar o caso de empresa sem administrador descrito em Limitações atuais.
-- **Renomear membro e trocar e-mail.** Já registrado em [pendências](../pendencias.md), item 5.
+- **Renomear membro e trocar e-mail.** Já registrado em [pendências](../pendencias.md), item 4.
 
 ## Onde está no código
 

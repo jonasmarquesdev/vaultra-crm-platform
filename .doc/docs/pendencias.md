@@ -10,7 +10,7 @@ Problemas encontrados no teste ponta a ponta do frontend contra o backend (14/12
 corrigidos. O que foi corrigido nesse teste está no commit `6cd137a`. Limitações de arquitetura já conhecidas
 estão em [arquitetura.md](./tecnico/arquitetura.md#9-limitações-conhecidas-do-mvp).
 
-Os itens 9 a 16 apareceram ao documentar as [regras de negócio](./regras-de-negocio/visao-geral.md) (17/12/2026).
+Os itens 8 a 15 apareceram ao documentar as [regras de negócio](./regras-de-negocio/visao-geral.md) (17/12/2026).
 Foram lidos no código e ainda não foram reproduzidos na tela: estão em
 [Prováveis bugs nas regras de negócio](#prováveis-bugs-nas-regras-de-negócio).
 
@@ -30,22 +30,14 @@ Foram lidos no código e ainda não foram reproduzidos na tela: estão em
 - **Sugestão:** tratar a desconexão do cliente (`AsyncRequestNotUsableException` / `IOException` de conexão
   abortada) no `ApiExceptionHandler` sem log de erro, e cobrir com um teste em `RealtimeIT`.
 
-### 2. Tempo relativo do Atendimento não se atualiza sozinho
-
-- **Onde:** lista de conversas,
-  [conversation-list.tsx](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/frontend/src/features/inbox/components/conversation-list.tsx) (`formatRelative`).
-- **O que acontece:** o texto "há 7 segundos" fica congelado até chegar uma mensagem nova ou a lista ser
-  recarregada.
-- **Sugestão:** um hook que re-renderiza a lista a cada 30–60 s (ex.: `useNow(30_000)`).
-
 ## Ajustes de interface
 
-### 3. "Abrir conversa" quebra em duas linhas no menu de ações do lead
+### 2. "Abrir conversa" quebra em duas linhas no menu de ações do lead
 
 - **Onde:** `DropdownMenuContent` em [leads-table.tsx](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/frontend/src/features/leads/components/leads-table.tsx).
 - **Sugestão:** largura mínima no menu (ex.: `className="min-w-40"`) ou `whitespace-nowrap` nos itens.
 
-### 4. Telefone sem máscara na edição do lead
+### 3. Telefone sem máscara na edição do lead
 
 - **Onde:** `leadToFormValues` em [schemas.ts](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/frontend/src/features/leads/schemas.ts).
 - **O que acontece:** a lista mostra `+55 (21) 97777-6666`, mas o formulário de edição mostra `+5521977776666`.
@@ -54,7 +46,7 @@ Foram lidos no código e ainda não foram reproduzidos na tela: estão em
 
 ## Funcionalidades ausentes
 
-### 5. Não há como renomear uma pessoa nem trocar e-mail
+### 4. Não há como renomear uma pessoa nem trocar e-mail
 
 - **Nome:** é da pessoa e aparece em todas as empresas de que ela participa, então o administrador de uma não pode
   alterá-lo: o `PATCH /api/team/{id}` só aceita perfil e ativo. Falta uma tela em que a própria pessoa edite os
@@ -62,7 +54,7 @@ Foram lidos no código e ainda não foram reproduzidos na tela: estão em
   por 5 min).
 - **E-mail:** não existe endpoint para alterar o e-mail (login) de um usuário.
 
-### 6. Não é possível remover o responsável de um lead
+### 5. Não é possível remover o responsável de um lead
 
 - **Onde:** `LeadService.update` em [LeadService.java](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/lead/LeadService.java).
 - **O que acontece:** na edição, `ownerId` nulo mantém o responsável atual; no cadastro, vira o próprio usuário.
@@ -72,7 +64,7 @@ Foram lidos no código e ainda não foram reproduzidos na tela: estão em
 
 ## Comportamentos a confirmar com produto
 
-### 7. Dashboard do vendedor conta leads sem responsável
+### 6. Dashboard do vendedor conta leads sem responsável
 
 - **Onde:** `DashboardService` em
   [DashboardService.java](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/dashboard/DashboardService.java).
@@ -82,14 +74,14 @@ Foram lidos no código e ainda não foram reproduzidos na tela: estão em
 
 ## Dependências
 
-### 8. Confirmar o suporte do Spring Boot 3.5
+### 7. Confirmar o suporte do Spring Boot 3.5
 
 - O backend usa Spring Boot **3.5.16**. Confirmar se a versão ainda recebe correções no suporte OSS e, se não,
   planejar a atualização (o Overview pede Spring Boot 3.x).
 
 ## Prováveis bugs nas regras de negócio
 
-### 9. Recorrência perde o dia original do mês
+### 8. Recorrência perde o dia original do mês
 
 - **Onde:** `Recurrence.next` em
   [Recurrence.java](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/followup/Recurrence.java).
@@ -98,7 +90,7 @@ Foram lidos no código e ainda não foram reproduzidos na tela: estão em
 - **Sugestão:** calcular a partir do primeiro vencimento da série e usar o último dia do mês só quando o dia
   original não existir.
 
-### 10. Reabrir uma tarefa recorrente deixa duas pendentes
+### 9. Reabrir uma tarefa recorrente deixa duas pendentes
 
 - **Onde:** `complete` e `reopen` em
   [FollowUpService.java](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/followup/FollowUpService.java).
@@ -106,7 +98,7 @@ Foram lidos no código e ainda não foram reproduzidos na tela: estão em
   continua lá. Concluir de novo não cria uma terceira (`existsByPreviousId`), mas até lá há duas pendentes.
 - **Sugestão:** ao reabrir, excluir a próxima ocorrência se ela ainda estiver pendente, ou avisar na tela.
 
-### 11. Limite do catálogo conta itens desativados
+### 10. Limite do catálogo conta itens desativados
 
 - **Onde:** `CatalogService.create` em
   [CatalogService.java](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/catalog/CatalogService.java).
@@ -115,7 +107,7 @@ Foram lidos no código e ainda não foram reproduzidos na tela: estão em
 - **Sugestão:** contar só os ativos (e validar o limite também ao reativar), ou mudar a mensagem para pedir que
   se renomeie um item.
 
-### 12. Mensagem pode passar de "Lida" para "Falhou"
+### 11. Mensagem pode passar de "Lida" para "Falhou"
 
 - **Onde:** `MessageStatus.canTransitionTo` em
   [MessageEnums.java](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/messaging/MessageEnums.java).
@@ -123,7 +115,7 @@ Foram lidos no código e ainda não foram reproduzidos na tela: estão em
   troca "Lida" por "Falhou" na tela.
 - **Sugestão:** aceitar `FAILED` só antes de `DELIVERED`.
 
-### 13. Envio que falhou conta como último contato com o cliente
+### 12. Envio que falhou conta como último contato com o cliente
 
 - **Onde:** `ConversationService.prepare` em
   [ConversationService.java](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/messaging/ConversationService.java)
@@ -133,7 +125,7 @@ Foram lidos no código e ainda não foram reproduzidos na tela: estão em
   o envio falhar. O pós-venda usa essa data como último contato, então mostra um contato que não aconteceu.
 - **Sugestão:** atualizar a conversa só depois que a Meta aceitar o envio.
 
-### 14. Admin rebaixado mantém o poder por até 15 minutos
+### 13. Admin rebaixado mantém o poder por até 15 minutos
 
 - **Onde:** `TeamService.update` em
   [TeamService.java](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/user/TeamService.java)
@@ -143,7 +135,7 @@ Foram lidos no código e ainda não foram reproduzidos na tela: estão em
   rebaixar ou desativar o outro admin, e a empresa fica sem nenhum admin.
 - **Sugestão:** conferir no banco o perfil de quem altera e impedir rebaixar ou desativar o último admin ativo.
 
-### 15. Canal do WhatsApp desativado descarta as mensagens recebidas
+### 14. Canal do WhatsApp desativado descarta as mensagens recebidas
 
 - **Onde:** `processValue` em
   [WhatsAppWebhookService.java](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/messaging/whatsapp/WhatsAppWebhookService.java)
@@ -155,7 +147,7 @@ Foram lidos no código e ainda não foram reproduzidos na tela: estão em
 - **Decidir:** gravar as mensagens mesmo com o canal desativado (bloqueando só o envio), ou deixar claro na tela
   que elas são descartadas.
 
-### 16. Excluir uma oportunidade apaga os follow-ups dela sem aviso
+### 15. Excluir uma oportunidade apaga os follow-ups dela sem aviso
 
 - **Onde:** `follow_ups.deal_id` com `on delete cascade` em
   [V1__schema_inicial.sql](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/resources/db/migration/V1__schema_inicial.sql);

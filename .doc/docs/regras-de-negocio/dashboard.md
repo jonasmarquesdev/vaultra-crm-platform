@@ -131,7 +131,7 @@ Gráfico "Leads por interesse", com uma barra de leads por item e, ao passar o m
 
 ## A confirmar
 
-- **Leads do vendedor incluem os sem responsável.** O cartão Leads (e o gráfico Leads por interesse) de vendedor e atendente soma os leads deles e os sem responsável, enquanto as oportunidades contam só as próprias. Já registrado no item 7 de [Pendências](../pendencias.md).
+- **Leads do vendedor incluem os sem responsável.** O cartão Leads (e o gráfico Leads por interesse) de vendedor e atendente soma os leads deles e os sem responsável, enquanto as oportunidades contam só as próprias. Já registrado no item 6 de [Pendências](../pendencias.md).
 - **Follow-ups hoje e atrasados se sobrepõem.** Uma tarefa de hoje com horário vencido conta nos dois números. Ver também [Follow-ups](./follow-ups.md#a-confirmar).
 
 ## Onde está no código

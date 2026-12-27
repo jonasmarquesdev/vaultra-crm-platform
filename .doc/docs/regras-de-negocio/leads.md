@@ -196,11 +196,11 @@ Com a assinatura da empresa inativa, a tela de leads fica bloqueada para todos o
 
 ## A confirmar
 
-- **Remover o responsável**: decidir se o administrador deve poder devolver um lead para "sem responsável" (item 6 de [Pendências](../pendencias.md)).
+- **Remover o responsável**: decidir se o administrador deve poder devolver um lead para "sem responsável" (item 5 de [Pendências](../pendencias.md)).
 - **Assumir lead sem responsável**: a API já deixa vendedor e atendente indicarem a si mesmos como responsáveis, mas a tela não oferece essa opção. Decidir se a tela deve ter uma ação "Assumir".
 - **Exclusão de lead da fila compartilhada**: hoje qualquer vendedor ou atendente pode excluir um lead sem responsável, que é visível para toda a equipe. Decidir se a exclusão deve ficar restrita ao administrador ou ao responsável.
 - **Status Cliente permanente**: decidir se o lead deve deixar de ser Cliente quando a única oportunidade ganha é reaberta, perdida ou excluída.
-- **Leads sem responsável no dashboard do vendedor**: o indicador "Leads" do vendedor soma os dele e os sem responsável (item 7 de [Pendências](../pendencias.md); ver [Dashboard](./dashboard.md)).
+- **Leads sem responsável no dashboard do vendedor**: o indicador "Leads" do vendedor soma os dele e os sem responsável (item 6 de [Pendências](../pendencias.md); ver [Dashboard](./dashboard.md)).
 
 ## Onde está no código
 

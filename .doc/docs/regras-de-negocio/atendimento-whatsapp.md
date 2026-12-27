@@ -13,14 +13,16 @@ A tela Atendimento é a caixa de entrada do WhatsApp Business da empresa. Ela re
 - A caixa é da empresa, não de cada usuário. Todas as conversas aparecem para todos os perfis (Administrador, Vendedor e Atendente), seja quem for o responsável pelo lead.
 - Cada contato tem uma única conversa na empresa, com todo o histórico. Um mesmo número nunca abre duas conversas.
 - A lista mostra primeiro a conversa com a mensagem mais recente.
-- Cada item da lista mostra o nome do contato, a prévia da última mensagem, há quanto tempo ela chegou e quantas mensagens não foram lidas.
+- Cada item da lista mostra o nome do contato, a prévia e o horário da última mensagem e quantas mensagens não foram lidas. O horário é a hora, se foi hoje ("09:41"), "Ontem", o dia da semana até seis dias atrás ("Seg") ou a data. Passar o mouse mostra a data e a hora completas.
 - O item Atendimento do menu mostra, em qualquer tela, quantas **conversas** têm mensagem não lida (não o total de mensagens). O número é o mesmo para toda a equipe e muda em tempo real quando chega mensagem ou alguém abre a conversa.
 - O nome do contato vem do perfil do WhatsApp ou, nas conversas iniciadas pelo CRM, do nome do lead. Sem nome, a lista mostra o telefone.
 - O telefone aparece mascarado na lista e no topo da conversa, onde um botão mostra o número completo (ver [Leads](./leads.md#telefone-mascarado)).
 - A busca procura no nome do contato e no telefone, que pode ser digitado com ou sem formatação: "(21) 97777" e "2197777" encontram o mesmo contato.
 - Ao abrir uma conversa, aparecem as 50 mensagens mais recentes. O botão "Carregar mensagens anteriores" traz as anteriores.
-- Mensagens novas e mudanças de status aparecem em tempo real para toda a equipe. O selo no topo da tela mostra a conexão: Tempo real ativo, Conectando... ou Desconectado.
-- Cada mensagem enviada registra quem a enviou, e o nome dessa pessoa aparece no balão.
+- As mensagens são separadas por dia: "Hoje", "Ontem" ou a data.
+- Quando a conversa tem lead, o botão "Ver lead", no topo, abre os detalhes dele.
+- Mensagens novas e mudanças de status aparecem em tempo real para toda a equipe. O selo no topo da tela mostra a conexão: Tempo real, Conectando... ou Desconectado.
+- Cada mensagem enviada registra quem a enviou. O nome dessa pessoa aparece acima do balão, uma vez só quando ela manda várias seguidas no mesmo dia.
 - As mensagens de uma conversa vinculada a um lead também aparecem no histórico desse lead (ver [Clientes e pós-venda](./clientes-e-pos-venda.md)).
 
 ## Mensagem de um número novo
@@ -75,7 +77,7 @@ flowchart TD
 
 - A janela de atendimento fica aberta por 24 h a partir da última mensagem recebida do cliente, pelo horário informado pelo WhatsApp.
 - Só mensagens do cliente reabrem a janela. Mensagens enviadas pela empresa não reabrem.
-- Dentro da janela, a tela oferece o campo de texto livre, com até 4.096 caracteres.
+- Dentro da janela, a tela oferece o campo de texto livre, com até 4.096 caracteres. Enter envia e Shift+Enter quebra a linha.
 - Fora da janela, só é possível enviar template aprovado. Texto livre é recusado com "Fora da janela de 24h do WhatsApp: envie um template aprovado para retomar a conversa".
 - A tela troca o campo de envio sozinha. Fora da janela, ela mostra o formulário de template com o aviso "Fora da janela de 24h desde a última mensagem do cliente, o WhatsApp só permite enviar templates aprovados pela Meta."
 - O CRM confere a janela no momento do envio. Se a janela fechar com a conversa aberta na tela, o texto é recusado, mesmo que o campo de texto ainda apareça.
@@ -176,7 +178,6 @@ Os perfis e a matriz completa por módulo estão em [Equipe, perfis e acesso](./
 - Só um número de WhatsApp por empresa.
 - Com o canal desativado, as mensagens recebidas se perdem.
 - Mensagens trocadas antes de o número ser configurado no CRM não são importadas.
-- O tempo relativo da lista ("há 7 segundos") não se atualiza sozinho ([pendências](../pendencias.md), item 2).
 - Configurar o número exige copiar o Phone Number ID e o token do app da Meta. Ainda não há conexão guiada (Embedded Signup).
 
 ## A confirmar
