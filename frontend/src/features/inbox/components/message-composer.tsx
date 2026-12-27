@@ -65,9 +65,9 @@ function TextComposer({ conversationId }: { conversationId: string }) {
         render={({ field, fieldState }) => (
           <Textarea
             {...field}
-            rows={2}
+            rows={1}
             placeholder="Escreva uma mensagem"
-            className="max-h-40 min-h-11 resize-none"
+            className="max-h-40 min-h-11 resize-none py-2.5"
             aria-invalid={fieldState.invalid}
             onKeyDown={(event) => {
               if (event.key === "Enter" && !event.shiftKey) {
@@ -80,7 +80,13 @@ function TextComposer({ conversationId }: { conversationId: string }) {
       />
       <Tooltip>
         <TooltipTrigger asChild>
-          <Button type="submit" size="icon" disabled={send.isPending} aria-label="Enviar mensagem">
+          <Button
+            type="submit"
+            size="icon"
+            className="size-11 rounded-full"
+            disabled={send.isPending}
+            aria-label="Enviar mensagem"
+          >
             <SendIcon />
           </Button>
         </TooltipTrigger>

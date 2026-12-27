@@ -7,6 +7,7 @@ import { Fragment, useEffect, useRef } from "react";
 import { toast } from "sonner";
 
 import { EmptyState } from "@/components/empty-state";
+import { PersonAvatar } from "@/components/person-avatar";
 import { MaskedPhone, PhoneNumber } from "@/components/phone-number";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -31,11 +32,11 @@ import { MessageComposer } from "./message-composer";
 
 function StatusIcon({ message }: { message: Message }) {
   const icon = {
-    PENDING: <ClockIcon className="size-3" />,
-    SENT: <CheckIcon className="size-3" />,
-    DELIVERED: <CheckCheckIcon className="size-3" />,
-    READ: <CheckCheckIcon className="size-3 text-sky-500" />,
-    FAILED: <AlertCircleIcon className="size-3 text-destructive" />,
+    PENDING: <ClockIcon className="size-3.5" />,
+    SENT: <CheckIcon className="size-3.5" />,
+    DELIVERED: <CheckCheckIcon className="size-3.5" />,
+    READ: <CheckCheckIcon className="size-3.5 text-brand-accent" />,
+    FAILED: <AlertCircleIcon className="size-3.5" />,
     RECEIVED: null,
   }[message.status];
   if (!icon) {
@@ -44,7 +45,10 @@ function StatusIcon({ message }: { message: Message }) {
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <span className="inline-flex">{icon}</span>
+        <span className="inline-flex">
+          {icon}
+          <span className="sr-only">{messageStatusLabels[message.status]}</span>
+        </span>
       </TooltipTrigger>
       <TooltipContent>
         {messageStatusLabels[message.status]}
@@ -54,14 +58,18 @@ function StatusIcon({ message }: { message: Message }) {
   );
 }
 
-function MessageBubble({ message }: { message: Message }) {
+/** @param showSender mostra quem enviou; fica de fora quando a mensagem de cima é da mesma pessoa. */
+function MessageBubble({ message, showSender }: { message: Message; showSender: boolean }) {
   const outbound = message.direction === "OUTBOUND";
   return (
-    <div className={cn("flex", outbound ? "justify-end" : "justify-start")}>
+    <div className={cn("flex flex-col gap-1", outbound ? "items-end" : "items-start")}>
+      {showSender && message.sentBy && (
+        <span className="pt-1 text-xs font-medium text-muted-foreground">{message.sentBy.name}</span>
+      )}
       <div
         className={cn(
           "max-w-[75%] rounded-2xl px-3 py-2 text-sm shadow-xs",
-          outbound ? "rounded-br-sm bg-primary text-primary-foreground" : "rounded-bl-sm bg-muted",
+          outbound ? "rounded-br-sm bg-brand text-brand-foreground" : "rounded-bl-sm bg-muted",
           message.status === "FAILED" && "ring-2 ring-destructive/50",
         )}
       >
@@ -69,11 +77,10 @@ function MessageBubble({ message }: { message: Message }) {
         <div
           className={cn(
             "mt-1 flex items-center justify-end gap-1 text-[0.7rem]",
-            outbound ? "text-primary-foreground/70" : "text-muted-foreground",
+            outbound ? "text-brand-foreground/80" : "text-muted-foreground",
           )}
           title={formatDateTime(message.occurredAt)}
         >
-          {outbound && message.sentBy && <span>{message.sentBy.name} ·</span>}
           <span>{formatTime(message.occurredAt)}</span>
           {outbound && <StatusIcon message={message} />}
         </div>
@@ -95,7 +102,7 @@ function MessageHistory({ messages }: { messages: Message[] }) {
             <Badge variant="muted">{day}</Badge>
           </div>
         )}
-        <MessageBubble message={message} />
+        <MessageBubble message={message} showSender={startsDay || previous.sentBy?.id !== message.sentBy?.id} />
       </Fragment>
     );
   });
@@ -158,11 +165,22 @@ export function ConversationPane({ conversation }: { conversation: ConversationS
   return (
     <div className="flex min-h-0 flex-col">
       <div className="flex items-center justify-between gap-2 border-b px-4 py-3">
-        <div className="min-w-0">
-          <p className="truncate font-medium">
-            {conversation.contactName ?? <MaskedPhone value={conversation.contactPhone} />}
-          </p>
-          <PhoneNumber key={conversation.id} value={conversation.contactPhone} className="text-xs text-muted-foreground" />
+        <div className="flex min-w-0 items-center gap-3">
+          <PersonAvatar
+            className="size-10"
+            name={conversation.contactName}
+            seed={conversation.lead?.id ?? conversation.contactPhone}
+          />
+          <div className="min-w-0">
+            <p className="truncate font-medium">
+              {conversation.contactName ?? <MaskedPhone value={conversation.contactPhone} />}
+            </p>
+            <PhoneNumber
+              key={conversation.id}
+              value={conversation.contactPhone}
+              className="text-xs text-muted-foreground"
+            />
+          </div>
         </div>
         {conversation.lead && (
           <Button asChild variant="outline" size="sm">
