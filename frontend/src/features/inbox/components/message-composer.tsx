@@ -52,9 +52,8 @@ function TextComposer({ conversationId }: { conversationId: string }) {
   const send = useSend(conversationId);
   const form = useForm<TextValues>({ resolver: zodResolver(textSchema), defaultValues: { body: "" } });
 
-  const submit = form.handleSubmit(async (values) => {
-    await send.mutateAsync({ type: "TEXT", body: values.body });
-    form.reset({ body: "" });
+  const submit = form.handleSubmit((values) => {
+    send.mutate({ type: "TEXT", body: values.body }, { onSuccess: () => form.reset({ body: "" }) });
   });
 
   return (
@@ -103,10 +102,12 @@ function TemplateComposer({ conversationId }: { conversationId: string }) {
     defaultValues: { templateName: "", languageCode: "pt_BR" },
   });
 
-  const submit = form.handleSubmit(async (values) => {
-    await send.mutateAsync({ type: "TEMPLATE", ...values });
-    form.reset({ templateName: "", languageCode: values.languageCode });
-  });
+  const submit = form.handleSubmit((values) =>
+    send.mutate(
+      { type: "TEMPLATE", ...values },
+      { onSuccess: () => form.reset({ templateName: "", languageCode: values.languageCode }) },
+    ),
+  );
 
   return (
     <form onSubmit={submit} className="space-y-3" noValidate>
