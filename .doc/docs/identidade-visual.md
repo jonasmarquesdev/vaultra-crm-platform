@@ -104,7 +104,8 @@ Os nomes são os do shadcn/ui, então cada token vira classe do Tailwind (`bg-pr
 | `sidebar-primary` / `sidebar-ring` | `#E3A72F` | `#E3A72F` | Ícone do item ativo / foco na barra. |
 | `sidebar-accent` | `#14503F` | `#0F3229` | Fundo do item ativo e do hover. |
 | `sidebar-border` | `#1B4C40` | `#12332B` | Divisórias na barra. |
-| `brand` / `brand-foreground` | `#0B3B31` / `#F7F6F2` | `#145C4C` / `#F7F6F2` | Superfície de marca (login, cadastro) e texto sobre ela. |
+| `brand` / `brand-foreground` | `#0B3B31` / `#F7F6F2` | `#145C4C` / `#F7F6F2` | Superfície de marca (login, cadastro), balão enviado no Atendimento e texto sobre eles. |
+| `brand-accent` | `#E3A72F` | `#F2C266` | Ouro sobre `brand`: o tique de lida no Atendimento. |
 | `success` / `success-soft` | `#16704F` / `#DFF2E9` | `#7ED6B2` / `#0F2E24` | Qualificado, assinatura Ativa, conexão ativa, WhatsApp no histórico. |
 | `warning` / `warning-soft` | `#875A0A` / `#FBEFD3` | `#F2C266` / `#2E2410` | Em contato, Pagamento pendente, atrasos, Nota e Atendimento no histórico. |
 | `info` / `info-soft` | `#1D5E8A` / `#E2EEF7` | `#8DC3EA` / `#10283A` | Lead Novo; Reunião, Ligação e E-mail no histórico. |
@@ -114,8 +115,9 @@ Os nomes são os do shadcn/ui, então cada token vira classe do Tailwind (`bg-pr
 
 1. **Verde-cofre é a estrutura.** `primary`, `sidebar` e `brand`. **No máximo um botão `primary` por tela**; o resto é
    `outline`, `secondary` ou `ghost`.
-2. **Ouro é escasso.** Gota do símbolo, ícone do item ativo da barra (`sidebar-primary`) e série de ganhos
-   (`chart-2`). `ouro-500` **nunca é texto sobre fundo claro** (2,1:1); para texto de atenção use `text-warning`.
+2. **Ouro é escasso.** Gota do símbolo, ícone do item ativo da barra (`sidebar-primary`), tique de mensagem lida
+   (`brand-accent`, só sobre `brand`) e série de ganhos (`chart-2`). `ouro-500` **nunca é texto sobre fundo claro**
+   (2,1:1); para texto de atenção use `text-warning`.
 3. **A barra lateral é verde nos dois temas.** Dentro dela, só tokens `sidebar-*`: texto secundário é
    `text-sidebar-muted-foreground`, nunca `text-muted-foreground`, que some sobre o verde.
 4. **`destructive` é só para erro e ação destrutiva.** Perder um negócio não é erro ("Perdido" usa `chart-3`) e atraso
@@ -141,6 +143,9 @@ Badge sempre com o rótulo em texto: a cor reforça, nunca substitui.
 | Assinatura | Aguardando ativação | `muted` |
 | Assinatura | Cancelada | `destructive` |
 | Follow-up | Atrasado | `warning` |
+| Conexão do Atendimento | Tempo real | `success` |
+| Conexão do Atendimento | Conectando... | `warning` |
+| Conexão do Atendimento | Desconectado | `destructive` |
 
 A origem do lead usa o mesmo formato, mas neutra: variante `outline` com ícone (`LeadSourceBadge`). Assim, na lista de
 leads, só o status tem cor.
@@ -200,8 +205,8 @@ e no `title`.
 ## Forma e espaço
 
 - **Raios:** `rounded-lg` (10px) em botões, campos e selects; `rounded-xl` (14px) em cards, colunas do funil, sheets e
-  diálogos; `rounded-md` (8px) em itens de menu e da barra lateral; pílula só em badges e círculo só em avatares
-  e nos ícones da linha do tempo, ecoando as pontas redondas do símbolo.
+  diálogos; `rounded-md` (8px) em itens de menu e da barra lateral; pílula só em badges e círculo só em avatares,
+  nos ícones da linha do tempo e no botão de enviar do Atendimento, ecoando as pontas redondas do símbolo.
 - **Espaço** em passos de 4px: `gap-2` (8px) entre ícone e texto, `gap-3` (12px) entre campos, `p-4`/`gap-4` (16px) em
   cards e entre cards, `p-6` (24px) nas margens da página.
 - **Densidade:** controles com 32px de altura (`h-8`); linhas de tabela compactas. É uma ferramenta de uso diário.
@@ -325,5 +330,5 @@ normal.
 - Cor nova entra como token em `globals.css` (nos dois temas) e no `@theme inline`; não use cores soltas do Tailwind
   (`bg-sky-500`, `text-emerald-700`) nem hex nos componentes. A exceção é o logo, que é arte de cor fixa.
 - O tema escuro tem todos os tokens definidos, mas o app ainda não tem seletor de tema.
-- Os tiques de "lido" no Atendimento continuam azuis (`text-sky-500`), por convenção do WhatsApp; no tema escuro
-  ficariam com pouco contraste sobre a bolha `primary`.
+- O balão enviado no Atendimento usa `brand`, não `primary`: no tema escuro, `primary` é um verde claro, e o ouro do
+  tique de lida sumiria sobre ele.
