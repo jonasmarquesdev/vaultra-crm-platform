@@ -14,10 +14,10 @@ Os cinco cartões do topo:
 
 | Cartão na tela | Número principal | Texto abaixo |
 |---|---|---|
-| Leads | Quantidade de leads, de qualquer status (inclusive Cliente e Desqualificado). | "N novos nos últimos 30 dias": leads cadastrados entre agora menos 30 × 24 horas e agora. |
+| Leads | Quantidade de leads, de qualquer status (inclusive Cliente e Desqualificado). | "N novos em 30 dias": leads cadastrados entre agora menos 30 × 24 horas e agora. |
 | Valor em pipeline | Soma do valor das oportunidades que estão em etapas do tipo Em andamento (`OPEN`). | "N oportunidades em aberto": quantidade dessas oportunidades. |
 | Ganhos | Soma do valor das oportunidades que estão em etapas do tipo Ganho (`WON`). | "N negócios fechados": quantidade dessas oportunidades. |
-| Taxa de conversão | Ganhas ÷ (ganhas + perdidas), contando oportunidades (não valores). Zero quando nenhuma foi encerrada. | "N ganhos × M perdidos". |
+| Taxa de conversão | Ganhas ÷ (ganhas + perdidas), contando oportunidades (não valores). Zero quando nenhuma foi encerrada. | "N ganhos × M perdidos". Uma barra ao lado do número mostra a mesma proporção. |
 | Follow-ups hoje | Follow-ups pendentes com prazo entre 00:00 de hoje e 00:00 de amanhã, no fuso da empresa. | "N atrasados": follow-ups pendentes com prazo antes de agora, de qualquer dia. O texto fica em destaque quando N é maior que zero; com zero, mostra "Nenhum atrasado". |
 
 Fórmula da conversão:
@@ -28,18 +28,20 @@ Taxa de conversão = oportunidades em etapas Ganho ÷ (oportunidades em etapas G
 
 - Etapas do tipo Perdido têm o valor `LOST`. Tipos de etapa em [Funil e oportunidades](./funil-e-oportunidades.md).
 - Todos os números de oportunidade usam a etapa **atual**. Uma oportunidade que sai de Ganho deixa de contar como ganha.
-- Fora "novos nos últimos 30 dias" e os follow-ups, não há janela de tempo: Leads, Valor em pipeline, Ganhos e Taxa de conversão consideram todo o histórico da empresa.
+- Fora "novos em 30 dias" e os follow-ups, não há janela de tempo: Leads, Valor em pipeline, Ganhos e Taxa de conversão consideram todo o histórico da empresa.
 - "Follow-ups hoje" e "atrasados" se sobrepõem: uma tarefa de hoje com horário já vencido conta nos dois. As mesmas regras valem para as abas Hoje e Atrasados de [Follow-ups](./follow-ups.md).
 
 ## Gráficos
 
+Abaixo dos cartões, a tela segue esta ordem. Em telas largas, Leads por interesse e Desempenho da equipe ficam lado a lado. Para quem não é administrador, Leads por interesse ocupa a largura toda.
+
 | Gráfico na tela | O que mostra |
 |---|---|
+| Leads por interesse | Ver [Quebra por interesse](#quebra-por-interesse). |
+| Desempenho da equipe | Só para o administrador. Ver [Desempenho por membro](#desempenho-por-membro). |
 | Oportunidades por etapa | Uma barra por etapa do funil, na ordem do funil, com a quantidade de oportunidades que estão nela agora. Etapas vazias aparecem com zero. |
 | Valor por etapa | Uma barra por etapa, com a soma do valor das oportunidades que estão nela. |
 | Resultado dos fechamentos | Ganhas × perdidas, com a taxa de conversão no centro. Sem nenhuma encerrada, mostra "Nenhuma oportunidade encerrada ainda.". |
-| Leads por interesse | Ver [Quebra por interesse](#quebra-por-interesse). |
-| Desempenho da equipe | Só para o administrador. Ver [Desempenho por membro](#desempenho-por-membro). |
 
 - As cores seguem o tipo da etapa: em andamento, ganho e perdido.
 - O valor de uma oportunidade é o valor cadastrado nela, sem ponderação por probabilidade.
@@ -89,13 +91,13 @@ Tabela "Desempenho da equipe", visível só para o administrador.
 | Em aberto | Oportunidades do membro em etapas do tipo Em andamento. |
 | Ganhos | Oportunidades do membro em etapas do tipo Ganho. |
 | Valor ganho | Soma do valor dessas oportunidades ganhas. |
-| Follow-ups | Follow-ups pendentes atribuídos ao membro, de qualquer data. A etiqueta "N atrasados" mostra quantos têm prazo antes de agora. |
+| Follow-ups | Follow-ups pendentes atribuídos ao membro, de qualquer data. O "N atrasados" abaixo mostra quantos têm prazo antes de agora. |
 
 - Leads sem responsável não aparecem em nenhuma linha. Por isso, a soma da coluna Leads pode ser menor que o cartão Leads.
 
 ## Quebra por interesse
 
-Gráfico "Leads por interesse", com uma barra de leads por item e, ao passar o mouse, as vendas ganhas e o valor ganho daquele interesse.
+Gráfico "Leads por interesse", com uma barra por item. No fim dela aparecem os leads e as vendas ganhas daquele interesse ("52 · 6 ganhas"). Passar o mouse mostra também o valor ganho.
 
 - Leads: quantidade de leads com aquele interesse atual.
 - Vendas ganhas: quantidade e soma do valor das oportunidades em etapas do tipo Ganho cujo lead tem aquele interesse atual.
@@ -109,7 +111,7 @@ Gráfico "Leads por interesse", com uma barra de leads por item e, ao passar o m
 ## Fuso horário e atualização
 
 - "Follow-ups hoje" usa o dia no fuso horário da empresa. O fuso é definido no cadastro da empresa (padrão `America/Sao_Paulo`) e não há tela para alterá-lo.
-- "Novos nos últimos 30 dias" e "atrasados" comparam com o instante atual e não dependem do fuso.
+- "Novos em 30 dias" e "atrasados" comparam com o instante atual e não dependem do fuso.
 - A tela recarrega os números sozinha a cada 60 segundos. O botão "Atualizar" recarrega na hora.
 
 ## Quem pode fazer o quê

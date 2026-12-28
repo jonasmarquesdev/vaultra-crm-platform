@@ -168,6 +168,9 @@ A paleta foi validada nos dois temas: faixa de luminosidade, croma, separação 
 `card`. Com duas séries ou mais há legenda; valores e rótulos usam as cores de texto, nunca a cor da série; toda barra
 tem tooltip.
 
+Nas barras horizontais, o valor fica no fim da barra e substitui o eixo e as linhas de grade ("52 · 6 ganhas"). A barra
+de progresso do dashboard usa `chart-1` sobre `muted` e nunca aparece sem o número ao lado.
+
 ### Avatares
 
 Pessoas (leads, clientes, contatos e usuários) aparecem com o componente `PersonAvatar`: círculo com as iniciais em
@@ -254,6 +257,8 @@ Referência visual no tema claro. No app são os componentes shadcn de `frontend
 ![Botões](../identidade-visual/imagens/botoes.png)
 
 **Cards de KPI:** rótulo e ícone em `muted-foreground`, valor em `tabular-nums`, dica de atenção em `warning`.
+Numa proporção, como a taxa de conversão, uma barra de progresso acompanha o valor. Os cartões em reais são mais largos,
+para o valor caber inteiro.
 
 ![Cards de KPI](../identidade-visual/imagens/cards-kpi.png)
 
