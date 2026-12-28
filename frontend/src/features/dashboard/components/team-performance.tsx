@@ -1,4 +1,3 @@
-import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatCount, formatCurrency, formatNumber } from "@/lib/format";
@@ -29,20 +28,22 @@ export function TeamPerformance({ team }: { team: TeamMemberMetric[] }) {
             {team.map((member) => (
               <TableRow key={member.userId}>
                 <TableCell>
-                  <p className="font-medium">{member.name}</p>
+                  <p className="truncate font-medium @5xl:max-w-44" title={member.name}>
+                    {member.name}
+                  </p>
                   <p className="text-xs text-muted-foreground">{roleLabels[member.role]}</p>
                 </TableCell>
                 <TableCell className="text-right tabular-nums">{formatNumber(member.leads)}</TableCell>
                 <TableCell className="text-right tabular-nums">{formatNumber(member.openDeals)}</TableCell>
                 <TableCell className="text-right tabular-nums">{formatNumber(member.wonDeals)}</TableCell>
                 <TableCell className="text-right tabular-nums">{formatCurrency(member.wonValue)}</TableCell>
-                <TableCell className="text-right">
-                  <span className="inline-flex items-center gap-1.5 tabular-nums">
-                    {formatNumber(member.pendingFollowUps)}
-                    {member.overdueFollowUps > 0 && (
-                      <Badge variant="warning">{formatCount(member.overdueFollowUps, "atrasado", "atrasados")}</Badge>
-                    )}
-                  </span>
+                <TableCell className="text-right tabular-nums">
+                  <p>{formatNumber(member.pendingFollowUps)}</p>
+                  {member.overdueFollowUps > 0 && (
+                    <p className="text-xs text-warning">
+                      {formatCount(member.overdueFollowUps, "atrasado", "atrasados")}
+                    </p>
+                  )}
                 </TableCell>
               </TableRow>
             ))}

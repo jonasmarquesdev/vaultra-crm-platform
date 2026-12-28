@@ -28,7 +28,7 @@ function buildKpis(data: DashboardResponse): Kpi[] {
     {
       label: "Leads",
       value: formatNumber(data.totalLeads),
-      hint: `${formatCount(data.newLeadsLast30Days, "novo", "novos")} nos últimos 30 dias`,
+      hint: `${formatCount(data.newLeadsLast30Days, "novo", "novos")} em 30 dias`,
       icon: UserRoundSearchIcon,
     },
     {
@@ -61,9 +61,13 @@ function buildKpis(data: DashboardResponse): Kpi[] {
   ];
 }
 
+/** Os dois cartões em reais são mais largos, para o valor caber inteiro. */
+export const kpiGrid =
+  "grid gap-4 sm:grid-cols-2 @3xl:grid-cols-3 @5xl:grid-cols-[minmax(0,3fr)_minmax(0,4fr)_minmax(0,4fr)_minmax(0,3fr)_minmax(0,3fr)]";
+
 export function KpiCards({ data }: { data: DashboardResponse }) {
   return (
-    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+    <div className={kpiGrid}>
       {buildKpis(data).map((kpi) => (
         <Card key={kpi.label} className="gap-2">
           <CardHeader>

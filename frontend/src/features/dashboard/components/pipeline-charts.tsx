@@ -1,6 +1,18 @@
 "use client";
 
-import { Bar, BarChart, CartesianGrid, Cell, Label, Pie, PieChart, XAxis, YAxis } from "recharts";
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Cell,
+  Label,
+  Pie,
+  PieChart,
+  Text,
+  XAxis,
+  YAxis,
+  type XAxisTickContentProps,
+} from "recharts";
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -31,6 +43,25 @@ const outcomeConfig = {
   lost: { label: "Perdidos", color: STAGE_COLORS.LOST },
 } satisfies ChartConfig;
 
+/** Nome da etapa na largura da coluna dela: quebra a linha em vez de invadir o nome vizinho. */
+function StageTick({ x, y, width, visibleTicksCount, payload }: XAxisTickContentProps) {
+  return (
+    <Text
+      x={x}
+      y={y}
+      width={Number(width) / visibleTicksCount}
+      textAnchor="middle"
+      verticalAnchor="start"
+      lineHeight="1.15em"
+      style={{ fontSize: "11px" }}
+    >
+      {String(payload.value).replace("/", "/ ")}
+    </Text>
+  );
+}
+
+const stageAxis = { dataKey: "name", tickLine: false, axisLine: false, tickMargin: 8, interval: 0, height: 44 } as const;
+
 export function StageCharts({ data }: { data: DashboardResponse }) {
   const stages = data.dealsByStage.map((stage) => ({
     name: stage.stageName,
@@ -40,7 +71,7 @@ export function StageCharts({ data }: { data: DashboardResponse }) {
   }));
 
   return (
-    <div className="grid gap-4 lg:grid-cols-2">
+    <>
       <Card>
         <CardHeader>
           <CardTitle>Oportunidades por etapa</CardTitle>
@@ -50,7 +81,7 @@ export function StageCharts({ data }: { data: DashboardResponse }) {
           <ChartContainer config={stagesConfig} className="aspect-auto h-72 w-full">
             <BarChart data={stages} margin={{ left: -16, right: 8 }}>
               <CartesianGrid vertical={false} />
-              <XAxis dataKey="name" tickLine={false} axisLine={false} tickMargin={8} interval={0} fontSize={11} />
+              <XAxis {...stageAxis} tick={StageTick} />
               <YAxis allowDecimals={false} tickLine={false} axisLine={false} />
               <ChartTooltip
                 cursor={false}
@@ -74,9 +105,9 @@ export function StageCharts({ data }: { data: DashboardResponse }) {
         </CardHeader>
         <CardContent>
           <ChartContainer config={stagesConfig} className="aspect-auto h-72 w-full">
-            <BarChart data={stages} margin={{ left: 8, right: 8 }}>
+            <BarChart data={stages} margin={{ right: 8 }}>
               <CartesianGrid vertical={false} />
-              <XAxis dataKey="name" tickLine={false} axisLine={false} tickMargin={8} interval={0} fontSize={11} />
+              <XAxis {...stageAxis} tick={StageTick} />
               <YAxis
                 tickLine={false}
                 axisLine={false}
@@ -96,11 +127,11 @@ export function StageCharts({ data }: { data: DashboardResponse }) {
           </ChartContainer>
         </CardContent>
       </Card>
-    </div>
+    </>
   );
 }
 
-export function OutcomeChart({ data }: { data: DashboardResponse }) {
+export function OutcomeChart({ data, className }: { data: DashboardResponse; className?: string }) {
   const closed = data.wonDeals + data.lostDeals;
   const outcomes = [
     { key: "won", label: "Ganhos", count: data.wonDeals, fill: "var(--color-won)" },
@@ -108,7 +139,7 @@ export function OutcomeChart({ data }: { data: DashboardResponse }) {
   ];
 
   return (
-    <Card>
+    <Card className={className}>
       <CardHeader>
         <CardTitle>Resultado dos fechamentos</CardTitle>
         <CardDescription>Oportunidades encerradas: ganhas × perdidas.</CardDescription>
