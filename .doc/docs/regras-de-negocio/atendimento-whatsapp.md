@@ -78,6 +78,7 @@ flowchart TD
 - A janela de atendimento fica aberta por 24 h a partir da última mensagem recebida do cliente, pelo horário informado pelo WhatsApp.
 - Só mensagens do cliente reabrem a janela. Mensagens enviadas pela empresa não reabrem.
 - Dentro da janela, a tela oferece o campo de texto livre, com até 4.096 caracteres. Enter envia e Shift+Enter quebra a linha.
+- Enquanto uma mensagem está sendo enviada, apertar Enter de novo não a repete. Se o CRM não conseguir enviar, o texto continua no campo. Se quem recusar for o WhatsApp, a mensagem entra no histórico como Falhou.
 - Fora da janela, só é possível enviar template aprovado. Texto livre é recusado com "Fora da janela de 24h do WhatsApp: envie um template aprovado para retomar a conversa".
 - A tela troca o campo de envio sozinha. Fora da janela, ela mostra o formulário de template com o aviso "Fora da janela de 24h desde a última mensagem do cliente, o WhatsApp só permite enviar templates aprovados pela Meta."
 - O CRM confere a janela no momento do envio. Se a janela fechar com a conversa aberta na tela, o texto é recusado, mesmo que o campo de texto ainda apareça.
