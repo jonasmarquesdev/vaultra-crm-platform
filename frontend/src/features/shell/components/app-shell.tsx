@@ -14,6 +14,7 @@ import { SessionProvider } from "@/features/auth/session-context";
 import { useSessionSync } from "@/features/auth/session-sync";
 import { GlobalSearch } from "@/features/search/components/global-search";
 import { useInboxRealtime } from "@/features/inbox/use-inbox-realtime";
+import { useLeadsRealtime } from "@/features/leads/use-leads-realtime";
 import { NotificationBell } from "@/features/notifications/components/notification-bell";
 import { RealtimeProvider } from "@/features/realtime/realtime-provider";
 import { ApiError, errorMessage } from "@/lib/api-client";
@@ -47,6 +48,7 @@ function ShellSkeleton() {
 function AppSync({ me }: { me: MeResponse }) {
   useSessionSync(me);
   useInboxRealtime();
+  useLeadsRealtime();
   return null;
 }
 

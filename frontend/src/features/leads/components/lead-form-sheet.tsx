@@ -2,7 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
 
@@ -72,10 +72,17 @@ export function LeadFormSheet({ open, onOpenChange, lead }: LeadFormSheetProps) 
     defaultValues: leadToFormValues(lead),
   });
 
+  const shownId = useRef<string | null>(undefined);
   useEffect(() => {
-    if (open) {
-      form.reset(leadToFormValues(lead));
+    if (!open) {
+      shownId.current = undefined;
+      return;
     }
+    const id = lead?.id ?? null;
+    // Outra versão do mesmo lead, que alguém salvou agora: atualiza os campos, menos os que a pessoa já mexeu.
+    const sameLead = shownId.current === id;
+    form.reset(leadToFormValues(lead), { keepDirtyValues: sameLead, keepErrors: sameLead });
+    shownId.current = id;
   }, [open, lead, form]);
 
   const mutation = useMutation({

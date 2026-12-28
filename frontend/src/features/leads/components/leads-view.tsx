@@ -63,7 +63,7 @@ export function LeadsView() {
   const debouncedSearch = useDebouncedValue(search);
   const sort = sorting[0] ? `${sorting[0].id},${sorting[0].desc ? "desc" : "asc"}` : undefined;
 
-  const { data, isFetching } = useLeads({
+  const { data, isPending, isPlaceholderData } = useLeads({
     search: debouncedSearch || undefined,
     searchInterest: debouncedSearch ? true : undefined,
     status: status === ALL ? undefined : status,
@@ -74,6 +74,12 @@ export function LeadsView() {
     size: pagination.pageSize,
     sort,
   });
+
+  // A lista muda ao vivo: se a última página deixar de existir, volta para a que passou a ser a última.
+  const lastPage = data && !isPlaceholderData ? Math.max(data.totalPages - 1, 0) : null;
+  if (lastPage !== null && pagination.pageIndex > lastPage) {
+    setPagination({ ...pagination, pageIndex: lastPage });
+  }
 
   const { data: summary, isPending: summaryPending } = useLeadSummary();
 
@@ -188,7 +194,7 @@ export function LeadsView() {
       <LeadsTable
         data={data?.content}
         totalElements={data?.totalElements ?? 0}
-        loading={isFetching}
+        loading={isPending || isPlaceholderData}
         pagination={pagination}
         onPaginationChange={setPagination}
         sorting={sorting}

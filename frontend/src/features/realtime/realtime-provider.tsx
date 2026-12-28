@@ -23,6 +23,8 @@ export type RealtimeEvents = {
   "conversation.updated": ConversationSummary;
   "interaction.updated": { id: string; leadId: string };
   "follow-up.updated": { id: string; leadId: string | null };
+  /** Lead cadastrado, alterado ou excluído. Só o id, porque chega também a quem não pode ver o lead. */
+  "lead.updated": { id: string };
   /** Só chega a quem é o destinatário. */
   "notification.created": AppNotification;
   /** A própria pessoa marcou notificações como lidas, talvez em outra aba. */
@@ -49,6 +51,7 @@ const EVENT_NAMES: readonly RealtimeEventName[] = [
   "conversation.updated",
   "interaction.updated",
   "follow-up.updated",
+  "lead.updated",
   "notification.created",
   "notification.read",
 ];
