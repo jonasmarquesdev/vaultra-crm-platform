@@ -49,6 +49,7 @@ flowchart TD
   - primeiro procura um lead da empresa com exatamente o mesmo telefone. Se houver mais de um, usa o mais antigo;
   - se não encontrar, cria um lead com o nome do perfil do WhatsApp (ou com o telefone precedido de "+", quando não há nome), origem WhatsApp (`WHATSAPP`), status Novo (`NEW`) e sem responsável.
 - Lead sem responsável fica visível para toda a equipe. É a fila de leads que chegam pelo WhatsApp (ver [Leads](./leads.md)).
+- Quando um lead é criado assim, a equipe inteira com o CRM aberto vê o aviso "Novo lead cadastrado", com o nome e "via WhatsApp". Para os administradores, ele também fica no sino (ver [Notificações](./notificacoes.md#aviso-rápido)).
 - O vínculo entre conversa e lead é definido só quando a conversa é criada. Se o telefone do lead mudar depois, a conversa continua vinculada ao mesmo lead.
 - Se a primeira mensagem chegar sem nome de perfil, o nome do contato é preenchido quando uma mensagem trouxer o nome. Depois disso, o nome não muda mais.
 - Se o WhatsApp entregar a mesma mensagem mais de uma vez, ela é registrada uma única vez (detalhe técnico na [arquitetura](../tecnico/arquitetura.md), seção 5).

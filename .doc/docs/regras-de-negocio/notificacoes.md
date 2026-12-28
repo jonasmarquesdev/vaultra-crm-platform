@@ -12,7 +12,7 @@ O sino no topo do app avisa do que pede a atenção da pessoa. Cada usuário tem
 
 | Aviso na tela | Valor | Quando | Quem recebe | O que abre |
 |---|---|---|---|---|
-| Novo lead pelo WhatsApp | `LEAD_CREATED` | Um número novo escreve e vira lead | Administradores (o lead nasce sem responsável) | A conversa |
+| Novo lead cadastrado | `LEAD_CREATED` | Um número novo escreve e vira lead | Administradores (o lead nasce sem responsável) | A conversa |
 | Um lead foi atribuído a você | `LEAD_ASSIGNED` | Outra pessoa cadastra um lead para você ou troca o responsável para você | O novo responsável | O lead |
 | Chegou o prazo da tarefa | `FOLLOW_UP_DUE` | O horário de um [follow-up](./follow-ups.md) pendente chega | O responsável pela tarefa | A aba Atrasados |
 | Nova conversa | `CONVERSATION_STARTED` | Um lead já cadastrado escreve pela primeira vez | O responsável pelo lead | A conversa |
@@ -45,6 +45,7 @@ O sino no topo do app avisa do que pede a atenção da pessoa. Cada usuário tem
 
 - Com o CRM aberto, a notificação também aparece por alguns segundos no canto da tela, com o botão "Ver".
 - Com a lista do sino aberta, o aviso rápido não aparece: a notificação entra direto na lista.
+- O aviso "Novo lead cadastrado" também aparece para vendedores e atendentes, porque um lead do WhatsApp chega sem responsável e toda a equipe pode atender. Para eles é só o aviso rápido: não entra no sino, e quem estava com o CRM fechado encontra o lead na lista de [Leads](./leads.md#lista-ao-vivo).
 - Quem estava com o CRM fechado encontra as notificações no sino quando voltar.
 
 ## Por quanto tempo fica guardada

@@ -47,7 +47,9 @@ flowchart LR
   no `RealtimeProvider`, e as telas assinam os eventos dela. Em HTTP/1.1 o navegador aceita 6 conexões por domínio
   somando as abas, então a partir da sexta aba as outras chamadas ficam presas; em produção, sirva a web por HTTP/2.
   Um evento vai para a empresa inteira ou só para uma pessoa (`RealtimeEvent.toUser`), como nas
-  [notificações](../regras-de-negocio/notificacoes.md).
+  [notificações](../regras-de-negocio/notificacoes.md). O que chega à empresa inteira não leva dado que alguém dela não
+  possa ver: `lead.updated`, `interaction.updated` e `follow-up.updated` levam só ids, e a tela busca o resto na API,
+  que aplica a visibilidade de cada perfil.
 
 ## 2. Multi-tenancy
 

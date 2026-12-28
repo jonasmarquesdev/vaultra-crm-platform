@@ -132,7 +132,7 @@ Interação é um registro manual, feito pela equipe, de algo que já aconteceu 
 
 ## Atualização em tempo real
 
-- A tela Clientes recarrega sozinha quando alguém da empresa registra ou exclui uma interação, altera um follow-up ou quando chega ou sai uma mensagem do WhatsApp.
+- A tela Clientes recarrega sozinha quando alguém da empresa registra ou exclui uma interação, altera um follow-up, cadastra, altera ou exclui um lead, ou quando chega ou sai uma mensagem do WhatsApp.
 - O recarregamento respeita a visibilidade de cada usuário.
 
 ## Quem pode fazer o quê
