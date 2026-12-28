@@ -71,6 +71,14 @@ public final class LeadDtos {
     public record LeadSummary(long total, long newLast30Days) {
     }
 
+    /** Evento SSE {@code lead.updated}. */
+    public record LeadChange(UUID id) {
+    }
+
+    /** Evento SSE {@code lead.received}. */
+    public record LeadReceived(UUID id, UUID conversationId) {
+    }
+
     public record LeadRef(UUID id, String name) {
 
         public static LeadRef of(Lead lead) {

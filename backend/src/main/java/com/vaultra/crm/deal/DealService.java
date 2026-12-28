@@ -6,7 +6,6 @@ import com.vaultra.crm.deal.DealDtos.DealMatch;
 import com.vaultra.crm.deal.DealDtos.DealRequest;
 import com.vaultra.crm.deal.DealDtos.DealResponse;
 import com.vaultra.crm.lead.LeadService;
-import com.vaultra.crm.lead.LeadStatus;
 import com.vaultra.crm.notification.NotificationContent;
 import com.vaultra.crm.notification.NotificationService;
 import com.vaultra.crm.notification.NotificationType;
@@ -138,7 +137,7 @@ public class DealService {
         if (!isWon(deal)) {
             return;
         }
-        deal.getLead().setStatus(LeadStatus.CUSTOMER);
+        leadService.markAsCustomer(deal.getLead());
         if (!alreadyWon) {
             notificationService.notifyAdmins(user.tenantId(), user.userId(),
                     NotificationContent.of(NotificationType.DEAL_WON, deal.getLead().getName(), deal.getTitle())

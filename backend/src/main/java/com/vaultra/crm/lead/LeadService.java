@@ -6,15 +6,18 @@ import com.vaultra.crm.common.PhoneNumbers;
 import com.vaultra.crm.common.exception.BusinessException;
 import com.vaultra.crm.common.exception.NotFoundException;
 import com.vaultra.crm.common.web.PageResponse;
+import com.vaultra.crm.lead.LeadDtos.LeadChange;
 import com.vaultra.crm.lead.LeadDtos.LeadRequest;
 import com.vaultra.crm.lead.LeadDtos.LeadResponse;
 import com.vaultra.crm.lead.LeadDtos.LeadSummary;
 import com.vaultra.crm.notification.NotificationContent;
 import com.vaultra.crm.notification.NotificationService;
 import com.vaultra.crm.notification.NotificationType;
+import com.vaultra.crm.realtime.RealtimeEvent;
 import com.vaultra.crm.security.AuthenticatedUser;
 import com.vaultra.crm.user.MembershipRepository;
 import com.vaultra.crm.user.User;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpStatus;
@@ -35,13 +38,16 @@ public class LeadService {
     private final MembershipRepository membershipRepository;
     private final CatalogService catalogService;
     private final NotificationService notificationService;
+    private final ApplicationEventPublisher events;
 
     public LeadService(LeadRepository leadRepository, MembershipRepository membershipRepository,
-                       CatalogService catalogService, NotificationService notificationService) {
+                       CatalogService catalogService, NotificationService notificationService,
+                       ApplicationEventPublisher events) {
         this.leadRepository = leadRepository;
         this.membershipRepository = membershipRepository;
         this.catalogService = catalogService;
         this.notificationService = notificationService;
+        this.events = events;
     }
 
     /** @param byInterest se a busca também procura no nome do interesse. */
@@ -82,6 +88,7 @@ public class LeadService {
         }
         leadRepository.save(lead);
         notifyAssignment(user, lead);
+        publishChange(lead);
         return LeadResponse.of(lead);
     }
 
@@ -95,12 +102,24 @@ public class LeadService {
         if (!Objects.equals(previousOwner, lead.getOwner())) {
             notifyAssignment(user, lead);
         }
+        publishChange(lead);
         return LeadResponse.of(lead);
+    }
+
+    /** Usado pelo funil quando uma oportunidade do lead é ganha. */
+    @Transactional
+    public void markAsCustomer(Lead lead) {
+        if (lead.getStatus() != LeadStatus.CUSTOMER) {
+            lead.setStatus(LeadStatus.CUSTOMER);
+            publishChange(lead);
+        }
     }
 
     @Transactional
     public void delete(AuthenticatedUser user, UUID leadId) {
-        leadRepository.delete(loadAccessible(user, leadId));
+        Lead lead = loadAccessible(user, leadId);
+        publishChange(lead);
+        leadRepository.delete(lead);
     }
 
     /**
@@ -122,6 +141,12 @@ public class LeadService {
         notificationService.notifyOwner(user.tenantId(), lead.getOwner(), user.userId(),
                 NotificationContent.of(NotificationType.LEAD_ASSIGNED, lead.getName(),
                         lead.getInterest() == null ? null : lead.getInterest().getName()).withLead(lead.getId()));
+    }
+
+    /** Avisa as telas abertas por SSE, depois do commit. */
+    private void publishChange(Lead lead) {
+        events.publishEvent(new RealtimeEvent(lead.getTenantId(), RealtimeEvent.LEAD_UPDATED,
+                new LeadChange(lead.getId())));
     }
 
     private void apply(AuthenticatedUser user, Lead lead, LeadRequest request) {

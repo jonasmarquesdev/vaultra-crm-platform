@@ -66,8 +66,68 @@ class RealtimeIT extends IntegrationTest {
             assertThat(conversation.name()).isEqualTo("conversation.updated");
             assertThat(mapper.readTree(conversation.data()).path("contactPhone").asText()).isEqualTo(waId);
 
+            // Número novo: o lead nasce sem responsável, e as telas recebem só os ids.
+            JsonNode conversationJson = mapper.readTree(conversation.data());
+            String leadId = conversationJson.path("lead").path("id").asText();
+            SseEvent leadUpdated = own.nextEvent(Duration.ofSeconds(5));
+            assertThat(leadUpdated.name()).isEqualTo("lead.updated");
+            assertThat(mapper.readTree(leadUpdated.data())).isEqualTo(mapper.valueToTree(Map.of("id", leadId)));
+            SseEvent leadReceived = own.nextEvent(Duration.ofSeconds(5));
+            assertThat(leadReceived.name()).isEqualTo("lead.received");
+            assertThat(mapper.readTree(leadReceived.data())).isEqualTo(mapper.valueToTree(
+                    Map.of("id", leadId, "conversationId", conversationJson.path("id").asText())));
+
             assertThat(other.nextEvent(Duration.ofMillis(800))).as("evento vazou para outra empresa").isNull();
         }
+    }
+
+    /** O vendedor não vê os leads dos colegas: fica sabendo que algo mudou, mas não o quê. */
+    @Test
+    void mudancaDeLeadChegaATodaAEmpresaSoComOId() throws Exception {
+        Session admin = registerActiveTenant();
+        Session seller = createMember(admin, Role.VENDEDOR);
+        Session otherTenant = registerActiveTenant();
+
+        try (SseConnection own = SseConnection.open(this, seller); SseConnection other = SseConnection.open(this, otherTenant)) {
+            assertThat(own.nextEvent(Duration.ofSeconds(5))).isEqualTo(new SseEvent("ready", "ok"));
+            assertThat(other.nextEvent(Duration.ofSeconds(5))).isEqualTo(new SseEvent("ready", "ok"));
+
+            UUID lead = createLead(admin, "Lead do administrador", null);
+            assertLeadUpdated(own, lead);
+
+            api.put("/api/leads/" + lead, Map.of("name", "Lead do administrador", "source", "REFERRAL",
+                    "status", "QUALIFIED"), admin.accessToken());
+            assertLeadUpdated(own, lead);
+
+            // Ganhar a oportunidade torna o lead cliente. Editar o negócio já ganho não muda o lead de novo.
+            UUID won = UUID.fromString(stage(admin, "WON"));
+            Map<String, Object> deal = Map.of("leadId", lead, "title", "Plano", "stageId", won, "value", 1000);
+            String dealId = api.post("/api/deals", deal, admin.accessToken()).text("id");
+            assertLeadUpdated(own, lead);
+            api.put("/api/deals/" + dealId, deal, admin.accessToken());
+            assertThat(own.nextEvent(Duration.ofMillis(800))).isNull();
+
+            api.delete("/api/leads/" + lead, admin.accessToken());
+            assertLeadUpdated(own, lead);
+
+            assertThat(other.nextEvent(Duration.ofMillis(800))).as("evento vazou para outra empresa").isNull();
+        }
+    }
+
+    private void assertLeadUpdated(SseConnection connection, UUID lead) throws Exception {
+        SseEvent event = connection.nextEvent(Duration.ofSeconds(5));
+        assertThat(event).isNotNull();
+        assertThat(event.name()).isEqualTo("lead.updated");
+        assertThat(mapper.readTree(event.data())).isEqualTo(mapper.valueToTree(Map.of("id", lead)));
+    }
+
+    private String stage(Session session, String type) {
+        for (JsonNode stage : api.get("/api/pipeline/stages", session.accessToken()).body()) {
+            if (type.equals(stage.path("type").asText())) {
+                return stage.path("id").asText();
+            }
+        }
+        throw new AssertionError("Etapa " + type + " não encontrada");
     }
 
     @Test
@@ -95,6 +155,10 @@ class RealtimeIT extends IntegrationTest {
             assertThat(notification.path("type").asText()).isEqualTo("LEAD_ASSIGNED");
             assertThat(notification.path("subject").asText()).isEqualTo("Lead repassado");
             assertThat(secondTab.nextEvent(Duration.ofSeconds(5)).name()).isEqualTo("notification.created");
+            // A mudança do lead, sem conteúdo, chega a todos.
+            for (SseConnection connection : List.of(secondTab, colleague, actor)) {
+                assertLeadUpdated(connection, lead);
+            }
 
             // Ler numa aba apaga o ponto do sino na outra.
             api.post("/api/notifications/" + notification.path("id").asText() + "/read", null, seller.accessToken());

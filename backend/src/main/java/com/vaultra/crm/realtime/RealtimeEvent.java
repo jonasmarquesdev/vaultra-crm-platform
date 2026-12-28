@@ -19,6 +19,13 @@ public record RealtimeEvent(UUID tenantId, UUID recipientId, String name, Object
     public static final String INTERACTION_UPDATED = "interaction.updated";
     /** Tarefa/follow-up criada, alterada, concluída, reaberta ou excluída. */
     public static final String FOLLOW_UP_UPDATED = "follow-up.updated";
+    /**
+     * Lead cadastrado, alterado ou excluído. Leva só o id: o evento chega a toda a empresa, e o vendedor não vê os
+     * leads dos colegas. Cada tela busca o que mostrar na API, que respeita a visibilidade.
+     */
+    public static final String LEAD_UPDATED = "lead.updated";
+    /** Lead que nasceu sozinho, de uma mensagem de número novo. Sai junto com o {@link #LEAD_UPDATED}. */
+    public static final String LEAD_RECEIVED = "lead.received";
     /** Notificação nova no sino. Só para o destinatário. */
     public static final String NOTIFICATION_CREATED = "notification.created";
     /** A pessoa marcou notificações como lidas, talvez em outra aba. Só para ela, sem conteúdo. */

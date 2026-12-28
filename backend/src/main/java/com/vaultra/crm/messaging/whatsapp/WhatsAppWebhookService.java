@@ -1,6 +1,8 @@
 package com.vaultra.crm.messaging.whatsapp;
 
 import com.vaultra.crm.lead.Lead;
+import com.vaultra.crm.lead.LeadDtos.LeadChange;
+import com.vaultra.crm.lead.LeadDtos.LeadReceived;
 import com.vaultra.crm.lead.LeadRepository;
 import com.vaultra.crm.lead.LeadSource;
 import com.vaultra.crm.messaging.Conversation;
@@ -129,8 +131,20 @@ public class WhatsAppWebhookService {
         events.publishEvent(new RealtimeEvent(channel.getTenantId(), RealtimeEvent.CONVERSATION_UPDATED,
                 ConversationSummary.of(conversation, Instant.now())));
         if (existing.isEmpty()) {
-            notifier.contactWrote(conversation, knownLead.isEmpty());
+            boolean leadCreated = knownLead.isEmpty();
+            if (leadCreated) {
+                publishNewLead(conversation);
+            }
+            notifier.contactWrote(conversation, leadCreated);
         }
+    }
+
+    private void publishNewLead(Conversation conversation) {
+        Lead lead = conversation.getLead();
+        events.publishEvent(new RealtimeEvent(lead.getTenantId(), RealtimeEvent.LEAD_UPDATED,
+                new LeadChange(lead.getId())));
+        events.publishEvent(new RealtimeEvent(lead.getTenantId(), RealtimeEvent.LEAD_RECEIVED,
+                new LeadReceived(lead.getId(), conversation.getId())));
     }
 
     private void handleStatus(WhatsAppChannel channel, Status status) {
