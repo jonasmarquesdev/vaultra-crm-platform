@@ -77,6 +77,18 @@ class RealtimeIT extends IntegrationTest {
             assertThat(mapper.readTree(leadReceived.data())).isEqualTo(mapper.valueToTree(
                     Map.of("id", leadId, "conversationId", conversationJson.path("id").asText())));
 
+            // Um administrador assume: a conversa e o lead mudam, no mesmo momento, para quem está com a tela aberta.
+            String conversationId = conversationJson.path("id").asText();
+            SseEvent adminNotification = own.nextEvent(Duration.ofSeconds(5));
+            assertThat(adminNotification.name()).isEqualTo("notification.created");
+            api.put("/api/conversations/" + conversationId + "/assignee", Map.of("assigneeId", admin.userId()),
+                    admin.accessToken());
+            SseEvent assigned = own.nextEvent(Duration.ofSeconds(5));
+            assertThat(assigned.name()).isEqualTo("conversation.updated");
+            assertThat(mapper.readTree(assigned.data()).path("assignee").path("id").asText())
+                    .isEqualTo(admin.userId().toString());
+            assertLeadUpdated(own, UUID.fromString(leadId));
+
             assertThat(other.nextEvent(Duration.ofMillis(800))).as("evento vazou para outra empresa").isNull();
         }
     }

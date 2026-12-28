@@ -101,9 +101,18 @@ public class LeadService {
         apply(user, lead, request);
         if (!Objects.equals(previousOwner, lead.getOwner())) {
             notifyAssignment(user, lead);
+            events.publishEvent(new LeadOwnerChanged(lead));
         }
         publishChange(lead);
         return LeadResponse.of(lead);
+    }
+
+    /** Usado pelo atendimento, que já conferiu a permissão e avisa a pessoa pela conversa. */
+    @Transactional
+    public void changeOwner(Lead lead, User owner) {
+        lead.setOwner(owner);
+        events.publishEvent(new LeadOwnerChanged(lead));
+        publishChange(lead);
     }
 
     /** Usado pelo funil quando uma oportunidade do lead é ganha. */

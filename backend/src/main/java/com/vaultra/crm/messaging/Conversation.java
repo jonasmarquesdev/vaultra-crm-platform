@@ -4,6 +4,7 @@ import com.vaultra.crm.common.domain.TenantScopedEntity;
 import com.vaultra.crm.lead.Lead;
 import com.vaultra.crm.messaging.MessageEnums.ConversationStatus;
 import com.vaultra.crm.messaging.whatsapp.WhatsAppChannel;
+import com.vaultra.crm.user.User;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -32,6 +33,14 @@ public class Conversation extends TenantScopedEntity {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "lead_id")
     private Lead lead;
+
+    /**
+     * Responsável pela conversa. Enquanto há lead, é a mesma pessoa responsável por ele (ver
+     * {@code ConversationService.followLeadOwner}).
+     */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "assignee_id")
+    private User assignee;
 
     @Column(name = "contact_wa_id", nullable = false, length = 32)
     private String contactWaId;
@@ -65,6 +74,7 @@ public class Conversation extends TenantScopedEntity {
         this.contactWaId = contactWaId;
         this.contactName = contactName;
         this.lead = lead;
+        this.assignee = lead == null ? null : lead.getOwner();
     }
 
     public void registerInbound(String preview, Instant at) {
@@ -100,6 +110,14 @@ public class Conversation extends TenantScopedEntity {
 
     public Lead getLead() {
         return lead;
+    }
+
+    public User getAssignee() {
+        return assignee;
+    }
+
+    public void setAssignee(User assignee) {
+        this.assignee = assignee;
     }
 
     public String getContactWaId() {

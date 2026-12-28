@@ -263,7 +263,98 @@ class WhatsAppIT extends IntegrationTest {
                 .asInt()).isZero();
     }
 
+    // ---------------------------------------------------------------- responsável pela conversa
+
+    @Test
+    void conversaDeLeadConhecidoNasceComOResponsavelDele() {
+        Session admin = registerActiveTenant();
+        Session seller = createMember(admin, Role.VENDEDOR);
+        String phoneNumberId = uniqueId("pn");
+        configureChannel(admin, phoneNumberId);
+        String waId = uniquePhone();
+        createLead(seller, "Cliente da vendedora", waId);
+
+        String received = receiveMessage(admin, phoneNumberId, waId);
+        assertThat(assignee(received)).isEqualTo(seller.userId());
+
+        UUID prospect = createLead(seller, "Prospecção", uniquePhone());
+        Response started = api.post("/api/conversations", Map.of("leadId", prospect), admin.accessToken());
+        assertThat(started.body().path("assignee").path("id").asText()).isEqualTo(seller.userId().toString());
+    }
+
+    @Test
+    void administradorTrocaOResponsavelEOLeadVaiJunto() {
+        Session admin = registerActiveTenant();
+        Session first = createMember(admin, Role.VENDEDOR);
+        Session second = createMember(admin, Role.VENDEDOR);
+        Session former = createMember(admin, Role.VENDEDOR);
+        api.patch("/api/team/" + former.userId(), Map.of("active", false), admin.accessToken());
+        Session otherTenant = registerActiveTenant();
+        String phoneNumberId = uniqueId("pn");
+        configureChannel(admin, phoneNumberId);
+        String waId = uniquePhone();
+        UUID lead = createLead(first, "Cliente", waId);
+        String conversationId = receiveMessage(admin, phoneNumberId, waId);
+
+        Response changed = assign(admin, conversationId, second.userId());
+        assertThat(changed.status()).as(changed.toString()).isEqualTo(200);
+        assertThat(changed.body().path("assignee").path("id").asText()).isEqualTo(second.userId().toString());
+        assertThat(assignee(conversationId)).isEqualTo(second.userId());
+        assertThat(leadOwner(lead.toString())).isEqualTo(second.userId());
+
+        assertThat(assign(first, conversationId, first.userId()).status()).isEqualTo(403);
+        assertThat(assign(admin, conversationId, former.userId()).status()).isEqualTo(404);
+        assertThat(assign(admin, conversationId, otherTenant.userId()).status()).isEqualTo(404);
+        assertThat(assign(otherTenant, conversationId, otherTenant.userId()).status()).isEqualTo(404);
+        assertThat(assign(admin, conversationId, null).status()).isEqualTo(400);
+        assertThat(assignee(conversationId)).isEqualTo(second.userId());
+
+        // No sentido contrário: trocar o responsável na tela de Leads passa a conversa.
+        api.put("/api/leads/" + lead, Map.of("name", "Cliente", "source", "REFERRAL", "phone", waId,
+                "ownerId", first.userId()), admin.accessToken());
+        assertThat(assignee(conversationId)).isEqualTo(first.userId());
+    }
+
+    @Test
+    void conversaSemLeadMantemResponsavelProprio() {
+        Session admin = registerActiveTenant();
+        Session first = createMember(admin, Role.VENDEDOR);
+        Session second = createMember(admin, Role.VENDEDOR);
+        String phoneNumberId = uniqueId("pn");
+        configureChannel(admin, phoneNumberId);
+        String waId = uniquePhone();
+        UUID lead = createLead(first, "Vai ser excluído", waId);
+        String conversationId = receiveMessage(admin, phoneNumberId, waId);
+
+        api.delete("/api/leads/" + lead, admin.accessToken());
+
+        assertThat(conversation(admin, conversationId).path("lead").isNull()).isTrue();
+        assertThat(assignee(conversationId)).isEqualTo(first.userId());
+        assertThat(assign(admin, conversationId, second.userId()).status()).isEqualTo(200);
+        assertThat(assignee(conversationId)).isEqualTo(second.userId());
+    }
+
     // ---------------------------------------------------------------- auxiliares
+
+    private JsonNode conversation(Session session, String conversationId) {
+        return api.get("/api/conversations/" + conversationId, session.accessToken()).body();
+    }
+
+    private Response assign(Session session, String conversationId, UUID assigneeId) {
+        Map<String, Object> body = new HashMap<>();
+        body.put("assigneeId", assigneeId);
+        return api.put("/api/conversations/" + conversationId + "/assignee", body, session.accessToken());
+    }
+
+    private UUID assignee(String conversationId) {
+        return jdbc.sql("select assignee_id from conversations where id = :id")
+                .param("id", UUID.fromString(conversationId)).query(UUID.class).single();
+    }
+
+    private UUID leadOwner(String leadId) {
+        return jdbc.sql("select owner_id from leads where id = :id")
+                .param("id", UUID.fromString(leadId)).query(UUID.class).single();
+    }
 
     private Response configureChannel(Session admin, String phoneNumberId) {
         return api.put("/api/settings/whatsapp", Map.of("phoneNumberId", phoneNumberId,

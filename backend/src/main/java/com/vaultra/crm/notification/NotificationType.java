@@ -9,6 +9,8 @@ public enum NotificationType {
     FOLLOW_UP_DUE,
     /** Primeira mensagem de um contato que já era lead. */
     CONVERSATION_STARTED,
+    /** Um administrador passou a conversa para o destinatário. */
+    CONVERSATION_ASSIGNED,
     MESSAGE_FAILED,
     /** Só para administradores. */
     DEAL_WON,

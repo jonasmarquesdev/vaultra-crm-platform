@@ -165,6 +165,32 @@ class NotificationIT extends IntegrationTest {
         assertThat(types(seller)).containsExactlyInAnyOrder("CONVERSATION_STARTED", "MESSAGE_FAILED");
     }
 
+    @Test
+    void passarAConversaAvisaSoQuemRecebeu() {
+        Session admin = registerActiveTenant();
+        Session first = createMember(admin, Role.VENDEDOR);
+        Session second = createMember(admin, Role.VENDEDOR);
+        String phoneNumberId = configureChannel(admin, "pn");
+        String waId = uniquePhone();
+        createLead(first, "Cliente", "+" + waId);
+        receiveMessage(phoneNumberId, waId, "Cliente", "Oi, tudo bem?");
+        String conversation = conversationId(admin);
+
+        assign(admin, conversation, second.userId());
+        assign(admin, conversation, second.userId());
+
+        // Um aviso só, que abre a conversa: o do lead seria repetido.
+        JsonNode notification = onlyNotification(second);
+        assertThat(notification.path("type").asText()).isEqualTo("CONVERSATION_ASSIGNED");
+        assertThat(notification.path("subject").asText()).isEqualTo("Cliente");
+        assertThat(notification.path("detail").asText()).isEqualTo("Oi, tudo bem?");
+        assertThat(notification.path("conversationId").asText()).isEqualTo(conversation);
+        assertThat(types(first)).containsExactly("CONVERSATION_STARTED");
+
+        assign(admin, conversation, admin.userId());
+        assertThat(types(admin)).isEmpty();
+    }
+
     // ---------------------------------------------------------------- gestão
 
     @Test
@@ -476,6 +502,12 @@ class NotificationIT extends IntegrationTest {
         Response response = api.post("/api/conversations/" + conversationId + "/messages",
                 Map.of("type", "TEXT", "body", text), session.accessToken());
         assertThat(response.status()).as(response.toString()).isEqualTo(201);
+    }
+
+    private void assign(Session admin, String conversationId, UUID assigneeId) {
+        Response response = api.put("/api/conversations/" + conversationId + "/assignee",
+                Map.of("assigneeId", assigneeId), admin.accessToken());
+        assertThat(response.status()).as(response.toString()).isEqualTo(200);
     }
 
     private void receiveMessage(String phoneNumberId, String waId, String contactName, String text) {

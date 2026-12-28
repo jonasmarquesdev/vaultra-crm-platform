@@ -24,6 +24,7 @@ public final class ConversationDtos {
             String contactName,
             String contactPhone,
             LeadRef lead,
+            UserRef assignee,
             ConversationStatus status,
             String lastMessagePreview,
             Instant lastMessageAt,
@@ -33,7 +34,8 @@ public final class ConversationDtos {
 
         public static ConversationSummary of(Conversation conversation, Instant now) {
             return new ConversationSummary(conversation.getId(), conversation.getContactName(),
-                    conversation.getContactWaId(), LeadRef.of(conversation.getLead()), conversation.getStatus(),
+                    conversation.getContactWaId(), LeadRef.of(conversation.getLead()),
+                    UserRef.of(conversation.getAssignee()), conversation.getStatus(),
                     conversation.getLastMessagePreview(), conversation.getLastMessageAt(),
                     conversation.getUnreadCount(), conversation.isWithinCustomerServiceWindow(now));
         }
@@ -80,5 +82,8 @@ public final class ConversationDtos {
     }
 
     public record StartConversationRequest(@NotNull UUID leadId) {
+    }
+
+    public record AssignConversationRequest(@NotNull UUID assigneeId) {
     }
 }

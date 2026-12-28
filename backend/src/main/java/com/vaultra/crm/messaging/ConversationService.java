@@ -5,6 +5,7 @@ import com.vaultra.crm.common.exception.BusinessException;
 import com.vaultra.crm.common.exception.NotFoundException;
 import com.vaultra.crm.common.web.PageResponse;
 import com.vaultra.crm.lead.Lead;
+import com.vaultra.crm.lead.LeadOwnerChanged;
 import com.vaultra.crm.lead.LeadService;
 import com.vaultra.crm.messaging.ConversationDtos.ConversationSummary;
 import com.vaultra.crm.messaging.ConversationDtos.MessageResponse;
@@ -18,8 +19,11 @@ import com.vaultra.crm.messaging.whatsapp.WhatsAppSendException;
 import com.vaultra.crm.realtime.RealtimeEvent;
 import com.vaultra.crm.security.AuthenticatedUser;
 import com.vaultra.crm.security.SecretCipher;
+import com.vaultra.crm.user.MembershipRepository;
+import com.vaultra.crm.user.User;
 import com.vaultra.crm.user.UserRepository;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.context.event.EventListener;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -31,7 +35,8 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Caixa de atendimento. As conversas são compartilhadas pela equipe da empresa (inbox comum).
+ * Caixa de atendimento. As conversas são compartilhadas pela equipe da empresa (inbox comum): todos veem e respondem
+ * todas. O responsável diz quem cuida do contato e recebe os avisos, e vale também para o lead.
  */
 @Service
 public class ConversationService {
@@ -42,6 +47,7 @@ public class ConversationService {
     private final MessageRepository messageRepository;
     private final WhatsAppChannelRepository channelRepository;
     private final UserRepository userRepository;
+    private final MembershipRepository membershipRepository;
     private final LeadService leadService;
     private final WhatsAppGateway whatsAppGateway;
     private final SecretCipher secretCipher;
@@ -51,13 +57,15 @@ public class ConversationService {
 
     public ConversationService(ConversationRepository conversationRepository, MessageRepository messageRepository,
                                WhatsAppChannelRepository channelRepository, UserRepository userRepository,
-                               LeadService leadService, WhatsAppGateway whatsAppGateway, SecretCipher secretCipher,
+                               MembershipRepository membershipRepository, LeadService leadService,
+                               WhatsAppGateway whatsAppGateway, SecretCipher secretCipher,
                                ApplicationEventPublisher events, TransactionTemplate transactionTemplate,
                                ConversationNotifier notifier) {
         this.conversationRepository = conversationRepository;
         this.messageRepository = messageRepository;
         this.channelRepository = channelRepository;
         this.userRepository = userRepository;
+        this.membershipRepository = membershipRepository;
         this.leadService = leadService;
         this.whatsAppGateway = whatsAppGateway;
         this.secretCipher = secretCipher;
@@ -101,8 +109,31 @@ public class ConversationService {
     public void markAsRead(AuthenticatedUser user, UUID conversationId) {
         Conversation conversation = load(user, conversationId);
         conversation.markAsRead();
-        events.publishEvent(new RealtimeEvent(user.tenantId(), RealtimeEvent.CONVERSATION_UPDATED,
-                ConversationSummary.of(conversation, Instant.now())));
+        publishUpdated(conversation);
+    }
+
+    /** Passa a conversa, e o lead dela, para outra pessoa da equipe. Só o administrador (ver o controller). */
+    @Transactional
+    public ConversationSummary assign(AuthenticatedUser user, UUID conversationId, UUID assigneeId) {
+        Conversation conversation = load(user, conversationId);
+        User current = conversation.getAssignee();
+        if (current == null || !current.getId().equals(assigneeId)) {
+            User assignee = membershipRepository.findActiveUser(user.tenantId(), assigneeId)
+                    .orElseThrow(() -> new NotFoundException("Responsável"));
+            changeAssignee(conversation, assignee);
+            notifier.assigned(conversation, user.userId());
+        }
+        return ConversationSummary.of(conversation, Instant.now());
+    }
+
+    /** As conversas do lead acompanham o responsável por ele, seja qual for a tela em que a troca foi feita. */
+    @EventListener
+    public void followLeadOwner(LeadOwnerChanged event) {
+        Lead lead = event.lead();
+        conversationRepository.findAllByTenantIdAndLeadId(lead.getTenantId(), lead.getId()).forEach(conversation -> {
+            conversation.setAssignee(lead.getOwner());
+            publishUpdated(conversation);
+        });
     }
 
     /** Abre (ou reaproveita) a conversa com o telefone de um lead para iniciar o atendimento pelo CRM. */
@@ -178,6 +209,21 @@ public class ConversationService {
         ChannelCredentials credentials = new ChannelCredentials(channel.getPhoneNumberId(),
                 secretCipher.decrypt(channel.getAccessTokenEncrypted()));
         return new PreparedSend(message.getId(), conversation.getContactWaId(), credentials);
+    }
+
+    /** Com lead, a troca começa por ele e volta à conversa por {@link #followLeadOwner}. */
+    private void changeAssignee(Conversation conversation, User assignee) {
+        if (conversation.getLead() != null) {
+            leadService.changeOwner(conversation.getLead(), assignee);
+        } else {
+            conversation.setAssignee(assignee);
+            publishUpdated(conversation);
+        }
+    }
+
+    private void publishUpdated(Conversation conversation) {
+        events.publishEvent(new RealtimeEvent(conversation.getTenantId(), RealtimeEvent.CONVERSATION_UPDATED,
+                ConversationSummary.of(conversation, Instant.now())));
     }
 
     private Conversation load(AuthenticatedUser user, UUID conversationId) {

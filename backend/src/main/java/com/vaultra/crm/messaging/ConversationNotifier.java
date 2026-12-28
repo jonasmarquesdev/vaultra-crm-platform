@@ -9,7 +9,7 @@ import org.springframework.stereotype.Component;
 import java.util.UUID;
 
 /**
- * Notificações do atendimento. Vão para o responsável pelo lead da conversa ou, sem ele, para os administradores.
+ * Notificações do atendimento. Vão para o responsável pela conversa ou, sem ele, para os administradores.
  */
 @Component
 public class ConversationNotifier {
@@ -34,13 +34,17 @@ public class ConversationNotifier {
         send(message.getConversation(), actorId, NotificationType.MESSAGE_FAILED, message.getBody());
     }
 
+    /** @param actorId o administrador que passou a conversa; se ele a passou para si mesmo, não há aviso */
+    public void assigned(Conversation conversation, UUID actorId) {
+        send(conversation, actorId, NotificationType.CONVERSATION_ASSIGNED, conversation.getLastMessagePreview());
+    }
+
     private void send(Conversation conversation, UUID actorId, NotificationType type, String detail) {
         Lead lead = conversation.getLead();
         NotificationContent content = NotificationContent.of(type, contactName(conversation, lead), detail)
                 .withLead(lead == null ? null : lead.getId())
                 .withConversation(conversation.getId());
-        notificationService.notifyOwner(conversation.getTenantId(), lead == null ? null : lead.getOwner(), actorId,
-                content);
+        notificationService.notifyOwner(conversation.getTenantId(), conversation.getAssignee(), actorId, content);
     }
 
     private static String contactName(Conversation conversation, Lead lead) {
