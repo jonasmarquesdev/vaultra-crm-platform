@@ -44,7 +44,7 @@ function ShellSkeleton() {
   );
 }
 
-/** Mantém atualizado, em qualquer tela, o que vale para o app inteiro. Não exibe nada. */
+/** Mantém atualizado, em qualquer tela, o que vale para o app inteiro. Só mostra avisos rápidos. */
 function AppSync({ me }: { me: MeResponse }) {
   useSessionSync(me);
   useInboxRealtime();

@@ -1,19 +1,45 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
+import { UserRoundPlusIcon } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 
-import { useRealtimeRefresh } from "@/features/realtime/realtime-provider";
+import { useSession } from "@/features/auth/session-context";
+import { useRealtimeEvent, useRealtimeRefresh } from "@/features/realtime/realtime-provider";
 
-import { leadKeys } from "./api";
+import { getLead, leadKeys } from "./api";
 
 const UPDATED = ["lead.updated"] as const;
+const RECEIVED = ["lead.received"] as const;
 
 /**
- * Recarrega os leads que estão na tela quando alguém da empresa muda um deles. Fica no AppShell, e não na tela de
- * Leads, para que a lista já esteja atualizada quando alguém chega nela.
+ * Recarrega os leads que estão na tela quando alguém da empresa muda um deles, e avisa do lead que chegou pelo
+ * WhatsApp. Fica no AppShell, e não na tela de Leads, porque o aviso vale em qualquer tela e para que a lista já
+ * esteja atualizada quando alguém chega nela.
  */
 export function useLeadsRealtime() {
+  const router = useRouter();
   const queryClient = useQueryClient();
+  const { isAdmin } = useSession();
 
   useRealtimeRefresh(UPDATED, () => void queryClient.invalidateQueries({ queryKey: leadKeys.all }));
+
+  useRealtimeEvent(RECEIVED, async ({ id, conversationId }) => {
+    // O administrador já recebe este aviso pelo sino.
+    if (isAdmin) {
+      return;
+    }
+    // Sem resposta, não há o que avisar: um colega pode já ter ficado com o lead, que aí deixa de ser visível.
+    const lead = await getLead(id).catch(() => null);
+    if (!lead) {
+      return;
+    }
+    toast("Novo lead cadastrado", {
+      id: `lead-${id}`,
+      description: `${lead.name} · via WhatsApp`,
+      icon: <UserRoundPlusIcon className="size-4" />,
+      action: { label: "Ver", onClick: () => router.push(`/atendimento?c=${conversationId}`) },
+    });
+  });
 }

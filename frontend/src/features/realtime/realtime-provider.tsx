@@ -25,6 +25,8 @@ export type RealtimeEvents = {
   "follow-up.updated": { id: string; leadId: string | null };
   /** Lead cadastrado, alterado ou excluído. Só o id, porque chega também a quem não pode ver o lead. */
   "lead.updated": { id: string };
+  /** Lead que nasceu sozinho, de uma mensagem de número novo. */
+  "lead.received": { id: string; conversationId: string };
   /** Só chega a quem é o destinatário. */
   "notification.created": AppNotification;
   /** A própria pessoa marcou notificações como lidas, talvez em outra aba. */
@@ -52,6 +54,7 @@ const EVENT_NAMES: readonly RealtimeEventName[] = [
   "interaction.updated",
   "follow-up.updated",
   "lead.updated",
+  "lead.received",
   "notification.created",
   "notification.read",
 ];

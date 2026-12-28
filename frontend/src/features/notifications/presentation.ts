@@ -16,7 +16,7 @@ import type { AppNotification, NotificationType } from "@/types/api";
 type Style = { title: string; icon: LucideIcon; className: string };
 
 const STYLES: Record<NotificationType, Style> = {
-  LEAD_CREATED: { title: "Novo lead", icon: UserRoundPlusIcon, className: "bg-info-soft text-info" },
+  LEAD_CREATED: { title: "Novo lead cadastrado", icon: UserRoundPlusIcon, className: "bg-info-soft text-info" },
   LEAD_ASSIGNED: {
     title: "Um lead foi atribuído a você",
     icon: UserRoundCheckIcon,
@@ -46,12 +46,15 @@ const STYLES: Record<NotificationType, Style> = {
   },
 };
 
-function describe({ type, subject, detail, amount }: AppNotification): string {
+function describe({ type, subject, detail, amount, conversationId }: AppNotification): string {
   if (type === "PAYMENT_FAILED") {
     return "Atualize a forma de pagamento para manter o acesso.";
   }
   if (type === "MEMBER_LEFT") {
     return `${subject}. Veja se há leads, oportunidades ou tarefas para reatribuir.`;
+  }
+  if (type === "LEAD_CREATED" && conversationId !== null) {
+    return [subject, "via WhatsApp", detail].filter(Boolean).join(" · ");
   }
   return [subject, detail, amount === null ? null : formatCurrency(amount)].filter(Boolean).join(" · ");
 }
@@ -75,11 +78,8 @@ function hrefFor({ type, leadId, dealId, conversationId }: AppNotification): str
 
 /** Texto, ícone e destino de uma notificação, iguais na lista do sino e no aviso rápido. */
 export function presentNotification(notification: AppNotification) {
-  const style = STYLES[notification.type];
-  const fromWhatsApp = notification.type === "LEAD_CREATED" && notification.conversationId !== null;
   return {
-    ...style,
-    title: fromWhatsApp ? "Novo lead pelo WhatsApp" : style.title,
+    ...STYLES[notification.type],
     description: describe(notification),
     href: hrefFor(notification),
   };

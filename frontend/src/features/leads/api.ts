@@ -54,9 +54,13 @@ export function useLeadSearch(term: string, enabled = true) {
 export function useLead(id: string | null) {
   return useQuery({
     queryKey: ["leads", "detail", id] as const,
-    queryFn: ({ signal }) => api<Lead>(`/leads/${id}`, { signal }),
+    queryFn: ({ signal }) => getLead(id!, signal),
     enabled: id !== null,
   });
+}
+
+export function getLead(id: string, signal?: AbortSignal): Promise<Lead> {
+  return api<Lead>(`/leads/${id}`, { signal });
 }
 
 export function createLead(body: LeadRequest): Promise<Lead> {
