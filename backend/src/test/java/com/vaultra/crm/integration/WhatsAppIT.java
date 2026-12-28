@@ -266,6 +266,65 @@ class WhatsAppIT extends IntegrationTest {
     // ---------------------------------------------------------------- responsável pela conversa
 
     @Test
+    void quemRespondePrimeiroAssumeAConversaEOLead() {
+        Session admin = registerActiveTenant();
+        Session first = createMember(admin, Role.VENDEDOR);
+        Session second = createMember(admin, Role.ATENDENTE);
+        String phoneNumberId = uniqueId("pn");
+        configureChannel(admin, phoneNumberId);
+        String conversationId = receiveMessage(admin, phoneNumberId, uniquePhone());
+        String leadId = conversation(admin, conversationId).path("lead").path("id").asText();
+        assertThat(conversation(admin, conversationId).path("assignee").isNull()).isTrue();
+
+        // Abrir a conversa não basta para assumir.
+        api.post("/api/conversations/" + conversationId + "/read", null, second.accessToken());
+        sendText(first, conversationId, "Oi! Posso ajudar?");
+
+        assertThat(assignee(conversationId)).isEqualTo(first.userId());
+        assertThat(leadOwner(leadId)).isEqualTo(first.userId());
+        assertThat(conversation(second, conversationId).path("assignee").path("id").asText())
+                .isEqualTo(first.userId().toString());
+        // O lead sai da fila da equipe, mas a conversa continua na caixa de todos.
+        assertThat(api.get("/api/leads/" + leadId, second.accessToken()).status()).isEqualTo(404);
+
+        sendText(second, conversationId, "Complementando");
+        sendText(admin, conversationId, "Eu também");
+        assertThat(assignee(conversationId)).isEqualTo(first.userId());
+        assertThat(leadOwner(leadId)).isEqualTo(first.userId());
+    }
+
+    @Test
+    void respostaRecusadaPeloWhatsAppNaoAssume() {
+        Session admin = registerActiveTenant();
+        Session seller = createMember(admin, Role.VENDEDOR);
+        String phoneNumberId = uniqueId(FakeWhatsAppCloudApi.FAILING_PREFIX);
+        configureChannel(admin, phoneNumberId);
+        String conversationId = receiveMessage(admin, phoneNumberId, uniquePhone());
+
+        sendText(seller, conversationId, "Não vai sair");
+
+        assertThat(conversation(admin, conversationId).path("assignee").isNull()).isTrue();
+    }
+
+    @Test
+    void respostasSimultaneasTemUmResponsavelSo() {
+        Session admin = registerActiveTenant();
+        List<Session> sellers = List.of(createMember(admin, Role.VENDEDOR), createMember(admin, Role.VENDEDOR),
+                createMember(admin, Role.ATENDENTE));
+        String phoneNumberId = uniqueId("pn");
+        configureChannel(admin, phoneNumberId);
+
+        for (int round = 0; round < 5; round++) {
+            String conversationId = receiveMessage(admin, phoneNumberId, uniquePhone());
+            String leadId = conversation(admin, conversationId).path("lead").path("id").asText();
+
+            sellers.parallelStream().forEach(seller -> sendText(seller, conversationId, "Oi!"));
+
+            assertThat(assignee(conversationId)).isNotNull().isEqualTo(leadOwner(leadId));
+        }
+    }
+
+    @Test
     void conversaDeLeadConhecidoNasceComOResponsavelDele() {
         Session admin = registerActiveTenant();
         Session seller = createMember(admin, Role.VENDEDOR);
@@ -344,6 +403,12 @@ class WhatsAppIT extends IntegrationTest {
         Map<String, Object> body = new HashMap<>();
         body.put("assigneeId", assigneeId);
         return api.put("/api/conversations/" + conversationId + "/assignee", body, session.accessToken());
+    }
+
+    private void sendText(Session session, String conversationId, String text) {
+        Response response = api.post("/api/conversations/" + conversationId + "/messages",
+                Map.of("type", "TEXT", "body", text), session.accessToken());
+        assertThat(response.status()).as(response.toString()).isEqualTo(201);
     }
 
     private UUID assignee(String conversationId) {

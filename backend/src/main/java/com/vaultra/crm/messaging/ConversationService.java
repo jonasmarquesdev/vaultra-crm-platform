@@ -36,7 +36,8 @@ import java.util.UUID;
 
 /**
  * Caixa de atendimento. As conversas são compartilhadas pela equipe da empresa (inbox comum): todos veem e respondem
- * todas. O responsável diz quem cuida do contato e recebe os avisos, e vale também para o lead.
+ * todas. O responsável diz quem cuida do contato e recebe os avisos; é quem responde primeiro ou quem o administrador
+ * escolher, e vale também para o lead.
  */
 @Service
 public class ConversationService {
@@ -130,7 +131,7 @@ public class ConversationService {
     @EventListener
     public void followLeadOwner(LeadOwnerChanged event) {
         Lead lead = event.lead();
-        conversationRepository.findAllByTenantIdAndLeadId(lead.getTenantId(), lead.getId()).forEach(conversation -> {
+        conversationRepository.lockAllByLead(lead.getTenantId(), lead.getId()).forEach(conversation -> {
             conversation.setAssignee(lead.getOwner());
             publishUpdated(conversation);
         });
@@ -152,7 +153,8 @@ public class ConversationService {
 
     /**
      * Envio em três passos para não segurar conexão do banco durante a chamada HTTP à Meta:
-     * grava a mensagem como PENDING, chama a Cloud API e então marca SENT ou FAILED.
+     * grava a mensagem como PENDING, chama a Cloud API e então marca SENT ou FAILED. Quando o WhatsApp aceita, quem
+     * enviou assume a conversa, se ela ainda não tiver responsável.
      */
     public MessageResponse send(AuthenticatedUser user, UUID conversationId, SendMessageRequest request) {
         PreparedSend prepared = transactionTemplate.execute(status -> prepare(user, conversationId, request));
@@ -171,6 +173,9 @@ public class ConversationService {
         String sentId = externalId;
         String failure = error;
         return transactionTemplate.execute(status -> {
+            if (sentId != null) {
+                claim(user, conversationId);
+            }
             Message message = messageRepository.findById(prepared.messageId()).orElseThrow();
             if (sentId != null) {
                 message.markSent(sentId);
@@ -209,6 +214,12 @@ public class ConversationService {
         ChannelCredentials credentials = new ChannelCredentials(channel.getPhoneNumberId(),
                 secretCipher.decrypt(channel.getAccessTokenEncrypted()));
         return new PreparedSend(message.getId(), conversation.getContactWaId(), credentials);
+    }
+
+    private void claim(AuthenticatedUser user, UUID conversationId) {
+        conversationRepository.lockByIdAndTenantId(conversationId, user.tenantId())
+                .filter(conversation -> conversation.getAssignee() == null)
+                .ifPresent(conversation -> changeAssignee(conversation, userRepository.getReferenceById(user.userId())));
     }
 
     /** Com lead, a troca começa por ele e volta à conversa por {@link #followLeadOwner}. */

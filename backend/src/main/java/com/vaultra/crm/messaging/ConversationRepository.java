@@ -1,9 +1,11 @@
 package com.vaultra.crm.messaging;
 
+import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 
 import java.util.List;
@@ -15,7 +17,15 @@ public interface ConversationRepository extends JpaRepository<Conversation, UUID
     @EntityGraph(attributePaths = {"lead", "channel", "assignee"})
     Optional<Conversation> findByIdAndTenantId(UUID id, UUID tenantId);
 
-    List<Conversation> findAllByTenantIdAndLeadId(UUID tenantId, UUID leadId);
+    /** Com a linha bloqueada até o fim da transação: entre duas respostas simultâneas, só a primeira assume. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select c from Conversation c where c.id = :id and c.tenantId = :tenantId")
+    Optional<Conversation> lockByIdAndTenantId(UUID id, UUID tenantId);
+
+    /** O bloqueio vem na mesma ordem de {@link #lockByIdAndTenantId} (conversa, depois lead): sem isso, haveria deadlock. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select c from Conversation c where c.tenantId = :tenantId and c.lead.id = :leadId order by c.id")
+    List<Conversation> lockAllByLead(UUID tenantId, UUID leadId);
 
     Optional<Conversation> findByTenantIdAndContactWaId(UUID tenantId, String contactWaId);
 

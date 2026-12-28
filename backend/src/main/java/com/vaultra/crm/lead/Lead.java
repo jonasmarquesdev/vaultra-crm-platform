@@ -11,11 +11,17 @@ import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import org.hibernate.annotations.DynamicUpdate;
 
 import java.math.BigDecimal;
 import java.util.UUID;
 
+/**
+ * O {@link DynamicUpdate} grava só as colunas alteradas: quem edita o lead no mesmo instante em que alguém o assume
+ * respondendo à conversa não desfaz o responsável.
+ */
 @Entity
+@DynamicUpdate
 @Table(name = "leads")
 public class Lead extends TenantScopedEntity {
 

@@ -191,6 +191,23 @@ class NotificationIT extends IntegrationTest {
         assertThat(types(admin)).isEmpty();
     }
 
+    @Test
+    void quemAssumeRespondendoPassaAReceberOsAvisosDaConversa() {
+        Session admin = registerActiveTenant();
+        Session seller = createMember(admin, Role.VENDEDOR);
+        String phoneNumberId = configureChannel(admin, "pn");
+        receiveMessage(phoneNumberId, uniquePhone(), "Contato novo", "Oi");
+
+        sendMessage(seller, conversationId(seller), "Olá! Como posso ajudar?");
+        assertThat(types(seller)).as("ninguém é avisado do que fez").isEmpty();
+        String wamid = jdbc.sql("select external_id from messages where tenant_id = :t and direction = 'OUTBOUND'")
+                .param("t", admin.tenantId()).query(String.class).single();
+        receiveStatus(phoneNumberId, wamid, "failed");
+
+        assertThat(types(seller)).containsExactly("MESSAGE_FAILED");
+        assertThat(types(admin)).containsExactly("LEAD_CREATED");
+    }
+
     // ---------------------------------------------------------------- gestão
 
     @Test

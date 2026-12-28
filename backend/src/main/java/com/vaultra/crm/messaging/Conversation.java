@@ -13,14 +13,19 @@ import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import org.hibernate.annotations.DynamicUpdate;
 
 import java.time.Instant;
 import java.util.UUID;
 
 /**
  * Conversa com um contato do WhatsApp (uma por contato e empresa), vinculada ao lead correspondente.
+ * <p>
+ * O {@link DynamicUpdate} grava só as colunas alteradas: a mensagem que chega no mesmo instante em que alguém assume a
+ * conversa não desfaz o responsável.
  */
 @Entity
+@DynamicUpdate
 @Table(name = "conversations")
 public class Conversation extends TenantScopedEntity {
 
@@ -35,7 +40,7 @@ public class Conversation extends TenantScopedEntity {
     private Lead lead;
 
     /**
-     * Responsável pela conversa. Enquanto há lead, é a mesma pessoa responsável por ele (ver
+     * Responsável pela conversa; nulo até alguém responder. Enquanto há lead, é a mesma pessoa responsável por ele (ver
      * {@code ConversationService.followLeadOwner}).
      */
     @ManyToOne(fetch = FetchType.LAZY)
