@@ -90,7 +90,8 @@ flowchart TD
 - Se um vendedor ou atendente tentar, pela API, atribuir um lead a outra pessoa, o sistema recusa com a mensagem "Apenas o administrador pode atribuir leads a outros usuários".
 - Só usuários ativos da empresa podem ser responsáveis.
 - Na edição, deixar o responsável vazio mantém o atual. Não há como devolver um lead para "sem responsável".
-- Só existem leads sem responsável quando eles chegam pelo WhatsApp. Eles funcionam como uma fila compartilhada da equipe.
+- Só existem leads sem responsável quando eles chegam pelo WhatsApp. Eles funcionam como uma fila compartilhada da equipe, até alguém responder: **quem responde primeiro à conversa fica responsável pelo lead** (ver [Responsável pela conversa](./atendimento-whatsapp.md#responsável-pela-conversa)).
+- O lead e a conversa do WhatsApp têm sempre o mesmo responsável: trocar em um muda o outro.
 - Quem recebe um lead de outra pessoa é avisado pelo sino (ver [Notificações](./notificacoes.md)).
 - Quem sai da equipe continua como responsável pelos leads que tinha (ver [Equipe, perfis e acesso](./equipe-perfis-e-acesso.md)). No formulário, aparece como "Nome (fora da equipe)". Dá para editar o lead sem trocar o responsável, mas quem saiu não pode ser escolhido para outro lead.
 
@@ -183,7 +184,7 @@ Três campos opcionais e fixos, no bloco "Qualificação (opcional)" do formulá
 |---|---|---|---|
 | Cadastrar lead | Sim | Sim | Sim |
 | Ver, editar e excluir | Todos os leads | Os próprios e os sem responsável | Os próprios e os sem responsável |
-| Escolher o responsável | Qualquer usuário ativo | Não (só pela API, e só a si mesmo) | Não (só pela API, e só a si mesmo) |
+| Escolher o responsável | Qualquer usuário ativo | Não; assume o lead ao responder primeiro à conversa | Não; assume o lead ao responder primeiro à conversa |
 | Filtrar por responsável | Sim | Não | Não |
 
 Com a assinatura da empresa inativa, a tela de leads fica bloqueada para todos os perfis (ver [Assinatura e cobrança](./assinatura-e-cobranca.md)). Os perfis estão descritos em [Equipe, perfis e acesso](./equipe-perfis-e-acesso.md).
@@ -191,7 +192,7 @@ Com a assinatura da empresa inativa, a tela de leads fica bloqueada para todos o
 ## Limitações atuais
 
 - Não dá para tirar o responsável de um lead (voltar para "sem responsável").
-- Vendedor e atendente não conseguem assumir um lead sem responsável pela tela. Hoje só o administrador atribui leads.
+- Na tela Leads, vendedor e atendente não conseguem assumir um lead sem responsável. Eles assumem respondendo à conversa dele no Atendimento.
 - Não há aviso nem bloqueio de lead duplicado (mesmo telefone ou e-mail).
 - Não há filtro por "sem responsável", por tipo de cliente, por prazo ou por valor estimado.
 - A busca não ignora acentos.
@@ -205,7 +206,7 @@ Com a assinatura da empresa inativa, a tela de leads fica bloqueada para todos o
 ## A confirmar
 
 - **Remover o responsável**: decidir se o administrador deve poder devolver um lead para "sem responsável" (item 5 de [Pendências](../pendencias.md)).
-- **Assumir lead sem responsável**: a API já deixa vendedor e atendente indicarem a si mesmos como responsáveis, mas a tela não oferece essa opção. Decidir se a tela deve ter uma ação "Assumir".
+- **Assumir lead sem responsável**: a API já deixa vendedor e atendente indicarem a si mesmos como responsáveis, mas a tela só oferece esse caminho respondendo à conversa. Decidir se deve haver também uma ação "Assumir", sem precisar responder.
 - **Exclusão de lead da fila compartilhada**: hoje qualquer vendedor ou atendente pode excluir um lead sem responsável, que é visível para toda a equipe. Decidir se a exclusão deve ficar restrita ao administrador ou ao responsável.
 - **Status Cliente permanente**: decidir se o lead deve deixar de ser Cliente quando a única oportunidade ganha é reaberta, perdida ou excluída.
 - **Leads sem responsável no dashboard do vendedor**: o indicador "Leads" do vendedor soma os dele e os sem responsável (item 6 de [Pendências](../pendencias.md); ver [Dashboard](./dashboard.md)).

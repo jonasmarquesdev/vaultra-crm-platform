@@ -128,7 +128,7 @@ Matriz por módulo. Nas linhas abaixo, "enxerga" quer dizer o que o perfil conse
 | [Leads](./leads.md) | Ver | Todos | Os próprios e os sem responsável |
 | Leads | Criar | Sim; o responsável padrão é quem cria | Sim; sempre como responsável |
 | Leads | Editar e excluir | Todos | Os que enxerga |
-| Leads | Definir o responsável | Qualquer membro ativo | Só a si mesmo |
+| Leads | Definir o responsável | Qualquer membro ativo | Só a si mesmo, respondendo primeiro à conversa |
 | [Funil e oportunidades](./funil-e-oportunidades.md) | Ver oportunidades | Todas, com filtro por responsável | Só aquelas em que é o responsável |
 | Funil e oportunidades | Criar, editar, mover de etapa e excluir | Todas | As próprias, em leads que enxerga |
 | Funil e oportunidades | Definir o responsável | Qualquer membro ativo | Só a si mesmo |
@@ -144,6 +144,7 @@ Matriz por módulo. Nas linhas abaixo, "enxerga" quer dizer o que o perfil conse
 | Catálogo de serviços | Criar, editar, ativar, desativar e reordenar | Sim | Não |
 | [Atendimento](./atendimento-whatsapp.md) | Ver todas as conversas, responder e abrir | Sim | Sim |
 | Atendimento | Iniciar conversa a partir de um lead | Qualquer lead | Leads que enxerga |
+| Atendimento | Trocar o responsável pela conversa e pelo lead | Qualquer membro ativo | Não; assume ao responder primeiro |
 | Configurações › Empresa | Alterar a cidade e o estado | Sim | Não; vê a cidade na barra lateral |
 | Configurações › Empresa | Excluir e restaurar a empresa | Sim, sem assinatura em vigor | Não |
 | Configurações › WhatsApp | Ver e alterar o número | Sim | Não |
@@ -181,7 +182,7 @@ Matriz por módulo. Nas linhas abaixo, "enxerga" quer dizer o que o perfil conse
 - Desativar um membro vale só para esta empresa. O acesso dele às outras não muda. A desativação:
   - impede novos acessos a esta empresa e encerra a sessão dele nela na próxima renovação (ver Quando as mudanças passam a valer);
   - libera o assento na hora;
-  - não apaga nem redistribui os leads, oportunidades e follow-ups dele. Eles continuam com ele como responsável e ficam visíveis para o administrador, que pode reatribuí-los;
+  - não apaga nem redistribui os leads, conversas, oportunidades e follow-ups dele. Eles continuam com ele como responsável e ficam visíveis para o administrador, que pode reatribuí-los;
   - tira o membro das listas de responsável. Ele não pode ser escolhido como responsável de novos registros.
 - Reativar um membro exige assento livre.
 - Não existe exclusão de usuário, só desativação. Excluir a empresa apaga a equipe, mas não as contas das pessoas.

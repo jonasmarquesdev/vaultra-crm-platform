@@ -10,7 +10,7 @@ A tela Atendimento é a caixa de entrada do WhatsApp Business da empresa. Ela re
 
 ## Caixa de atendimento compartilhada
 
-- A caixa é da empresa, não de cada usuário. Todas as conversas aparecem para todos os perfis (Administrador, Vendedor e Atendente), seja quem for o responsável pelo lead.
+- A caixa é da empresa, não de cada usuário. Todas as conversas aparecem para todos os perfis (Administrador, Vendedor e Atendente), seja quem for o responsável por elas.
 - Cada contato tem uma única conversa na empresa, com todo o histórico. Um mesmo número nunca abre duas conversas.
 - A lista mostra primeiro a conversa com a mensagem mais recente.
 - Cada item da lista mostra o nome do contato, a prévia e o horário da última mensagem e quantas mensagens não foram lidas. O horário é a hora, se foi hoje ("09:41"), "Ontem", o dia da semana até seis dias atrás ("Seg") ou a data. Passar o mouse mostra a data e a hora completas.
@@ -25,6 +25,25 @@ A tela Atendimento é a caixa de entrada do WhatsApp Business da empresa. Ela re
 - Cada mensagem enviada registra quem a enviou. O nome dessa pessoa aparece acima do balão, uma vez só quando ela manda várias seguidas no mesmo dia.
 - As mensagens de uma conversa vinculada a um lead também aparecem no histórico desse lead (ver [Clientes e pós-venda](./clientes-e-pos-venda.md)).
 
+## Responsável pela conversa
+
+O responsável diz quem cuida do contato e recebe os avisos da conversa. Ele não limita a equipe: todos continuam vendo e respondendo todas as conversas.
+
+- **Quem responde primeiro assume.** A conversa de um número novo nasce sem responsável. A primeira pessoa que responder fica responsável pela conversa **e pelo lead**. Vale para todos os perfis, com texto ou com template.
+- Enquanto não há responsável, a tela avisa acima do campo de mensagem: "Quem responder primeiro fica responsável pela conversa e pelo lead."
+- Abrir a conversa não é assumir. Uma mensagem que o WhatsApp recusa na hora do envio também não conta.
+- Se duas pessoas responderem ao mesmo tempo, só uma assume. As duas mensagens são enviadas.
+- Depois que alguém assume, outras pessoas podem responder sem mudar o responsável.
+- Quando alguém assume, o lead deixa de aparecer para os outros vendedores e atendentes (ver [Leads](./leads.md#responsável-e-visibilidade)). A conversa continua na caixa de todos.
+- **Conversa e lead têm sempre o mesmo responsável.** Trocar em um muda o outro, seja no topo da conversa ou no formulário do lead. Oportunidades e follow-ups não mudam junto.
+- A conversa de um lead que já tem responsável nasce com ele, tanto quando o contato escreve quanto quando a equipe inicia a conversa.
+- Só o administrador troca o responsável, no seletor do topo da conversa. Ele escolhe entre os membros ativos. Os outros perfis só veem o nome.
+- Quem recebe a conversa é avisado pelo sino: "Uma conversa foi atribuída a você" (ver [Notificações](./notificacoes.md)). Quem deixa de ser responsável não é avisado.
+- Não dá para tirar o responsável e voltar para "Sem responsável".
+- Quem sai da equipe continua como responsável e aparece para o administrador como "Nome (fora da equipe)". Responder a essa conversa não muda o responsável; o administrador precisa passá-la a outra pessoa.
+- Se o lead for excluído, a conversa mantém o responsável que tinha. A partir daí, a troca vale só para ela.
+- No celular, o topo mostra só o avatar do responsável.
+
 ## Mensagem de um número novo
 
 ```mermaid
@@ -34,9 +53,9 @@ flowchart TD
     B -->|sim| C{"Já existe conversa com esse contato?"}
     C -->|sim| G["Mensagem entra na conversa"]
     C -->|não| D{"Existe lead da empresa com o mesmo telefone?"}
-    D -->|sim| E["Nova conversa vinculada ao lead mais antigo com esse telefone"]
+    D -->|sim| E["Nova conversa vinculada ao lead mais antigo com esse telefone, com o responsável dele"]
     D -->|não| F["Novo lead: origem WhatsApp, status Novo, sem responsável"]
-    F --> E2["Nova conversa vinculada ao novo lead"]
+    F --> E2["Nova conversa vinculada ao novo lead, sem responsável até alguém responder"]
     E --> G
     E2 --> G
     G --> H["Não lidas + 1, janela de 24 h reaberta, equipe vê em tempo real"]
@@ -106,7 +125,7 @@ flowchart TD
 - Falhou pode chegar depois de Enviada, Entregue ou Lida e passa a valer.
 - Falhou e Recebida são finais: depois deles, o status não muda mais.
 - O motivo da falha fica guardado e aparece ao passar o mouse sobre o ícone de status. No momento do envio, a tela também mostra o erro (ou "O WhatsApp recusou a mensagem.", quando não há detalhe).
-- Quando a falha chega depois do envio, o responsável pelo lead é avisado pelo sino (ver [Notificações](./notificacoes.md)).
+- Quando a falha chega depois do envio, o responsável pela conversa é avisado pelo sino (ver [Notificações](./notificacoes.md)).
 - A mensagem que falhou continua no histórico, destacada, e conta como a última mensagem da conversa. Ela não é reenviada automaticamente.
 
 ## Não lidas
@@ -162,6 +181,8 @@ flowchart TD
 | Ver todas as conversas da empresa | Sim | Sim | Sim |
 | Responder com texto ou template | Sim | Sim | Sim |
 | Abrir conversa (zera as não lidas) | Sim | Sim | Sim |
+| Assumir a conversa e o lead, respondendo primeiro | Sim | Sim | Sim |
+| Trocar o responsável pela conversa | Sim | Não | Não |
 | Iniciar conversa a partir de um lead | Qualquer lead | Leads próprios e sem responsável | Leads próprios e sem responsável |
 | Abrir o lead vinculado à conversa | Sempre | Só se o lead for próprio ou sem responsável | Só se o lead for próprio ou sem responsável |
 | Ver e alterar a configuração do número | Sim | Não | Não |
@@ -173,7 +194,8 @@ Os perfis e a matriz completa por módulo estão em [Equipe, perfis e acesso](./
 - Mídia: o CRM não baixa nem exibe imagem, áudio, vídeo ou documento recebidos, e não envia mídia.
 - Templates: o nome é digitado à mão. Não há lista dos templates aprovados nem envio com variáveis.
 - Nono dígito: celulares brasileiros podem gerar lead e conversa duplicados (ver acima).
-- Não há atribuição de conversa a um atendente nem filtro por não lidas ou por responsável.
+- Não há filtro de conversas por não lidas ou por responsável.
+- Conversa e lead não podem ter responsáveis diferentes (por exemplo, um atendente na conversa e um vendedor no lead).
 - Não é possível encerrar ou arquivar conversas. O status de conversa encerrada (`CLOSED`) existe no modelo de dados, mas nenhuma tela ou regra o usa.
 - O contador de não lidas é único para a equipe. Não existe "não lida" por usuário nem "marcar como não lida".
 - Uma mensagem que falhou não pode ser reenviada. É preciso escrever de novo.
@@ -191,8 +213,9 @@ Os perfis e a matriz completa por módulo estão em [Equipe, perfis e acesso](./
 
 ## Onde está no código
 
-- [ConversationService](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/messaging/ConversationService.java): caixa, histórico, envio, janela de 24 h, iniciar conversa e marcar como lida.
+- [ConversationService](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/messaging/ConversationService.java): caixa, histórico, envio, responsável, janela de 24 h, iniciar conversa e marcar como lida.
 - [Conversation](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/messaging/Conversation.java): uma conversa por contato, não lidas e cálculo da janela.
+- Responsável: coluna `assignee_id` em [V14__responsavel_pela_conversa.sql](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/resources/db/migration/V14__responsavel_pela_conversa.sql), `PUT /api/conversations/{id}/assignee` e [conversation-assignee.tsx](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/frontend/src/features/inbox/components/conversation-assignee.tsx).
 - [Message](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/messaging/Message.java) e [MessageEnums](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/messaging/MessageEnums.java): tipos de mensagem e regras de status.
 - [ConversationDtos](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/messaging/ConversationDtos.java): validações do envio.
 - [WhatsAppWebhookService](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/messaging/whatsapp/WhatsAppWebhookService.java): mensagem recebida, vínculo com lead e status de entrega.
