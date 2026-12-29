@@ -15,6 +15,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.stream.IntStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -261,6 +262,20 @@ class WhatsAppIT extends IntegrationTest {
 
         assertThat(api.get("/api/conversations/" + conversationId, admin.accessToken()).body().path("unreadCount")
                 .asInt()).isZero();
+    }
+
+    @Test
+    void mensagensQueChegamJuntasContamTodasComoNaoLidas() {
+        Session admin = registerActiveTenant();
+        String phoneNumberId = uniqueId("pn");
+        configureChannel(admin, phoneNumberId);
+        String waId = uniquePhone();
+        String conversationId = receiveMessage(admin, phoneNumberId, waId);
+
+        IntStream.range(0, 12).parallel().forEach(i ->
+                sendWhatsAppWebhook(inboundPayload(phoneNumberId, waId, "Cliente", uniqueId("wamid."), "Parte " + i)));
+
+        assertThat(conversation(admin, conversationId).path("unreadCount").asInt()).isEqualTo(13);
     }
 
     // ---------------------------------------------------------------- responsável pela conversa

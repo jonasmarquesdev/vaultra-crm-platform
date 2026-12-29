@@ -106,8 +106,7 @@ public class WhatsAppWebhookService {
         if (inbound.id() == null || messageRepository.existsByExternalId(inbound.id())) {
             return; // a Meta reenvia webhooks; a mensagem já foi registrada
         }
-        Optional<Conversation> existing = conversationRepository
-                .findByTenantIdAndContactWaId(channel.getTenantId(), inbound.from());
+        Optional<Conversation> existing = conversationRepository.lockByContact(channel.getTenantId(), inbound.from());
         Optional<Lead> knownLead = existing.isPresent() ? Optional.empty() : leadRepository
                 .findFirstByTenantIdAndPhoneOrderByCreatedAtAsc(channel.getTenantId(), inbound.from());
         Conversation conversation = existing.orElseGet(() -> conversationRepository.save(

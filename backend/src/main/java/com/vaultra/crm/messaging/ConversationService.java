@@ -108,7 +108,7 @@ public class ConversationService {
 
     @Transactional
     public void markAsRead(AuthenticatedUser user, UUID conversationId) {
-        Conversation conversation = load(user, conversationId);
+        Conversation conversation = lock(user, conversationId);
         conversation.markAsRead();
         publishUpdated(conversation);
     }
@@ -116,7 +116,7 @@ public class ConversationService {
     /** Passa a conversa, e o lead dela, para outra pessoa da equipe. Só o administrador (ver o controller). */
     @Transactional
     public ConversationSummary assign(AuthenticatedUser user, UUID conversationId, UUID assigneeId) {
-        Conversation conversation = load(user, conversationId);
+        Conversation conversation = lock(user, conversationId);
         User current = conversation.getAssignee();
         if (current == null || !current.getId().equals(assigneeId)) {
             User assignee = membershipRepository.findActiveUser(user.tenantId(), assigneeId)
@@ -192,7 +192,7 @@ public class ConversationService {
     }
 
     private PreparedSend prepare(AuthenticatedUser user, UUID conversationId, SendMessageRequest request) {
-        Conversation conversation = load(user, conversationId);
+        Conversation conversation = lock(user, conversationId);
         Instant now = Instant.now();
         if (request.type() == MessageType.TEXT && !conversation.isWithinCustomerServiceWindow(now)) {
             throw new BusinessException("OUTSIDE_SERVICE_WINDOW",
@@ -239,6 +239,12 @@ public class ConversationService {
 
     private Conversation load(AuthenticatedUser user, UUID conversationId) {
         return conversationRepository.findByIdAndTenantId(conversationId, user.tenantId())
+                .orElseThrow(() -> new NotFoundException("Conversa"));
+    }
+
+    /** Toda alteração parte daqui, e não de {@link #load}: ver {@link ConversationRepository#lockByIdAndTenantId}. */
+    private Conversation lock(AuthenticatedUser user, UUID conversationId) {
+        return conversationRepository.lockByIdAndTenantId(conversationId, user.tenantId())
                 .orElseThrow(() -> new NotFoundException("Conversa"));
     }
 

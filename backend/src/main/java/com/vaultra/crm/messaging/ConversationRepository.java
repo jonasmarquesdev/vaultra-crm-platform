@@ -17,7 +17,10 @@ public interface ConversationRepository extends JpaRepository<Conversation, UUID
     @EntityGraph(attributePaths = {"lead", "channel", "assignee"})
     Optional<Conversation> findByIdAndTenantId(UUID id, UUID tenantId);
 
-    /** Com a linha bloqueada até o fim da transação: entre duas respostas simultâneas, só a primeira assume. */
+    /**
+     * Para alterar a conversa: a linha fica bloqueada até o fim da transação. Sem isso, duas pessoas assumiriam ao
+     * responder juntas, e mensagens que chegam juntas contariam como uma só.
+     */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select c from Conversation c where c.id = :id and c.tenantId = :tenantId")
     Optional<Conversation> lockByIdAndTenantId(UUID id, UUID tenantId);
@@ -28,6 +31,11 @@ public interface ConversationRepository extends JpaRepository<Conversation, UUID
     List<Conversation> lockAllByLead(UUID tenantId, UUID leadId);
 
     Optional<Conversation> findByTenantIdAndContactWaId(UUID tenantId, String contactWaId);
+
+    /** Mesmo bloqueio de {@link #lockByIdAndTenantId}, para a mensagem que chega do contato. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select c from Conversation c where c.tenantId = :tenantId and c.contactWaId = :contactWaId")
+    Optional<Conversation> lockByContact(UUID tenantId, String contactWaId);
 
     long countByTenantIdAndUnreadCountGreaterThan(UUID tenantId, int unreadCount);
 
