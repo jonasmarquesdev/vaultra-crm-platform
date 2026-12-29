@@ -1,13 +1,15 @@
 "use client";
 
+import { useQueryClient } from "@tanstack/react-query";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 
 import { Badge } from "@/components/ui/badge";
-import { useRealtimeStatus, type RealtimeStatus } from "@/features/realtime/realtime-provider";
+import { useRealtimeRefresh, useRealtimeStatus, type RealtimeStatus } from "@/features/realtime/realtime-provider";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 
-import { useConversation, useConversations } from "../api";
+import { inboxKeys, useConversation, useConversations } from "../api";
+import { CONVERSATION_TABS, DEFAULT_TAB } from "../tabs";
 import { ConversationList } from "./conversation-list";
 import { ConversationPane } from "./conversation-pane";
 
@@ -17,24 +19,32 @@ const REALTIME: Record<RealtimeStatus, { label: string; variant: "success" | "wa
   closed: { label: "Desconectado", variant: "destructive" },
 };
 
+const PAGE_SIZE = 50;
+const COUNT_EVENTS = ["conversation.updated"] as const;
+
 export function InboxView() {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const queryClient = useQueryClient();
   const selectedId = searchParams.get("c");
+  const filter = CONVERSATION_TABS.find((tab) => tab.value === searchParams.get("filter"))?.value ?? DEFAULT_TAB;
   const [search, setSearch] = useState("");
+  const [size, setSize] = useState(PAGE_SIZE);
   const debouncedSearch = useDebouncedValue(search);
   const realtime = REALTIME[useRealtimeStatus()];
 
-  const { data: page, isPending } = useConversations(debouncedSearch);
+  useRealtimeRefresh(COUNT_EVENTS, () => void queryClient.invalidateQueries({ queryKey: inboxKeys.counts }));
+
+  const { data: page, isPending, isPlaceholderData } = useConversations(filter, debouncedSearch, size);
   const fromList = page?.content.find((item) => item.id === selectedId) ?? null;
-  // Conversa aberta por link (ex.: "Abrir conversa" no lead) pode não estar na página carregada da lista.
+  // A conversa do painel pode não estar na lista: aberta por link, acabou de ser encerrada ou é de outra aba.
   const { data: fetched } = useConversation(fromList ? null : selectedId);
   const selected = fromList ?? fetched ?? null;
 
-  const select = (id: string) => {
+  const replaceParams = (change: (params: URLSearchParams) => void) => {
     const params = new URLSearchParams(searchParams.toString());
-    params.set("c", id);
+    change(params);
     router.replace(`${pathname}?${params.toString()}`, { scroll: false });
   };
 
@@ -55,9 +65,23 @@ export function InboxView() {
           conversations={page?.content}
           loading={isPending}
           selectedId={selectedId}
-          onSelect={select}
+          onSelect={(id) => replaceParams((params) => params.set("c", id))}
+          filter={filter}
+          onFilterChange={(value) => {
+            setSize(PAGE_SIZE);
+            replaceParams((params) =>
+              value === DEFAULT_TAB ? params.delete("filter") : params.set("filter", value),
+            );
+          }}
           search={search}
-          onSearchChange={setSearch}
+          onSearchChange={(value) => {
+            setSize(PAGE_SIZE);
+            setSearch(value);
+          }}
+          onLoadMore={
+            page && page.content.length < page.totalElements ? () => setSize((current) => current + PAGE_SIZE) : null
+          }
+          loadingMore={isPlaceholderData}
         />
         <ConversationPane conversation={selected} />
       </div>

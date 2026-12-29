@@ -244,6 +244,9 @@ export type FollowUpRequest = {
 
 // Atendimento (WhatsApp)
 export type ConversationStatus = "OPEN" | "CLOSED";
+/** Abas da caixa. MINE: abertas sob a responsabilidade de quem está usando. */
+export type ConversationFilter = "OPEN" | "MINE" | "CLOSED";
+export type ConversationCounts = { open: number; mine: number };
 export type MessageDirection = "INBOUND" | "OUTBOUND";
 export type MessageType = "TEXT" | "TEMPLATE" | "IMAGE" | "AUDIO" | "VIDEO" | "DOCUMENT" | "OTHER";
 export type MessageStatus = "PENDING" | "SENT" | "DELIVERED" | "READ" | "FAILED" | "RECEIVED";

@@ -1,31 +1,61 @@
-import { keepPreviousData, useQuery, type QueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 
+import { useSession } from "@/features/auth/session-context";
 import { api } from "@/lib/api-client";
-import type { ConversationSummary, Message, Page, SendMessageRequest } from "@/types/api";
+import type {
+  ConversationCounts,
+  ConversationFilter,
+  ConversationSummary,
+  Message,
+  Page,
+  SendMessageRequest,
+} from "@/types/api";
+
+/** Fica na chave do cache: é por ela que a conversa atualizada em tempo real entra ou sai de cada lista. */
+type ConversationListQuery = { filter: ConversationFilter; userId: string; search: string; size: number };
 
 export const inboxKeys = {
   all: ["conversations"] as const,
-  list: (search: string) => ["conversations", "list", search] as const,
+  lists: ["conversations", "list"] as const,
+  list: (query: ConversationListQuery) => ["conversations", "list", query] as const,
+  counts: ["conversations", "counts"] as const,
   detail: (id: string) => ["conversations", "detail", id] as const,
   messages: (id: string) => ["messages", id] as const,
 };
 
 export const HISTORY_PAGE_SIZE = 50;
 
-export function useConversations(search: string) {
+export function useConversations(filter: ConversationFilter, search: string, size: number) {
+  const { me } = useSession();
   return useQuery({
-    queryKey: inboxKeys.list(search),
-    queryFn: ({ signal }) =>
-      api<Page<ConversationSummary>>("/conversations", { query: { search, size: 50 }, signal }),
-    placeholderData: keepPreviousData,
+    queryKey: inboxKeys.list({ filter, userId: me.id, search, size }),
+    queryFn: ({ signal }) => api<Page<ConversationSummary>>("/conversations", { query: { filter, search, size }, signal }),
+    // Ao buscar ou carregar mais, a lista anterior fica até a nova chegar; ao trocar de aba, não: seria a de outra aba.
+    placeholderData: (previous, previousQuery) =>
+      previousQuery?.queryKey[2].filter === filter ? previous : undefined,
+  });
+}
+
+/** Totais das abas. Ao contrário da lista, não dá para atualizar com o evento: ele não diz de que aba a conversa saiu. */
+export function useConversationCounts() {
+  return useQuery({
+    queryKey: inboxKeys.counts,
+    queryFn: ({ signal }) => api<ConversationCounts>("/conversations/counts", { signal }),
   });
 }
 
 export function useConversation(id: string | null) {
-  return useQuery({
+  const queryClient = useQueryClient();
+  return useQuery<ConversationSummary>({
     queryKey: inboxKeys.detail(id ?? ""),
     queryFn: ({ signal }) => api<ConversationSummary>(`/conversations/${id}`, { signal }),
     enabled: id !== null,
+    // Se ela já veio em alguma aba, o painel não fica vazio enquanto carrega.
+    placeholderData: () =>
+      queryClient
+        .getQueriesData<Page<ConversationSummary>>({ queryKey: inboxKeys.lists })
+        .flatMap(([, page]) => page?.content ?? [])
+        .find((item) => item.id === id),
   });
 }
 
@@ -92,7 +122,7 @@ export function clearUnread(queryClient: QueryClient, conversationId: string): v
   queryClient.setQueryData<ConversationSummary>(inboxKeys.detail(conversationId), (current) =>
     current ? { ...current, unreadCount: 0 } : current,
   );
-  queryClient.setQueriesData<Page<ConversationSummary>>({ queryKey: ["conversations", "list"] }, (page) =>
+  queryClient.setQueriesData<Page<ConversationSummary>>({ queryKey: inboxKeys.lists }, (page) =>
     page
       ? {
           ...page,
@@ -102,21 +132,34 @@ export function clearUnread(queryClient: QueryClient, conversationId: string): v
   );
 }
 
-/** Atualiza a conversa em todas as listas carregadas e reordena pela última mensagem. */
+function belongsTo({ filter, userId }: ConversationListQuery, { status, assignee }: ConversationSummary): boolean {
+  return filter === "CLOSED" ? status === "CLOSED" : status === "OPEN" && (filter === "OPEN" || assignee?.id === userId);
+}
+
+/** Leva a conversa para as listas carregadas em que ela se encaixa, pela última mensagem, e a tira das outras. */
 export function upsertConversation(queryClient: QueryClient, conversation: ConversationSummary): void {
   queryClient.setQueryData(inboxKeys.detail(conversation.id), conversation);
-  queryClient.setQueriesData<Page<ConversationSummary>>({ queryKey: ["conversations", "list"] }, (page) => {
+  const lists = queryClient.getQueriesData<Page<ConversationSummary>>({ queryKey: inboxKeys.lists });
+  for (const [queryKey, page] of lists) {
     if (!page) {
-      return page;
+      continue;
     }
-    const exists = page.content.some((item) => item.id === conversation.id);
-    const content = exists
-      ? page.content.map((item) => (item.id === conversation.id ? conversation : item))
-      : [conversation, ...page.content];
-    return {
-      ...page,
-      totalElements: exists ? page.totalElements : page.totalElements + 1,
-      content: content.toSorted((a, b) => (b.lastMessageAt ?? "").localeCompare(a.lastMessageAt ?? "")),
-    };
-  });
+    const query = queryKey[2] as ConversationListQuery;
+    const belongs = belongsTo(query, conversation);
+    const others = page.content.filter((item) => item.id !== conversation.id);
+    const listed = others.length < page.content.length;
+    if (belongs && !listed && query.search) {
+      // Só a API sabe se a conversa combina com a busca.
+      void queryClient.invalidateQueries({ queryKey, exact: true });
+    } else if (belongs || listed) {
+      const content = belongs
+        ? [conversation, ...others].toSorted((a, b) => (b.lastMessageAt ?? "").localeCompare(a.lastMessageAt ?? ""))
+        : others;
+      queryClient.setQueryData<Page<ConversationSummary>>(queryKey, {
+        ...page,
+        content,
+        totalElements: page.totalElements + content.length - page.content.length,
+      });
+    }
+  }
 }
