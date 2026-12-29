@@ -2,7 +2,6 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { AlertCircleIcon, CheckCheckIcon, CheckIcon, ClockIcon, MessageSquareIcon } from "lucide-react";
-import Link from "next/link";
 import { Fragment, useEffect, useRef } from "react";
 import { toast } from "sonner";
 
@@ -28,6 +27,7 @@ import {
   markConversationAsRead,
   useMessages,
 } from "../api";
+import { ConversationActions } from "./conversation-actions";
 import { ConversationAssignee } from "./conversation-assignee";
 import { MessageComposer } from "./message-composer";
 
@@ -184,18 +184,13 @@ export function ConversationPane({ conversation }: { conversation: ConversationS
           </div>
         </div>
         <div className="flex min-w-0 items-center gap-2 @md:gap-3">
-          <ConversationAssignee key={conversation.id} conversation={conversation} />
-          {conversation.lead && (
-            <Button asChild variant="outline">
-              <Link
-                href={`/leads?lead=${conversation.lead.id}`}
-                aria-label={`Ver lead ${conversation.lead.name}`}
-                title={conversation.lead.name}
-              >
-                Ver lead
-              </Link>
-            </Button>
+          {conversation.status === "CLOSED" && (
+            <Badge variant="muted" className="@max-3xl:hidden">
+              Encerrada
+            </Badge>
           )}
+          <ConversationAssignee key={conversation.id} conversation={conversation} />
+          <ConversationActions key={`${conversation.id}-actions`} conversation={conversation} />
         </div>
       </div>
       <div className="min-h-0 flex-1 space-y-2 overflow-y-auto p-4">

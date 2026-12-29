@@ -91,6 +91,15 @@ export function assignConversation(conversationId: string, assigneeId: string): 
   return api<ConversationSummary>(`/conversations/${conversationId}/assignee`, { method: "PUT", body: { assigneeId } });
 }
 
+/** Tira a conversa das abertas. Recusado se houver mensagem não lida. */
+export function closeConversation(conversationId: string): Promise<ConversationSummary> {
+  return api<ConversationSummary>(`/conversations/${conversationId}/close`, { method: "PATCH" });
+}
+
+export function reopenConversation(conversationId: string): Promise<ConversationSummary> {
+  return api<ConversationSummary>(`/conversations/${conversationId}/reopen`, { method: "PATCH" });
+}
+
 export function markConversationAsRead(conversationId: string): Promise<void> {
   return api<void>(`/conversations/${conversationId}/read`, { method: "POST" });
 }

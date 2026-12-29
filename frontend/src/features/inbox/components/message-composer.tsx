@@ -156,6 +156,11 @@ export function MessageComposer({ conversation }: { conversation: ConversationSu
   // Em tela baixa, a área de envio rola em vez de passar do painel e esconder o botão.
   return (
     <div className="overflow-y-auto border-t p-3">
+      {conversation.status === "CLOSED" && (
+        <p className="mb-2 text-xs text-muted-foreground">
+          Conversa encerrada. Ao enviar mensagem, ela reabre.
+        </p>
+      )}
       {!conversation.assignee && (
         <p className="mb-2 text-xs text-muted-foreground">
           Quem responder primeiro fica responsável pela conversa{conversation.lead && " e pelo lead"}.
