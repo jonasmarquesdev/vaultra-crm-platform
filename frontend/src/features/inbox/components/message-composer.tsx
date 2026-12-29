@@ -155,6 +155,11 @@ function TemplateComposer({ conversationId }: { conversationId: string }) {
 export function MessageComposer({ conversation }: { conversation: ConversationSummary }) {
   return (
     <div className="border-t p-3">
+      {!conversation.assignee && (
+        <p className="mb-2 text-xs text-muted-foreground">
+          Quem responder primeiro fica responsável pela conversa{conversation.lead && " e pelo lead"}.
+        </p>
+      )}
       {conversation.canSendFreeText ? (
         <TextComposer key={conversation.id} conversationId={conversation.id} />
       ) : (
