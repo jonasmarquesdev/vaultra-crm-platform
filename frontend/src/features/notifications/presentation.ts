@@ -28,6 +28,11 @@ const STYLES: Record<NotificationType, Style> = {
     className: "bg-warning-soft text-warning",
   },
   CONVERSATION_STARTED: { title: "Nova conversa", icon: MessagesSquareIcon, className: "bg-info-soft text-info" },
+  CONVERSATION_ASSIGNED: {
+    title: "Uma conversa foi atribuída a você",
+    icon: UserRoundCheckIcon,
+    className: "bg-info-soft text-info",
+  },
   MESSAGE_FAILED: {
     title: "Mensagem não enviada",
     icon: MessageCircleWarningIcon,

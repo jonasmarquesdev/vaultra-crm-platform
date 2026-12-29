@@ -1,6 +1,7 @@
 "use client";
 
 import { FilterTrigger } from "@/components/filter-trigger";
+import { PersonAvatar } from "@/components/person-avatar";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { UserRef } from "@/types/api";
 
@@ -25,6 +26,8 @@ type UserSelectProps = {
   className?: string;
   /** Rótulo acessível quando não há FieldLabel (ex.: filtros). */
   ariaLabel?: string;
+  /** Mostra o avatar ao lado de cada nome. */
+  withAvatar?: boolean;
   /** Nome do campo à frente do valor ("Responsável: Todos"). Dispensa {@link ariaLabel}. */
   filterLabel?: string;
 };
@@ -42,6 +45,7 @@ export function UserSelect({
   invalid,
   className,
   ariaLabel,
+  withAvatar,
   filterLabel,
 }: UserSelectProps) {
   const filtering = mode === "filter";
@@ -51,10 +55,27 @@ export function UserSelect({
   const users = filtering ? members.data?.filter((member) => member.active) : options.data;
   const formerMembers = filtering
     ? members.data?.filter((member) => !member.active)
-    : users && current && !users.some((user) => user.id === current.id)
+    : current && !users?.some((user) => user.id === current.id)
       ? [current]
       : [];
+  // Sem a lista da equipe, o responsável atual já aparece, mas ainda não dá para saber se ele saiu.
+  const formerSuffix = users ? " (fora da equipe)" : "";
   const placeholder = isPending ? "Carregando..." : idlePlaceholder;
+
+  const label = (text: string, user: UserRef | null) =>
+    withAvatar ? (
+      <>
+        <PersonAvatar name={user?.name} seed={user?.id} size="sm" />
+        <span>{text}</span>
+      </>
+    ) : (
+      text
+    );
+  const item = (user: UserRef, suffix = "") => (
+    <SelectItem key={user.id} value={user.id} textValue={user.name}>
+      {label(user.name + suffix, user)}
+    </SelectItem>
+  );
 
   return (
     <Select value={value} onValueChange={onValueChange} disabled={disabled || isPending}>
@@ -62,19 +83,13 @@ export function UserSelect({
         <FilterTrigger label={filterLabel} placeholder={placeholder} className={className} />
       ) : (
         <SelectTrigger id={id} aria-invalid={invalid} aria-label={ariaLabel} className={className ?? "w-full"}>
-          <SelectValue placeholder={placeholder} />
+          <SelectValue placeholder={label(placeholder, null)} />
         </SelectTrigger>
       )}
       <SelectContent>
         {emptyLabel && <SelectItem value={NO_USER}>{emptyLabel}</SelectItem>}
-        {users?.map((user) => (
-          <SelectItem key={user.id} value={user.id}>
-            {user.name}
-          </SelectItem>
-        ))}
-        {formerMembers?.map((user) => (
-          <SelectItem key={user.id} value={user.id}>{`${user.name} (fora da equipe)`}</SelectItem>
-        ))}
+        {users?.map((user) => item(user))}
+        {formerMembers?.map((user) => item(user, formerSuffix))}
       </SelectContent>
     </Select>
   );

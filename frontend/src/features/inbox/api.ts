@@ -56,6 +56,11 @@ export function sendMessage(conversationId: string, body: SendMessageRequest): P
   return api<Message>(`/conversations/${conversationId}/messages`, { method: "POST", body });
 }
 
+/** Passa a conversa, e o lead dela, para outra pessoa. Só para o administrador. */
+export function assignConversation(conversationId: string, assigneeId: string): Promise<ConversationSummary> {
+  return api<ConversationSummary>(`/conversations/${conversationId}/assignee`, { method: "PUT", body: { assigneeId } });
+}
+
 export function markConversationAsRead(conversationId: string): Promise<void> {
   return api<void>(`/conversations/${conversationId}/read`, { method: "POST" });
 }

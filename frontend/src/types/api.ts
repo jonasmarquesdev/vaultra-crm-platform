@@ -253,6 +253,8 @@ export type ConversationSummary = {
   contactName: string | null;
   contactPhone: string;
   lead: LeadRef | null;
+  /** Responsável: quem respondeu primeiro ou quem o administrador escolheu. Com lead, é também o responsável por ele. */
+  assignee: UserRef | null;
   status: ConversationStatus;
   lastMessagePreview: string | null;
   lastMessageAt: string | null;
@@ -285,6 +287,7 @@ export type NotificationType =
   | "LEAD_ASSIGNED"
   | "FOLLOW_UP_DUE"
   | "CONVERSATION_STARTED"
+  | "CONVERSATION_ASSIGNED"
   | "MESSAGE_FAILED"
   | "DEAL_WON"
   | "PAYMENT_FAILED"

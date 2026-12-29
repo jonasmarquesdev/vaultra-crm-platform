@@ -28,7 +28,7 @@ function hash(value: string): number {
 }
 
 type PersonAvatarProps = Omit<ComponentProps<typeof Avatar>, "children"> & {
-  /** Nome exibido nas iniciais. Sem nome, mostra um ícone de pessoa. */
+  /** Nome exibido nas iniciais. Sem nome, mostra um ícone de pessoa; sem nome nem {@link seed}, em tom neutro. */
   name: string | null | undefined;
   /** Identificador estável da pessoa (id do lead, do usuário). Sem ele, a cor sai do nome. */
   seed?: string | null;
@@ -38,7 +38,8 @@ type PersonAvatarProps = Omit<ComponentProps<typeof Avatar>, "children"> & {
 
 /** Avatar de pessoa com iniciais e cor estável. Decorativo por padrão: o nome já aparece ao lado. */
 export function PersonAvatar({ name, seed, fallbackClassName, className, ...props }: PersonAvatarProps) {
-  const tone = TONES[hash(seed || name || "") % TONES.length];
+  const key = seed || name;
+  const tone = key ? TONES[hash(key) % TONES.length] : "bg-muted text-muted-foreground";
   const label = props["aria-label"];
   return (
     <Avatar aria-hidden={label ? undefined : true} role={label ? "img" : undefined} className={className} {...props}>

@@ -28,6 +28,7 @@ import {
   markConversationAsRead,
   useMessages,
 } from "../api";
+import { ConversationAssignee } from "./conversation-assignee";
 import { MessageComposer } from "./message-composer";
 
 function StatusIcon({ message }: { message: Message }) {
@@ -164,10 +165,10 @@ export function ConversationPane({ conversation }: { conversation: ConversationS
 
   return (
     <div className="flex min-h-0 flex-col">
-      <div className="flex items-center justify-between gap-2 border-b px-4 py-3">
-        <div className="flex min-w-0 items-center gap-3">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b px-4 py-3">
+        <div className="flex min-w-0 flex-1 basis-28 items-center gap-3 sm:basis-48">
           <PersonAvatar
-            className="size-10"
+            className="size-10 max-sm:hidden"
             name={conversation.contactName}
             seed={conversation.lead?.id ?? conversation.contactPhone}
           />
@@ -182,17 +183,20 @@ export function ConversationPane({ conversation }: { conversation: ConversationS
             />
           </div>
         </div>
-        {conversation.lead && (
-          <Button asChild variant="outline" size="sm">
-            <Link
-              href={`/leads?lead=${conversation.lead.id}`}
-              aria-label={`Ver lead ${conversation.lead.name}`}
-              title={conversation.lead.name}
-            >
-              Ver lead
-            </Link>
-          </Button>
-        )}
+        <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+          <ConversationAssignee key={conversation.id} conversation={conversation} />
+          {conversation.lead && (
+            <Button asChild variant="outline">
+              <Link
+                href={`/leads?lead=${conversation.lead.id}`}
+                aria-label={`Ver lead ${conversation.lead.name}`}
+                title={conversation.lead.name}
+              >
+                Ver lead
+              </Link>
+            </Button>
+          )}
+        </div>
       </div>
       <div className="min-h-0 flex-1 space-y-2 overflow-y-auto p-4">
         {isPending ? (
