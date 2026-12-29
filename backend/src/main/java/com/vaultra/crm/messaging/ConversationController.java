@@ -2,6 +2,8 @@ package com.vaultra.crm.messaging;
 
 import com.vaultra.crm.common.web.PageResponse;
 import com.vaultra.crm.messaging.ConversationDtos.AssignConversationRequest;
+import com.vaultra.crm.messaging.ConversationDtos.ConversationCounts;
+import com.vaultra.crm.messaging.ConversationDtos.ConversationFilter;
 import com.vaultra.crm.messaging.ConversationDtos.ConversationSummary;
 import com.vaultra.crm.messaging.ConversationDtos.MessageResponse;
 import com.vaultra.crm.messaging.ConversationDtos.SendMessageRequest;
@@ -38,11 +40,18 @@ public class ConversationController {
         this.conversationService = conversationService;
     }
 
+    /** Exemplo: {@code GET /api/conversations?filter=MINE&search=ana}. */
     @GetMapping
     public PageResponse<ConversationSummary> inbox(AuthenticatedUser user,
+                                                   @RequestParam(defaultValue = "ALL") ConversationFilter filter,
                                                    @RequestParam(required = false) String search,
                                                    @PageableDefault(size = 30) Pageable pageable) {
-        return conversationService.inbox(user, search, pageable);
+        return conversationService.inbox(user, filter, search, pageable);
+    }
+
+    @GetMapping("/counts")
+    public ConversationCounts counts(AuthenticatedUser user) {
+        return conversationService.counts(user);
     }
 
     @PostMapping

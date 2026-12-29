@@ -7,6 +7,8 @@ import com.vaultra.crm.common.web.PageResponse;
 import com.vaultra.crm.lead.Lead;
 import com.vaultra.crm.lead.LeadOwnerChanged;
 import com.vaultra.crm.lead.LeadService;
+import com.vaultra.crm.messaging.ConversationDtos.ConversationCounts;
+import com.vaultra.crm.messaging.ConversationDtos.ConversationFilter;
 import com.vaultra.crm.messaging.ConversationDtos.ConversationSummary;
 import com.vaultra.crm.messaging.ConversationDtos.MessageResponse;
 import com.vaultra.crm.messaging.ConversationDtos.SendMessageRequest;
@@ -81,13 +83,28 @@ public class ConversationService {
     }
 
     @Transactional(readOnly = true)
-    public PageResponse<ConversationSummary> inbox(AuthenticatedUser user, String search, Pageable pageable) {
+    public PageResponse<ConversationSummary> inbox(AuthenticatedUser user, ConversationFilter filter, String search,
+                                                   Pageable pageable) {
+        List<ConversationStatus> statuses = switch (filter) {
+            case ALL -> List.of(ConversationStatus.values());
+            case OPEN, MINE -> List.of(ConversationStatus.OPEN);
+            case CLOSED -> List.of(ConversationStatus.CLOSED);
+        };
         String term = search == null || search.isBlank() ? "" : "%" + search.trim().toLowerCase() + "%";
         String digits = PhoneNumbers.searchDigits(search);
         String phone = digits == null ? "" : "%" + digits + "%";
         Instant now = Instant.now();
-        return PageResponse.of(conversationRepository.findInbox(user.tenantId(), term, phone, pageable),
+        return PageResponse.of(conversationRepository.findInbox(user.tenantId(), statuses,
+                        filter == ConversationFilter.MINE, user.userId(), term, phone, pageable),
                 conversation -> ConversationSummary.of(conversation, now));
+    }
+
+    @Transactional(readOnly = true)
+    public ConversationCounts counts(AuthenticatedUser user) {
+        return new ConversationCounts(
+                conversationRepository.countByTenantIdAndStatus(user.tenantId(), ConversationStatus.OPEN),
+                conversationRepository.countByTenantIdAndStatusAndAssigneeId(user.tenantId(), ConversationStatus.OPEN,
+                        user.userId()));
     }
 
     @Transactional(readOnly = true)

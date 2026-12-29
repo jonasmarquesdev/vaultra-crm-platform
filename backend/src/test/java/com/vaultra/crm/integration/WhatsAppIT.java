@@ -11,6 +11,7 @@ import com.vaultra.crm.user.Role;
 import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -278,7 +279,46 @@ class WhatsAppIT extends IntegrationTest {
         assertThat(conversation(admin, conversationId).path("unreadCount").asInt()).isEqualTo(13);
     }
 
-    // ---------------------------------------------------------------- encerrar e reabrir
+    // ---------------------------------------------------------------- abas, encerrar e reabrir
+
+    @Test
+    void abasSeparamAbertasMinhasEEncerradas() {
+        Session admin = registerActiveTenant();
+        Session seller = createMember(admin, Role.VENDEDOR);
+        Session colleague = createMember(admin, Role.ATENDENTE);
+        Session otherTenant = registerActiveTenant();
+        String phoneNumberId = uniqueId("pn");
+        configureChannel(admin, phoneNumberId);
+        String waiting = receiveMessage(admin, phoneNumberId, uniquePhone());
+        String mine = receiveMessage(admin, phoneNumberId, uniquePhone());
+        String hers = receiveMessage(admin, phoneNumberId, uniquePhone());
+        String done = receiveMessage(admin, phoneNumberId, uniquePhone());
+        sendText(seller, mine, "Oi!");
+        sendText(colleague, hers, "Oi!");
+        sendText(seller, done, "Resolvido");
+        read(seller, done);
+        assertThat(close(seller, done).status()).isEqualTo(200);
+
+        assertThat(inbox(seller, "")).containsExactlyInAnyOrder(waiting, mine, hers, done);
+        assertThat(inbox(seller, "?filter=OPEN")).containsExactlyInAnyOrder(waiting, mine, hers);
+        assertThat(inbox(seller, "?filter=MINE")).containsExactly(mine);
+        assertThat(inbox(colleague, "?filter=MINE")).containsExactly(hers);
+        assertThat(inbox(admin, "?filter=MINE")).isEmpty();
+        // As encerradas são de toda a equipe, como as abertas.
+        assertThat(inbox(colleague, "?filter=CLOSED")).containsExactly(done);
+        assertThat(inbox(seller, "?filter=CLOSED&search=cliente")).containsExactly(done);
+        assertThat(inbox(seller, "?filter=CLOSED&search=ninguém")).isEmpty();
+
+        assertCounts(seller, 3, 1);
+        assertCounts(admin, 3, 0);
+        assertCounts(otherTenant, 0, 0);
+        assertThat(inbox(otherTenant, "?filter=CLOSED")).isEmpty();
+        assertThat(api.get("/api/conversations?filter=OUTRA", seller.accessToken()).status()).isEqualTo(400);
+
+        // A busca do topo do app não olha a aba: encontra a conversa encerrada também.
+        assertThat(api.get("/api/search?q=cliente", admin.accessToken()).body().path("conversations")
+                .findValuesAsText("id")).contains(done);
+    }
 
     @Test
     void qualquerPessoaDaEquipeEncerraEReabre() {
@@ -493,6 +533,19 @@ class WhatsAppIT extends IntegrationTest {
 
     // ---------------------------------------------------------------- auxiliares
 
+    private List<String> inbox(Session session, String query) {
+        Response response = api.get("/api/conversations" + query, session.accessToken());
+        assertThat(response.status()).as(response.toString()).isEqualTo(200);
+        List<String> ids = new ArrayList<>();
+        response.body().path("content").forEach(conversation -> ids.add(conversation.path("id").asText()));
+        return ids;
+    }
+
+    private void assertCounts(Session session, int open, int mine) {
+        assertThat(api.get("/api/conversations/counts", session.accessToken()).body())
+                .isEqualTo(mapper.valueToTree(Map.of("open", open, "mine", mine)));
+    }
+
     private Response close(Session session, String conversationId) {
         return api.patch("/api/conversations/" + conversationId + "/close", null, session.accessToken());
     }
@@ -545,7 +598,7 @@ class WhatsAppIT extends IntegrationTest {
     /** Simula uma mensagem do cliente (abre a janela de 24h) e devolve o id da conversa. */
     private String receiveMessage(Session admin, String phoneNumberId, String waId) {
         sendWhatsAppWebhook(inboundPayload(phoneNumberId, waId, "Cliente", uniqueId("wamid."), "Olá"));
-        return api.get("/api/conversations", admin.accessToken()).body().path("content").get(0).path("id").asText();
+        return inbox(admin, "?search=" + waId).getFirst();
     }
 
     private String messageStatus(String messageId) {

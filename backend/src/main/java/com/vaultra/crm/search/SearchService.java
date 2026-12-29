@@ -2,6 +2,7 @@ package com.vaultra.crm.search;
 
 import com.vaultra.crm.deal.DealService;
 import com.vaultra.crm.lead.LeadService;
+import com.vaultra.crm.messaging.ConversationDtos.ConversationFilter;
 import com.vaultra.crm.messaging.ConversationService;
 import com.vaultra.crm.search.SearchDtos.ConversationMatch;
 import com.vaultra.crm.search.SearchDtos.LeadMatch;
@@ -42,9 +43,9 @@ public class SearchService {
         return new SearchResponse(
                 leadService.search(user, term, false, null, null, null, null, mostRecent).content().stream()
                         .map(LeadMatch::of).toList(),
-                // A caixa de entrada já vem ordenada pela última mensagem.
-                conversationService.inbox(user, term, PageRequest.of(0, RESULTS_PER_TYPE)).content().stream()
-                        .map(ConversationMatch::of).toList(),
+                // A caixa de entrada já vem ordenada pela última mensagem. As encerradas também são encontradas.
+                conversationService.inbox(user, ConversationFilter.ALL, term, PageRequest.of(0, RESULTS_PER_TYPE))
+                        .content().stream().map(ConversationMatch::of).toList(),
                 dealService.search(user, term, mostRecent));
     }
 }

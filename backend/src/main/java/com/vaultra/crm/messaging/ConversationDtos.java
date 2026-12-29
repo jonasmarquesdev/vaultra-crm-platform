@@ -19,6 +19,18 @@ public final class ConversationDtos {
     private ConversationDtos() {
     }
 
+    /** Abas da caixa de atendimento. {@code MINE}: abertas sob a responsabilidade de quem pergunta. */
+    public enum ConversationFilter {
+        ALL,
+        OPEN,
+        MINE,
+        CLOSED
+    }
+
+    /** Quantidade de conversas nas abas Abertas e Minhas. */
+    public record ConversationCounts(long open, long mine) {
+    }
+
     public record ConversationSummary(
             UUID id,
             String contactName,

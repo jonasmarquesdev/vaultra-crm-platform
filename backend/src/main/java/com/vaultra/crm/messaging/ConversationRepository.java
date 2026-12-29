@@ -1,5 +1,6 @@
 package com.vaultra.crm.messaging;
 
+import com.vaultra.crm.messaging.MessageEnums.ConversationStatus;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -8,6 +9,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -40,14 +42,24 @@ public interface ConversationRepository extends JpaRepository<Conversation, UUID
 
     long countByTenantIdAndUnreadCountGreaterThan(UUID tenantId, int unreadCount);
 
-    /** {@code search} e {@code phone} já vêm com os curingas do LIKE; vazios são ignorados. */
+    long countByTenantIdAndStatus(UUID tenantId, ConversationStatus status);
+
+    long countByTenantIdAndStatusAndAssigneeId(UUID tenantId, ConversationStatus status, UUID assigneeId);
+
+    /**
+     * @param onlyMine só as que têm {@code userId} como responsável
+     * @param search   já com os curingas do LIKE, assim como {@code phone}; vazios são ignorados
+     */
     @EntityGraph(attributePaths = {"lead", "assignee"})
     @Query("""
             select c from Conversation c
             where c.tenantId = :tenantId
+              and c.status in :statuses
+              and (:onlyMine = false or c.assignee.id = :userId)
               and (:search = '' or lower(c.contactName) like :search
                    or (:phone <> '' and c.contactWaId like :phone))
             order by c.lastMessageAt desc nulls last
             """)
-    Page<Conversation> findInbox(UUID tenantId, String search, String phone, Pageable pageable);
+    Page<Conversation> findInbox(UUID tenantId, Collection<ConversationStatus> statuses, boolean onlyMine, UUID userId,
+                                 String search, String phone, Pageable pageable);
 }
