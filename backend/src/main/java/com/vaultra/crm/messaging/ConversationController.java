@@ -14,6 +14,7 @@ import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -75,6 +76,16 @@ public class ConversationController {
     public ConversationSummary assign(AuthenticatedUser user, @PathVariable UUID id,
                                       @Valid @RequestBody AssignConversationRequest request) {
         return conversationService.assign(user, id, request.assigneeId());
+    }
+
+    @PatchMapping("/{id}/close")
+    public ConversationSummary close(AuthenticatedUser user, @PathVariable UUID id) {
+        return conversationService.close(user, id);
+    }
+
+    @PatchMapping("/{id}/reopen")
+    public ConversationSummary reopen(AuthenticatedUser user, @PathVariable UUID id) {
+        return conversationService.reopen(user, id);
     }
 
     @PostMapping("/{id}/read")

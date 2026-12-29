@@ -278,6 +278,89 @@ class WhatsAppIT extends IntegrationTest {
         assertThat(conversation(admin, conversationId).path("unreadCount").asInt()).isEqualTo(13);
     }
 
+    // ---------------------------------------------------------------- encerrar e reabrir
+
+    @Test
+    void qualquerPessoaDaEquipeEncerraEReabre() {
+        Session admin = registerActiveTenant();
+        Session seller = createMember(admin, Role.VENDEDOR);
+        Session agent = createMember(admin, Role.ATENDENTE);
+        Session otherTenant = registerActiveTenant();
+        String phoneNumberId = uniqueId("pn");
+        configureChannel(admin, phoneNumberId);
+        String conversationId = receiveMessage(admin, phoneNumberId, uniquePhone());
+        sendText(seller, conversationId, "Oi!");
+
+        // Com mensagem não lida, encerrar esconderia a mensagem.
+        Response unread = close(agent, conversationId);
+        assertThat(unread.status()).isEqualTo(409);
+        assertThat(unread.text("code")).isEqualTo("CONVERSATION_HAS_UNREAD_MESSAGES");
+        assertThat(status(conversationId)).isEqualTo("OPEN");
+
+        read(agent, conversationId);
+        Response closed = close(agent, conversationId);
+        assertThat(closed.status()).isEqualTo(200);
+        assertThat(closed.text("status")).isEqualTo("CLOSED");
+        assertThat(close(agent, conversationId).status()).as("encerrar de novo não muda nada").isEqualTo(200);
+        assertThat(assignee(conversationId)).as("encerrar mantém o responsável").isEqualTo(seller.userId());
+
+        assertThat(close(otherTenant, conversationId).status()).isEqualTo(404);
+        assertThat(reopen(otherTenant, conversationId).status()).isEqualTo(404);
+        assertThat(status(conversationId)).isEqualTo("CLOSED");
+
+        Response reopened = reopen(admin, conversationId);
+        assertThat(reopened.status()).isEqualTo(200);
+        assertThat(reopened.text("status")).isEqualTo("OPEN");
+        assertThat(assignee(conversationId)).isEqualTo(seller.userId());
+    }
+
+    @Test
+    void mensagemNovaReabreAConversaEncerradaComOMesmoResponsavel() {
+        Session admin = registerActiveTenant();
+        Session seller = createMember(admin, Role.VENDEDOR);
+        Session agent = createMember(admin, Role.ATENDENTE);
+        String phoneNumberId = uniqueId("pn");
+        configureChannel(admin, phoneNumberId);
+        String waId = uniquePhone();
+        String conversationId = receiveMessage(admin, phoneNumberId, waId);
+        sendText(seller, conversationId, "Oi!");
+        read(seller, conversationId);
+
+        close(seller, conversationId);
+        receiveMessage(admin, phoneNumberId, waId);
+        assertThat(status(conversationId)).isEqualTo("OPEN");
+        assertThat(conversation(admin, conversationId).path("unreadCount").asInt()).isEqualTo(1);
+        assertThat(assignee(conversationId)).isEqualTo(seller.userId());
+
+        read(agent, conversationId);
+        close(agent, conversationId);
+        sendText(agent, conversationId, "Faltou um detalhe");
+        assertThat(status(conversationId)).isEqualTo("OPEN");
+        assertThat(assignee(conversationId)).isEqualTo(seller.userId());
+    }
+
+    /** Ou a mensagem chega antes, e encerrar é recusado, ou chega depois, e reabre: nunca fica não lida e encerrada. */
+    @Test
+    void encerrarNoInstanteEmQueChegaMensagemNaoAEsconde() {
+        Session admin = registerActiveTenant();
+        String phoneNumberId = uniqueId("pn");
+        configureChannel(admin, phoneNumberId);
+        String waId = uniquePhone();
+        String conversationId = receiveMessage(admin, phoneNumberId, waId);
+
+        for (int round = 0; round < 15; round++) {
+            read(admin, conversationId);
+
+            List.<Runnable>of(
+                    () -> close(admin, conversationId),
+                    () -> sendWhatsAppWebhook(inboundPayload(phoneNumberId, waId, "Cliente", uniqueId("wamid."), "Oi"))
+            ).parallelStream().forEach(Runnable::run);
+
+            assertThat(conversation(admin, conversationId).path("unreadCount").asInt()).isEqualTo(1);
+            assertThat(status(conversationId)).isEqualTo("OPEN");
+        }
+    }
+
     // ---------------------------------------------------------------- responsável pela conversa
 
     @Test
@@ -409,6 +492,24 @@ class WhatsAppIT extends IntegrationTest {
     }
 
     // ---------------------------------------------------------------- auxiliares
+
+    private Response close(Session session, String conversationId) {
+        return api.patch("/api/conversations/" + conversationId + "/close", null, session.accessToken());
+    }
+
+    private Response reopen(Session session, String conversationId) {
+        return api.patch("/api/conversations/" + conversationId + "/reopen", null, session.accessToken());
+    }
+
+    private void read(Session session, String conversationId) {
+        assertThat(api.post("/api/conversations/" + conversationId + "/read", null, session.accessToken()).status())
+                .isEqualTo(204);
+    }
+
+    private String status(String conversationId) {
+        return jdbc.sql("select status from conversations where id = :id")
+                .param("id", UUID.fromString(conversationId)).query(String.class).single();
+    }
 
     private JsonNode conversation(Session session, String conversationId) {
         return api.get("/api/conversations/" + conversationId, session.accessToken()).body();

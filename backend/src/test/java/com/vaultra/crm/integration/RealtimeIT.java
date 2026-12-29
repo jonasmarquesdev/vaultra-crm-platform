@@ -89,6 +89,15 @@ class RealtimeIT extends IntegrationTest {
                     .isEqualTo(admin.userId().toString());
             assertLeadUpdated(own, UUID.fromString(leadId));
 
+            api.post("/api/conversations/" + conversationId + "/read", null, admin.accessToken());
+            assertThat(own.nextEvent(Duration.ofSeconds(5)).name()).isEqualTo("conversation.updated");
+            for (String[] change : new String[][]{{"close", "CLOSED"}, {"reopen", "OPEN"}}) {
+                api.patch("/api/conversations/" + conversationId + "/" + change[0], null, admin.accessToken());
+                SseEvent statusChanged = own.nextEvent(Duration.ofSeconds(5));
+                assertThat(statusChanged.name()).isEqualTo("conversation.updated");
+                assertThat(mapper.readTree(statusChanged.data()).path("status").asText()).isEqualTo(change[1]);
+            }
+
             assertThat(other.nextEvent(Duration.ofMillis(800))).as("evento vazou para outra empresa").isNull();
         }
     }

@@ -10,6 +10,7 @@ import com.vaultra.crm.lead.LeadService;
 import com.vaultra.crm.messaging.ConversationDtos.ConversationSummary;
 import com.vaultra.crm.messaging.ConversationDtos.MessageResponse;
 import com.vaultra.crm.messaging.ConversationDtos.SendMessageRequest;
+import com.vaultra.crm.messaging.MessageEnums.ConversationStatus;
 import com.vaultra.crm.messaging.MessageEnums.MessageType;
 import com.vaultra.crm.messaging.whatsapp.WhatsAppChannel;
 import com.vaultra.crm.messaging.whatsapp.WhatsAppChannelRepository;
@@ -26,6 +27,7 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.event.EventListener;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -38,6 +40,9 @@ import java.util.UUID;
  * Caixa de atendimento. As conversas são compartilhadas pela equipe da empresa (inbox comum): todos veem e respondem
  * todas. O responsável diz quem cuida do contato e recebe os avisos; é quem responde primeiro ou quem o administrador
  * escolher, e vale também para o lead.
+ * <p>
+ * Encerrar só tira a conversa da lista de abertas. Ela volta, com o mesmo responsável, quando alguém a reabre, o contato
+ * escreve ou a equipe envia mensagem.
  */
 @Service
 public class ConversationService {
@@ -111,6 +116,22 @@ public class ConversationService {
         Conversation conversation = lock(user, conversationId);
         conversation.markAsRead();
         publishUpdated(conversation);
+    }
+
+    /** Com mensagem não lida é recusado: ela sairia da lista de abertas sem ninguém ver. */
+    @Transactional
+    public ConversationSummary close(AuthenticatedUser user, UUID conversationId) {
+        Conversation conversation = lock(user, conversationId);
+        if (conversation.getUnreadCount() > 0) {
+            throw new BusinessException("CONVERSATION_HAS_UNREAD_MESSAGES",
+                    "Há mensagem não lida nesta conversa. Leia antes de encerrar.", HttpStatus.CONFLICT);
+        }
+        return changeStatus(conversation, ConversationStatus.CLOSED);
+    }
+
+    @Transactional
+    public ConversationSummary reopen(AuthenticatedUser user, UUID conversationId) {
+        return changeStatus(lock(user, conversationId), ConversationStatus.OPEN);
     }
 
     /** Passa a conversa, e o lead dela, para outra pessoa da equipe. Só o administrador (ver o controller). */
@@ -230,6 +251,14 @@ public class ConversationService {
             conversation.setAssignee(assignee);
             publishUpdated(conversation);
         }
+    }
+
+    private ConversationSummary changeStatus(Conversation conversation, ConversationStatus status) {
+        if (conversation.getStatus() != status) {
+            conversation.setStatus(status);
+            publishUpdated(conversation);
+        }
+        return ConversationSummary.of(conversation, Instant.now());
     }
 
     private void publishUpdated(Conversation conversation) {

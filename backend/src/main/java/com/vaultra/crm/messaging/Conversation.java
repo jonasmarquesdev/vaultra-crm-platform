@@ -86,7 +86,6 @@ public class Conversation extends TenantScopedEntity {
         registerMessage(preview, at);
         lastInboundAt = at;
         unreadCount++;
-        status = ConversationStatus.OPEN;
     }
 
     public void registerOutbound(String preview, Instant at) {
@@ -101,7 +100,9 @@ public class Conversation extends TenantScopedEntity {
         return lastInboundAt != null && lastInboundAt.isAfter(now.minusSeconds(24 * 60 * 60));
     }
 
+    /** Mensagem do contato ou da equipe: as duas reabrem a conversa encerrada. */
     private void registerMessage(String preview, Instant at) {
+        status = ConversationStatus.OPEN;
         if (lastMessageAt == null || !at.isBefore(lastMessageAt)) {
             lastMessageAt = at;
             lastMessagePreview = preview == null ? null

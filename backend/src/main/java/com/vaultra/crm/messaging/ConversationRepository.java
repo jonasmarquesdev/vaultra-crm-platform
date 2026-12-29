@@ -19,7 +19,8 @@ public interface ConversationRepository extends JpaRepository<Conversation, UUID
 
     /**
      * Para alterar a conversa: a linha fica bloqueada até o fim da transação. Sem isso, duas pessoas assumiriam ao
-     * responder juntas, e mensagens que chegam juntas contariam como uma só.
+     * responder juntas, mensagens que chegam juntas contariam como uma só, e a que chega enquanto alguém encerra a
+     * conversa ficaria escondida.
      */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select c from Conversation c where c.id = :id and c.tenantId = :tenantId")
