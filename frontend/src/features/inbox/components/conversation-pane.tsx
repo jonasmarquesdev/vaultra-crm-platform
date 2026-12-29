@@ -164,11 +164,11 @@ export function ConversationPane({ conversation }: { conversation: ConversationS
   const oldest = messages?.[0];
 
   return (
-    <div className="flex min-h-0 flex-col">
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b px-4 py-3">
-        <div className="flex min-w-0 flex-1 basis-28 items-center gap-3 sm:basis-48">
+    <div className="@container flex min-h-0 flex-col">
+      <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-b px-4 py-3">
+        <div className="flex min-w-0 flex-1 basis-28 items-center gap-3 @md:basis-48">
           <PersonAvatar
-            className="size-10 max-sm:hidden"
+            className="size-10 @max-md:hidden"
             name={conversation.contactName}
             seed={conversation.lead?.id ?? conversation.contactPhone}
           />
@@ -183,7 +183,7 @@ export function ConversationPane({ conversation }: { conversation: ConversationS
             />
           </div>
         </div>
-        <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+        <div className="flex min-w-0 items-center gap-2 @md:gap-3">
           <ConversationAssignee key={conversation.id} conversation={conversation} />
           {conversation.lead && (
             <Button asChild variant="outline">

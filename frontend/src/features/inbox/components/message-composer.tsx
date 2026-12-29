@@ -116,8 +116,8 @@ function TemplateComposer({ conversationId }: { conversationId: string }) {
       <Alert>
         <InfoIcon />
         <AlertDescription>
-          Fora da janela de 24h desde a última mensagem do cliente, o WhatsApp só permite enviar templates
-          aprovados pela Meta.
+          Fora da janela de 24h<span className="@max-md:hidden"> desde a última mensagem do cliente</span>, o
+          WhatsApp só aceita templates aprovados pela Meta.
         </AlertDescription>
       </Alert>
       <div className="flex flex-wrap items-end gap-2">
@@ -125,7 +125,7 @@ function TemplateComposer({ conversationId }: { conversationId: string }) {
           control={form.control}
           name="templateName"
           render={({ field, fieldState }) => (
-            <Field data-invalid={fieldState.invalid} className="min-w-48 flex-1">
+            <Field data-invalid={fieldState.invalid} className="min-w-[min(12rem,100%)] flex-1">
               <FieldLabel htmlFor="template-name">Template</FieldLabel>
               <Input {...field} id="template-name" placeholder="ex.: retomada_atendimento" />
               <FieldError errors={[fieldState.error]} />
@@ -153,8 +153,9 @@ function TemplateComposer({ conversationId }: { conversationId: string }) {
 }
 
 export function MessageComposer({ conversation }: { conversation: ConversationSummary }) {
+  // Em tela baixa, a área de envio rola em vez de passar do painel e esconder o botão.
   return (
-    <div className="border-t p-3">
+    <div className="overflow-y-auto border-t p-3">
       {!conversation.assignee && (
         <p className="mb-2 text-xs text-muted-foreground">
           Quem responder primeiro fica responsável pela conversa{conversation.lead && " e pelo lead"}.

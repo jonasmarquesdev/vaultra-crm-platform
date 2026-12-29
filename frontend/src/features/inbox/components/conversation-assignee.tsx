@@ -15,8 +15,8 @@ import { assignConversation, upsertConversation } from "../api";
 const UNASSIGNED = "Sem responsável";
 
 /**
- * Responsável pela conversa. O administrador pode trocar; os demais só veem quem é. No celular fica só o avatar, para o
- * cabeçalho caber em uma linha.
+ * Responsável pela conversa. O administrador pode trocar; os demais só veem quem é. No painel estreito fica só o avatar,
+ * para o cabeçalho caber em uma linha.
  */
 export function ConversationAssignee({ conversation }: { conversation: ConversationSummary }) {
   const { isAdmin } = useSession();
@@ -36,7 +36,7 @@ export function ConversationAssignee({ conversation }: { conversation: Conversat
       <div className="flex items-center gap-1.5 text-sm whitespace-nowrap" title="Responsável pela conversa">
         <span className="sr-only">Responsável: </span>
         <PersonAvatar name={assignee?.name} seed={assignee?.id} size="sm" />
-        <span className={cn("max-sm:sr-only", !assignee && "text-muted-foreground")}>{assignee?.name ?? UNASSIGNED}</span>
+        <span className={cn("@max-md:sr-only", !assignee && "text-muted-foreground")}>{assignee?.name ?? UNASSIGNED}</span>
       </div>
     );
   }
@@ -48,7 +48,7 @@ export function ConversationAssignee({ conversation }: { conversation: Conversat
       placeholder={UNASSIGNED}
       disabled={assign.isPending}
       ariaLabel="Responsável pela conversa"
-      className="max-w-full max-sm:[&_[data-slot=select-value]>span:last-child]:sr-only"
+      className="max-w-full @max-md:[&_[data-slot=select-value]>span:last-child]:sr-only"
       withAvatar
     />
   );
