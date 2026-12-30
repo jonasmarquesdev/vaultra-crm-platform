@@ -19,6 +19,8 @@ public interface ConversationRepository extends JpaRepository<Conversation, UUID
     @EntityGraph(attributePaths = {"lead", "channel", "assignee"})
     Optional<Conversation> findByIdAndTenantId(UUID id, UUID tenantId);
 
+    boolean existsByIdAndTenantId(UUID id, UUID tenantId);
+
     /**
      * Para alterar a conversa: a linha fica bloqueada até o fim da transação. Sem isso, duas pessoas assumiriam ao
      * responder juntas, mensagens que chegam juntas contariam como uma só, e a que chega enquanto alguém encerra a

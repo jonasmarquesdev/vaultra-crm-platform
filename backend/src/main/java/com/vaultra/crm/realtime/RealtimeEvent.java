@@ -15,6 +15,8 @@ public record RealtimeEvent(UUID tenantId, UUID recipientId, String name, Object
     public static final String MESSAGE_CREATED = "message.created";
     public static final String MESSAGE_STATUS = "message.status";
     public static final String CONVERSATION_UPDATED = "conversation.updated";
+    /** Quem está com a conversa aberta e quem está digitando. Só para quem também está nela. */
+    public static final String CONVERSATION_PRESENCE = "conversation.presence";
     /** Interação registrada ou excluída no histórico de um lead/cliente. */
     public static final String INTERACTION_UPDATED = "interaction.updated";
     /** Tarefa/follow-up criada, alterada, concluída, reaberta ou excluída. */

@@ -20,7 +20,7 @@ public class RealtimeController {
     /**
      * Stream SSE com eventos da empresa ({@code message.created}, {@code conversation.updated},
      * {@code lead.updated}...; a lista está em {@link RealtimeEvent}) e os endereçados só a quem está conectado
-     * ({@code notification.created}).
+     * ({@code notification.created}, {@code conversation.presence}).
      * O cliente se reconecta automaticamente quando a conexão expira.
      */
     @GetMapping(value = "/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)

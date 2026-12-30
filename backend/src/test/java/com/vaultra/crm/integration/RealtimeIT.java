@@ -1,6 +1,7 @@
 package com.vaultra.crm.integration;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.vaultra.crm.integration.support.Api.Response;
 import com.vaultra.crm.integration.support.IntegrationTest;
 import com.vaultra.crm.integration.support.Session;
 import com.vaultra.crm.user.Role;
@@ -133,6 +134,87 @@ class RealtimeIT extends IntegrationTest {
 
             assertThat(other.nextEvent(Duration.ofMillis(800))).as("evento vazou para outra empresa").isNull();
         }
+    }
+
+    @Test
+    void presencaChegaSoAQuemEstaNaMesmaConversa() throws Exception {
+        Session admin = registerActiveTenant();
+        Session ana = createMember(admin, Role.VENDEDOR);
+        Session bruno = createMember(admin, Role.ATENDENTE);
+        Session otherTenant = registerActiveTenant();
+        api.put("/api/settings/whatsapp", Map.of("phoneNumberId", uniqueId("pn"), "accessToken", "EAAG-presenca"),
+                admin.accessToken());
+        String conversation = startConversation(admin);
+        String otherConversation = startConversation(admin);
+
+        assertThat(enter(otherTenant, conversation, "aba", false).status()).isEqualTo(404);
+        assertThat(enter(ana, conversation, " ", false).status()).isEqualTo(400);
+
+        try (SseConnection anaStream = SseConnection.open(this, ana);
+             SseConnection brunoStream = SseConnection.open(this, bruno);
+             SseConnection adminStream = SseConnection.open(this, admin);
+             SseConnection otherStream = SseConnection.open(this, otherTenant)) {
+            for (SseConnection connection : List.of(anaStream, brunoStream, adminStream, otherStream)) {
+                assertThat(connection.nextEvent(Duration.ofSeconds(5))).isEqualTo(new SseEvent("ready", "ok"));
+            }
+
+            assertViewers(enter(ana, conversation, "aba", false).body(), conversation, ana.userId(), false);
+            // Quem entra recebe na resposta quem já estava; quem estava recebe o evento.
+            JsonNode entered = enter(bruno, conversation, "aba", false).body();
+            assertThat(entered.path("viewers").findValuesAsText("id"))
+                    .containsExactly(ana.userId().toString(), bruno.userId().toString());
+            JsonNode joined = presence(anaStream);
+            assertThat(joined.path("viewers")).isEqualTo(entered.path("viewers"));
+            assertThat(entered.path("version").asLong()).isGreaterThan(joined.path("version").asLong());
+
+            // Renovar o aviso sem mudança não gera evento; o próximo que chega já é o de quem começou a digitar.
+            enter(bruno, conversation, "aba", false);
+            enter(bruno, conversation, "aba", true);
+            assertThat(presence(anaStream).path("viewers").get(1).path("typing").asBoolean()).isTrue();
+
+            // Trocar de conversa tira a pessoa da anterior, e o aviso de saída atrasado não a tira da nova.
+            enter(bruno, otherConversation, "aba", false);
+            assertViewers(presence(anaStream), conversation, ana.userId(), false);
+            assertThat(leave(bruno, conversation, "aba").status()).isEqualTo(204);
+            assertThat(enter(ana, otherConversation, "outra-aba", false).body().path("viewers")).hasSize(2);
+            assertThat(presence(brunoStream).path("viewers")).hasSize(2);
+
+            leave(ana, otherConversation, "outra-aba");
+            assertViewers(presence(brunoStream), otherConversation, bruno.userId(), false);
+
+            for (SseConnection connection : List.of(anaStream, brunoStream, adminStream, otherStream)) {
+                assertThat(connection.nextEvent(Duration.ofMillis(300))).as("presença fora da conversa").isNull();
+            }
+        }
+    }
+
+    private String startConversation(Session admin) {
+        UUID lead = createLead(admin, "Contato", uniquePhone());
+        return api.post("/api/conversations", Map.of("leadId", lead), admin.accessToken()).text("id");
+    }
+
+    private Response enter(Session session, String conversationId, String tabId, boolean typing) {
+        return api.put("/api/conversations/" + conversationId + "/presence", Map.of("tabId", tabId, "typing", typing),
+                session.accessToken());
+    }
+
+    private Response leave(Session session, String conversationId, String tabId) {
+        return api.delete("/api/conversations/" + conversationId + "/presence/" + tabId, session.accessToken());
+    }
+
+    private JsonNode presence(SseConnection connection) throws Exception {
+        SseEvent event = connection.nextEvent(Duration.ofSeconds(5));
+        assertThat(event).isNotNull();
+        assertThat(event.name()).isEqualTo("conversation.presence");
+        return mapper.readTree(event.data());
+    }
+
+    private void assertViewers(JsonNode presence, String conversationId, UUID onlyViewer, boolean typing) {
+        assertThat(presence.path("conversationId").asText()).isEqualTo(conversationId);
+        assertThat(presence.path("viewers")).hasSize(1);
+        assertThat(presence.path("viewers").get(0).path("id").asText()).isEqualTo(onlyViewer.toString());
+        assertThat(presence.path("viewers").get(0).path("name").asText()).isNotBlank();
+        assertThat(presence.path("viewers").get(0).path("typing").asBoolean()).isEqualTo(typing);
     }
 
     private void assertLeadUpdated(SseConnection connection, UUID lead) throws Exception {
