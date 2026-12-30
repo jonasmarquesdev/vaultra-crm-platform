@@ -1,5 +1,6 @@
 package com.vaultra.crm.tenant;
 
+import com.vaultra.crm.common.Location;
 import com.vaultra.crm.common.Uf;
 import com.vaultra.crm.common.domain.BaseEntity;
 import jakarta.persistence.Column;
@@ -89,10 +90,9 @@ public class Tenant extends BaseEntity {
         return state;
     }
 
-    /** Cidade e UF são preenchidas ou apagadas juntas. */
-    public void setLocation(String city, Uf state) {
-        this.city = city;
-        this.state = state;
+    public void setLocation(Location location) {
+        this.city = location.city();
+        this.state = location.state();
     }
 
     public String getTimezone() {

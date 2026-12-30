@@ -1,7 +1,7 @@
 package com.vaultra.crm.tenant;
 
+import com.vaultra.crm.common.Location;
 import com.vaultra.crm.common.Uf;
-import com.vaultra.crm.common.exception.BusinessException;
 import com.vaultra.crm.common.exception.NotFoundException;
 import com.vaultra.crm.security.AuthenticatedUser;
 import jakarta.validation.Valid;
@@ -32,13 +32,10 @@ public class CompanySettingsController {
     @PutMapping
     @Transactional
     public CompanyResponse save(AuthenticatedUser user, @Valid @RequestBody CompanyRequest request) {
-        String city = request.city() == null || request.city().isBlank() ? null : request.city().trim();
-        if ((city == null) != (request.state() == null)) {
-            throw new BusinessException("INCOMPLETE_LOCATION", "Informe a cidade e o estado, ou deixe os dois vazios");
-        }
+        Location location = new Location(request.city(), request.state());
         Tenant tenant = tenantRepository.findById(user.tenantId())
                 .orElseThrow(() -> new NotFoundException("Empresa"));
-        tenant.setLocation(city, request.state());
+        tenant.setLocation(location);
         return new CompanyResponse(tenant.getCity(), tenant.getState());
     }
 
