@@ -41,6 +41,7 @@ public final class LeadDtos {
     ) {
     }
 
+    /** @param lastContactAt última interação, mensagem do WhatsApp ou negócio ganho; nulo se nunca houve contato. */
     public record LeadResponse(
             UUID id,
             String name,
@@ -57,16 +58,17 @@ public final class LeadDtos {
             ClientType clientType,
             BigDecimal estimatedValue,
             LeadTimeframe timeframe,
+            Instant lastContactAt,
             Instant createdAt,
             Instant updatedAt
     ) {
 
-        public static LeadResponse of(Lead lead) {
+        public static LeadResponse of(Lead lead, Instant lastContactAt) {
             return new LeadResponse(lead.getId(), lead.getName(), lead.getPhone(), lead.getEmail(),
                     lead.getOccupation(), lead.getCity(), lead.getState(), lead.getSource(), lead.getStatus(),
                     lead.getNotes(), UserRef.of(lead.getOwner()), CatalogRef.of(lead.getInterest()),
-                    lead.getClientType(), lead.getEstimatedValue(), lead.getTimeframe(), lead.getCreatedAt(),
-                    lead.getUpdatedAt());
+                    lead.getClientType(), lead.getEstimatedValue(), lead.getTimeframe(), lastContactAt,
+                    lead.getCreatedAt(), lead.getUpdatedAt());
         }
     }
 

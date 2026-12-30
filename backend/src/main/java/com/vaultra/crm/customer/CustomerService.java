@@ -37,14 +37,14 @@ public class CustomerService {
     public static final int MAX_PAGE_SIZE = 100;
     private static final int UPCOMING_LIMIT = 10;
 
-    /** Base de todas as consultas. O último contato considera interações, mensagens do WhatsApp e o fechamento. */
+    /** Base de todas as consultas. O último contato é calculado por uma função do banco (V17), a mesma da lista de leads. */
     private static final String CUSTOMERS = """
             with customers as (
                 select l.id, l.name, l.phone, l.email, l.client_type, l.estimated_value, l.created_at,
                        l.owner_id, ow.name as owner_name,
                        l.interest_id, ci.name as interest_name, ci.active as interest_active,
                        won.customer_since, coalesce(won.won_value, 0) as won_value,
-                       greatest(ia.last_interaction, cv.last_message, won.customer_since) as last_contact_at
+                       app_lead_last_contact(l.tenant_id, l.id) as last_contact_at
                 from leads l
                 left join users ow on ow.id = l.owner_id
                 left join catalog_items ci on ci.id = l.interest_id
@@ -54,10 +54,6 @@ public class CustomerService {
                     from deals d
                     join pipeline_stages s on s.id = d.stage_id
                     where d.lead_id = l.id and s.type = 'WON') won on true
-                left join lateral (
-                    select max(i.occurred_at) as last_interaction from interactions i where i.lead_id = l.id) ia on true
-                left join lateral (
-                    select max(c.last_message_at) as last_message from conversations c where c.lead_id = l.id) cv on true
                 where l.tenant_id = :tenant
                   and (l.status = 'CUSTOMER' or won.won_deals > 0)
                   %s

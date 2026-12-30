@@ -2,6 +2,7 @@ package com.vaultra.crm.lead;
 
 import com.vaultra.crm.common.PhoneNumbers;
 import com.vaultra.crm.security.AuthenticatedUser;
+import jakarta.persistence.criteria.Expression;
 import jakarta.persistence.criteria.JoinType;
 import jakarta.persistence.criteria.Predicate;
 import org.springframework.data.jpa.domain.Specification;
@@ -45,6 +46,20 @@ final class LeadSpecifications {
 
     static Specification<Lead> ownedBy(UUID ownerId) {
         return ownerId == null ? null : (root, query, cb) -> cb.equal(root.get("owner").get("id"), ownerId);
+    }
+
+    /**
+     * Ordena pelo último contato. Quem nunca teve contato entra pela data de cadastro, como em Clientes: conta há quanto
+     * tempo a pessoa espera.
+     */
+    static Specification<Lead> orderedByLastContact(boolean ascending) {
+        return (root, query, cb) -> {
+            Expression<Instant> lastContact = cb.function("app_lead_last_contact", Instant.class,
+                    root.get("tenantId"), root.get("id"));
+            Expression<Instant> since = cb.coalesce(lastContact, root.get("createdAt"));
+            query.orderBy(ascending ? cb.asc(since) : cb.desc(since), cb.asc(root.get("id")));
+            return null;
+        };
     }
 
     /**

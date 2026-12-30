@@ -94,6 +94,53 @@ class CustomerIT extends IntegrationTest {
     }
 
     @Test
+    void ultimoContatoEhOMesmoEmLeadsEEmClientes() {
+        Session admin = registerActiveTenant();
+        Instant agora = Instant.now();
+        UUID cliente = createLead(admin, "Cliente", null);
+        backdateClosing(winDeal(admin, cliente, 100), Duration.ofDays(20));
+        Instant fechamento = agora.minus(Duration.ofDays(20));
+        assertLastContact(admin, cliente, fechamento);
+
+        registerCall(admin, cliente, agora.minus(Duration.ofDays(30)));
+        assertLastContact(admin, cliente, fechamento);
+        registerCall(admin, cliente, agora.minus(Duration.ofDays(10)));
+        assertLastContact(admin, cliente, agora.minus(Duration.ofDays(10)));
+        insertWhatsAppMessage(admin.tenantId(), cliente, "Oi", agora.minus(Duration.ofDays(5)));
+        assertLastContact(admin, cliente, agora.minus(Duration.ofDays(5)));
+    }
+
+    @Test
+    void listaDeLeadsOrdenaPeloUltimoContatoOuPeloCadastro() {
+        Session admin = registerActiveTenant();
+        Session seller = createMember(admin, Role.VENDEDOR);
+        Instant agora = Instant.now();
+        UUID semContato = createLead(admin, "Cadastrado há 8 dias, sem contato", null);
+        UUID ligacao = createLead(seller, "Ligação há 12 dias", null);
+        UUID mensagem = createLead(seller, "Mensagem há 3 dias", null);
+        createLead(registerActiveTenant(), "De outra empresa", null);
+        jdbc.sql("update leads set created_at = :at where id in (:ids)")
+                .param("at", Timestamp.from(agora.minus(Duration.ofDays(40)))).param("ids", List.of(ligacao, mensagem))
+                .update();
+        jdbc.sql("update leads set created_at = :at where id = :id")
+                .param("at", Timestamp.from(agora.minus(Duration.ofDays(8)))).param("id", semContato).update();
+        registerCall(seller, ligacao, agora.minus(Duration.ofDays(12)));
+        insertWhatsAppMessage(admin.tenantId(), mensagem, "Oi", agora.minus(Duration.ofDays(3)));
+
+        Response oldestFirst = api.get("/api/leads?sort=lastContactAt,asc", admin.accessToken());
+        assertThat(names(oldestFirst)).containsExactly("Ligação há 12 dias", "Cadastrado há 8 dias, sem contato",
+                "Mensagem há 3 dias");
+        assertThat(oldestFirst.body().path("content").get(1).path("lastContactAt").isNull()).isTrue();
+
+        Response secondPage = api.get("/api/leads?sort=lastContactAt,desc&size=2&page=1", admin.accessToken());
+        assertThat(names(secondPage)).containsExactly("Ligação há 12 dias");
+        assertThat(secondPage.body().path("totalElements").asLong()).isEqualTo(3);
+
+        assertThat(names(api.get("/api/leads?sort=lastContactAt,desc&search=dias&searchInterest=true",
+                seller.accessToken()))).containsExactly("Mensagem há 3 dias", "Ligação há 12 dias");
+    }
+
+    @Test
     void tarefaRecorrenteGeraAProximaOcorrenciaUmaVezSo() {
         Session admin = registerActiveTenant();
         UUID cliente = createLead(admin, "Cliente Revisão", null);
@@ -173,6 +220,22 @@ class CustomerIT extends IntegrationTest {
     }
 
     // ---------------------------------------------------------------- apoio
+
+    private void assertLastContact(Session session, UUID leadId, Instant expected) {
+        JsonNode customer = api.get("/api/customers", session.accessToken()).body().path("content").get(0);
+        JsonNode listed = api.get("/api/leads", session.accessToken()).body().path("content").get(0);
+        JsonNode lead = api.get("/api/leads/" + leadId, session.accessToken()).body();
+
+        assertThat(Instant.parse(lead.path("lastContactAt").asText())).isCloseTo(expected, within());
+        assertThat(listed.path("lastContactAt")).isEqualTo(lead.path("lastContactAt"));
+        assertThat(customer.path("lastContactAt")).isEqualTo(lead.path("lastContactAt"));
+    }
+
+    private void registerCall(Session session, UUID leadId, Instant at) {
+        Response response = api.post("/api/leads/" + leadId + "/interactions", Map.of("type", "CALL", "summary", "Ligação",
+                "occurredAt", at.toString()), session.accessToken());
+        assertThat(response.status()).as(response.toString()).isEqualTo(201);
+    }
 
     /** Cria uma oportunidade já na etapa "Fechado Ganho" e devolve o id. */
     private String winDeal(Session session, UUID leadId, int value) {

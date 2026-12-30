@@ -11,6 +11,7 @@ import com.vaultra.crm.lead.LeadDtos.LeadChange;
 import com.vaultra.crm.lead.LeadDtos.LeadRequest;
 import com.vaultra.crm.lead.LeadDtos.LeadResponse;
 import com.vaultra.crm.lead.LeadDtos.LeadSummary;
+import com.vaultra.crm.lead.LeadRepository.LastContact;
 import com.vaultra.crm.notification.NotificationContent;
 import com.vaultra.crm.notification.NotificationService;
 import com.vaultra.crm.notification.NotificationType;
@@ -19,7 +20,10 @@ import com.vaultra.crm.security.AuthenticatedUser;
 import com.vaultra.crm.user.MembershipRepository;
 import com.vaultra.crm.user.User;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -27,13 +31,18 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @Service
 public class LeadService {
 
     private static final Duration NEW_LEAD_PERIOD = Duration.ofDays(30);
+    /** O campo da resposta, que não é uma coluna do lead. */
+    private static final String SORT_BY_LAST_CONTACT = "lastContactAt";
 
     private final LeadRepository leadRepository;
     private final MembershipRepository membershipRepository;
@@ -63,7 +72,14 @@ public class LeadService {
                 LeadSpecifications.hasSource(source),
                 LeadSpecifications.ownedBy(ownerId),
                 LeadSpecifications.hasInterest(interestId));
-        return PageResponse.of(leadRepository.findAll(spec, pageable), LeadResponse::of);
+        Sort.Order byLastContact = pageable.getSort().getOrderFor(SORT_BY_LAST_CONTACT);
+        if (byLastContact != null) {
+            spec = spec.and(LeadSpecifications.orderedByLastContact(byLastContact.isAscending()));
+            pageable = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize());
+        }
+        Page<Lead> page = leadRepository.findAll(spec, pageable);
+        Map<UUID, Instant> lastContacts = lastContacts(page.getContent());
+        return PageResponse.of(page, lead -> LeadResponse.of(lead, lastContacts.get(lead.getId())));
     }
 
     @Transactional(readOnly = true)
@@ -76,7 +92,7 @@ public class LeadService {
 
     @Transactional(readOnly = true)
     public LeadResponse get(AuthenticatedUser user, UUID leadId) {
-        return LeadResponse.of(loadAccessible(user, leadId));
+        return toResponse(loadAccessible(user, leadId));
     }
 
     @Transactional
@@ -90,7 +106,7 @@ public class LeadService {
         leadRepository.save(lead);
         notifyAssignment(user, lead);
         publishChange(lead);
-        return LeadResponse.of(lead);
+        return LeadResponse.of(lead, null);
     }
 
     @Transactional
@@ -105,7 +121,7 @@ public class LeadService {
             events.publishEvent(new LeadOwnerChanged(lead));
         }
         publishChange(lead);
-        return LeadResponse.of(lead);
+        return toResponse(lead);
     }
 
     /** Usado pelo atendimento, que já conferiu a permissão e avisa a pessoa pela conversa. */
@@ -144,6 +160,17 @@ public class LeadService {
             throw new NotFoundException("Lead");
         }
         return lead;
+    }
+
+    private LeadResponse toResponse(Lead lead) {
+        return LeadResponse.of(lead, lastContacts(List.of(lead)).get(lead.getId()));
+    }
+
+    /** Só os leads que já tiveram contato. */
+    private Map<UUID, Instant> lastContacts(List<Lead> leads) {
+        return leadRepository.findLastContacts(leads.stream().map(Lead::getId).toList()).stream()
+                .filter(contact -> contact.getAt() != null)
+                .collect(Collectors.toMap(LastContact::getLeadId, LastContact::getAt));
     }
 
     /** Quem assume o próprio lead não é avisado: o {@code NotificationService} ignora o autor da ação. */

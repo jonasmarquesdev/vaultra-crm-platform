@@ -34,7 +34,8 @@ public class LeadController {
     }
 
     /**
-     * Exemplo: {@code GET /api/leads?search=ana&status=NEW&interestId=<uuid>&page=0&size=20&sort=createdAt,desc}.
+     * Exemplo: {@code GET /api/leads?search=ana&status=NEW&interestId=<uuid>&page=0&size=20&sort=createdAt,desc}. Além dos
+     * campos do lead, {@code sort} aceita {@code lastContactAt}.
      *
      * @param searchInterest se {@code search} também procura no nome do interesse. Fica desligado para quem escolhe um
      *                       lead pelo nome: "Pat" traria todos os de "Planejamento patrimonial" na frente da Patrícia.
