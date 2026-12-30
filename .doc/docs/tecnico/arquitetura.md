@@ -186,6 +186,9 @@ Esta seção trata da integração; as regras do atendimento estão em
 - Recebimento: o HMAC `X-Hub-Signature-256` é validado; a mensagem é idempotente pelo `wamid`; a conversa
   (uma por contato) é criada; o contato é vinculado a um lead pelo telefone ou vira um lead novo com origem
   `WHATSAPP` e sem responsável.
+- Toda alteração de uma conversa (mensagem recebida, envio, leitura, responsável, encerrar e reabrir) bloqueia a linha
+  dela no banco até o fim da transação. Mensagens que chegam juntas contam todas como não lidas, e a que chega no
+  instante em que alguém encerra reabre a conversa.
 - Envio: `WhatsAppGateway` (porta) → `WhatsAppCloudApiGateway` (implementação). A mensagem é gravada como
   `PENDING`, enviada fora da transação e marcada como `SENT` ou `FAILED`. Os status `delivered` e `read`
   chegam pelo webhook e nunca fazem o status regredir.
@@ -230,7 +233,7 @@ erDiagram
 | `deals` | tenant_id, lead_id, stage_id, owner_id, title, value, expected_close_date, closed_at |
 | `follow_ups` | tenant_id, assignee_id, lead_id, deal_id, title, description, due_at, status, completed_at, reminded_due_at (prazo já avisado) |
 | `whatsapp_channels` | tenant_id (único), phone_number_id (único), access_token_encrypted, active |
-| `conversations` | tenant_id, channel_id, lead_id, assignee_id, contact_wa_id (único por tenant), last_message_at, last_inbound_at, unread_count |
+| `conversations` | tenant_id, channel_id, lead_id, assignee_id, contact_wa_id (único por tenant), status, last_message_at, last_inbound_at, unread_count |
 | `messages` | tenant_id, conversation_id, direction, type, body, external_id (`wamid`, único), status, sent_by_id, occurred_at |
 | `notifications` | tenant_id, recipient_id, type, subject, detail, amount, lead_id, deal_id, follow_up_id, conversation_id, occurred_at, read_at |
 | `stripe_events` | id do evento (PK), type, processed_at |

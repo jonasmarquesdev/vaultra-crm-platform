@@ -143,6 +143,7 @@ Matriz por módulo. Nas linhas abaixo, "enxerga" quer dizer o que o perfil conse
 | [Catálogo de serviços](./catalogo-de-servicos.md) | Ver itens ativos e inativos | Sim | Sim |
 | Catálogo de serviços | Criar, editar, ativar, desativar e reordenar | Sim | Não |
 | [Atendimento](./atendimento-whatsapp.md) | Ver todas as conversas, responder e abrir | Sim | Sim |
+| Atendimento | Encerrar e reabrir qualquer conversa | Sim | Sim |
 | Atendimento | Iniciar conversa a partir de um lead | Qualquer lead | Leads que enxerga |
 | Atendimento | Trocar o responsável pela conversa e pelo lead | Qualquer membro ativo | Não; assume ao responder primeiro |
 | Configurações › Empresa | Alterar a cidade e o estado | Sim | Não; vê a cidade na barra lateral |

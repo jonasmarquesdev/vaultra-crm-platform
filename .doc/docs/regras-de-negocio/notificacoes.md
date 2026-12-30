@@ -28,7 +28,7 @@ O sino no topo do app avisa do que pede a atenção da pessoa. Cada usuário tem
 - Ninguém é avisado do que fez. O administrador que ganha um negócio não recebe o aviso, mas os outros administradores recebem. Quem cadastra ou assume um lead para si também não é avisado, nem quem assume uma conversa respondendo.
 - O lead e a conversa mudam de responsável juntos, mas sai um aviso só: o do lugar em que a troca foi feita.
 - Um contato novo que vira lead gera um aviso só, e não um de lead e outro de conversa.
-- As mensagens seguintes de uma conversa não geram notificação. Para elas existe o contador do [Atendimento](./atendimento-whatsapp.md) no menu.
+- As mensagens seguintes de uma conversa não geram notificação, nem quando reabrem uma conversa encerrada. Para elas existe o contador do [Atendimento](./atendimento-whatsapp.md) no menu.
 - Quando a mensagem falha na hora do envio, quem enviou não é avisado pelo sino, porque a tela já mostra o erro; se o responsável for outra pessoa, ele é avisado. Quando a recusa do WhatsApp chega depois, o responsável é avisado, mesmo que ele tenha enviado.
 - Negócio ganho e pagamento recusado avisam só na mudança: editar uma oportunidade já ganha ou receber outro aviso da mesma cobrança não repete a notificação.
 - A saída da equipe avisa só quando a própria pessoa sai. Desativar alguém na tela Equipe não gera notificação, nem para os outros administradores.

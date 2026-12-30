@@ -12,15 +12,16 @@ A tela Atendimento é a caixa de entrada do WhatsApp Business da empresa. Ela re
 
 - A caixa é da empresa, não de cada usuário. Todas as conversas aparecem para todos os perfis (Administrador, Vendedor e Atendente), seja quem for o responsável por elas.
 - Cada contato tem uma única conversa na empresa, com todo o histórico. Um mesmo número nunca abre duas conversas.
-- A lista mostra primeiro a conversa com a mensagem mais recente.
+- A lista é dividida em abas: Abertas, Minhas e Resolvidas (ver [Abas, encerrar e reabrir](#abas-encerrar-e-reabrir)).
+- A lista mostra primeiro a conversa com a mensagem mais recente. Ela traz 50 por vez, e o botão "Carregar mais conversas" traz as seguintes.
 - Cada item da lista mostra o nome do contato, a prévia e o horário da última mensagem e quantas mensagens não foram lidas. O horário é a hora, se foi hoje ("09:41"), "Ontem", o dia da semana até seis dias atrás ("Seg") ou a data. Passar o mouse mostra a data e a hora completas.
 - O item Atendimento do menu mostra, em qualquer tela, quantas **conversas** têm mensagem não lida (não o total de mensagens). O número é o mesmo para toda a equipe e muda em tempo real quando chega mensagem ou alguém abre a conversa.
 - O nome do contato vem do perfil do WhatsApp ou, nas conversas iniciadas pelo CRM, do nome do lead. Sem nome, a lista mostra o telefone.
 - O telefone aparece mascarado na lista e no topo da conversa, onde um botão mostra o número completo (ver [Leads](./leads.md#telefone-mascarado)).
-- A busca procura no nome do contato e no telefone, que pode ser digitado com ou sem formatação: "(21) 97777" e "2197777" encontram o mesmo contato.
+- A busca procura no nome do contato e no telefone, que pode ser digitado com ou sem formatação: "(21) 97777" e "2197777" encontram o mesmo contato. Ela olha só a aba aberta; a [busca global](./busca-global.md), no topo do app, olha todas as conversas.
 - Ao abrir uma conversa, aparecem as 50 mensagens mais recentes. O botão "Carregar mensagens anteriores" traz as anteriores.
 - As mensagens são separadas por dia: "Hoje", "Ontem" ou a data.
-- Quando a conversa tem lead, o botão "Ver lead", no topo, abre os detalhes dele.
+- Quando a conversa tem lead, o botão "Ver lead", no topo, abre os detalhes dele. Em tela estreita, ele fica no menu "..." ao lado do responsável, junto com Encerrar e Reabrir.
 - Mensagens novas e mudanças de status aparecem em tempo real para toda a equipe. O selo no topo da tela mostra a conexão: Tempo real, Conectando... ou Desconectado.
 - Cada mensagem enviada registra quem a enviou. O nome dessa pessoa aparece acima do balão, uma vez só quando ela manda várias seguidas no mesmo dia.
 - As mensagens de uma conversa vinculada a um lead também aparecem no histórico desse lead (ver [Clientes e pós-venda](./clientes-e-pos-venda.md)).
@@ -42,7 +43,27 @@ O responsável diz quem cuida do contato e recebe os avisos da conversa. Ele nã
 - Não dá para tirar o responsável e voltar para "Sem responsável".
 - Quem sai da equipe continua como responsável e aparece para o administrador como "Nome (fora da equipe)". Responder a essa conversa não muda o responsável; o administrador precisa passá-la a outra pessoa.
 - Se o lead for excluído, a conversa mantém o responsável que tinha. A partir daí, a troca vale só para ela.
-- No celular, o topo mostra só o avatar do responsável.
+- Em tela estreita, o topo mostra só o avatar do responsável.
+
+## Abas, encerrar e reabrir
+
+| Aba | O que mostra |
+|---|---|
+| Abertas | Todas as conversas em andamento, da equipe toda. É a aba em que a tela abre |
+| Minhas | As abertas em que você é o responsável |
+| Resolvidas | Todas as encerradas, da equipe toda |
+
+- Abertas e Minhas mostram quantas conversas têm. O número e a lista mudam em tempo real. Resolvidas não mostra número, porque só cresce.
+- Encerrar tira a conversa de Abertas e a leva para Resolvidas. Nada é apagado: o histórico, o lead e o responsável continuam os mesmos, e o cliente não é avisado.
+- Todos os perfis podem encerrar e reabrir qualquer conversa, não só as próprias.
+- **Conversa com mensagem não lida não pode ser encerrada**: "Há mensagem não lida nesta conversa. Leia antes de encerrar." Sem isso, uma mensagem que chegasse na hora de encerrar sumiria da lista de abertas sem ninguém ver.
+- A conversa encerrada volta para Abertas, com o mesmo responsável, quando:
+  - o contato escreve;
+  - alguém da equipe envia uma mensagem (a tela avisa: "Conversa encerrada. Ao enviar mensagem, ela reabre."), mesmo que o WhatsApp a recuse;
+  - alguém clica em "Reabrir".
+- A volta de um contato não gera aviso no sino. Ela aparece no contador do menu, como toda mensagem não lida (ver [Notificações](./notificacoes.md)).
+- Depois de encerrada, a conversa continua aberta na tela de quem a está vendo, com o botão "Reabrir".
+- Um link para a conversa, como o da busca global, o do sino ou o "Abrir conversa" do lead, abre a conversa mesmo que ela esteja encerrada. Abrir não reabre.
 
 ## Mensagem de um número novo
 
@@ -51,7 +72,7 @@ flowchart TD
     A["Cliente envia mensagem para o número da empresa"] --> B{"Número configurado em uma empresa e canal ativo?"}
     B -->|não| X["Mensagem descartada"]
     B -->|sim| C{"Já existe conversa com esse contato?"}
-    C -->|sim| G["Mensagem entra na conversa"]
+    C -->|sim| G["Mensagem entra na conversa, que reabre se estava encerrada"]
     C -->|não| D{"Existe lead da empresa com o mesmo telefone?"}
     D -->|sim| E["Nova conversa vinculada ao lead mais antigo com esse telefone, com o responsável dele"]
     D -->|não| F["Novo lead: origem WhatsApp, status Novo, sem responsável"]
@@ -63,7 +84,7 @@ flowchart TD
 
 - O CRM identifica a empresa pelo número que recebeu a mensagem.
 - Se esse número não estiver configurado em nenhuma empresa, ou se o canal estiver desativado, a mensagem é descartada. Ela não fica guardada para depois.
-- Se já existe conversa com o contato, a mensagem entra nessa conversa.
+- Se já existe conversa com o contato, a mensagem entra nessa conversa. Se ela estava encerrada, reabre.
 - Se não existe, o CRM cria a conversa e a vincula a um lead:
   - primeiro procura um lead da empresa com exatamente o mesmo telefone. Se houver mais de um, usa o mais antigo;
   - se não encontrar, cria um lead com o nome do perfil do WhatsApp (ou com o telefone precedido de "+", quando não há nome), origem WhatsApp (`WHATSAPP`), status Novo (`NEW`) e sem responsável.
@@ -100,7 +121,7 @@ flowchart TD
 - Dentro da janela, a tela oferece o campo de texto livre, com até 4.096 caracteres. Enter envia e Shift+Enter quebra a linha.
 - Enquanto uma mensagem está sendo enviada, apertar Enter de novo não a repete. Se o CRM não conseguir enviar, o texto continua no campo. Se quem recusar for o WhatsApp, a mensagem entra no histórico como Falhou.
 - Fora da janela, só é possível enviar template aprovado. Texto livre é recusado com "Fora da janela de 24h do WhatsApp: envie um template aprovado para retomar a conversa".
-- A tela troca o campo de envio sozinha. Fora da janela, ela mostra o formulário de template com o aviso "Fora da janela de 24h desde a última mensagem do cliente, o WhatsApp só permite enviar templates aprovados pela Meta."
+- A tela troca o campo de envio sozinha. Fora da janela, ela mostra o formulário de template com o aviso "Fora da janela de 24h desde a última mensagem do cliente, o WhatsApp só aceita templates aprovados pela Meta."
 - O CRM confere a janela no momento do envio. Se a janela fechar com a conversa aberta na tela, o texto é recusado, mesmo que o campo de texto ainda apareça.
 - Para enviar um template, o usuário digita o nome do template aprovado na Meta (letras minúsculas, números e _) e o idioma (padrão `pt_BR`).
 - O template é enviado sem variáveis.
@@ -183,6 +204,7 @@ flowchart TD
 | Abrir conversa (zera as não lidas) | Sim | Sim | Sim |
 | Assumir a conversa e o lead, respondendo primeiro | Sim | Sim | Sim |
 | Trocar o responsável pela conversa | Sim | Não | Não |
+| Encerrar e reabrir qualquer conversa | Sim | Sim | Sim |
 | Iniciar conversa a partir de um lead | Qualquer lead | Leads próprios e sem responsável | Leads próprios e sem responsável |
 | Abrir o lead vinculado à conversa | Sempre | Só se o lead for próprio ou sem responsável | Só se o lead for próprio ou sem responsável |
 | Ver e alterar a configuração do número | Sim | Não | Não |
@@ -194,9 +216,10 @@ Os perfis e a matriz completa por módulo estão em [Equipe, perfis e acesso](./
 - Mídia: o CRM não baixa nem exibe imagem, áudio, vídeo ou documento recebidos, e não envia mídia.
 - Templates: o nome é digitado à mão. Não há lista dos templates aprovados nem envio com variáveis.
 - Nono dígito: celulares brasileiros podem gerar lead e conversa duplicados (ver acima).
-- Não há filtro de conversas por não lidas ou por responsável.
+- Não há filtro de conversas por não lidas nem pelas de outro responsável. A aba Minhas mostra só as de quem está usando.
 - Conversa e lead não podem ter responsáveis diferentes (por exemplo, um atendente na conversa e um vendedor no lead).
-- Não é possível encerrar ou arquivar conversas. O status de conversa encerrada (`CLOSED`) existe no modelo de dados, mas nenhuma tela ou regra o usa.
+- Não fica registrado quem encerrou ou reabriu a conversa, nem quando.
+- A conversa não é encerrada sozinha por falta de resposta.
 - O contador de não lidas é único para a equipe. Não existe "não lida" por usuário nem "marcar como não lida".
 - Uma mensagem que falhou não pode ser reenviada. É preciso escrever de novo.
 - Só um número de WhatsApp por empresa.
@@ -213,9 +236,11 @@ Os perfis e a matriz completa por módulo estão em [Equipe, perfis e acesso](./
 
 ## Onde está no código
 
-- [ConversationService](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/messaging/ConversationService.java): caixa, histórico, envio, responsável, janela de 24 h, iniciar conversa e marcar como lida.
+- [ConversationService](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/messaging/ConversationService.java): caixa, histórico, envio, responsável, encerrar e reabrir, janela de 24 h, iniciar conversa e marcar como lida.
 - [Conversation](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/messaging/Conversation.java): uma conversa por contato, não lidas e cálculo da janela.
 - Responsável: coluna `assignee_id` em [V14__responsavel_pela_conversa.sql](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/resources/db/migration/V14__responsavel_pela_conversa.sql), `PUT /api/conversations/{id}/assignee` e [conversation-assignee.tsx](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/frontend/src/features/inbox/components/conversation-assignee.tsx).
+- Abas: `GET /api/conversations?filter=OPEN|MINE|CLOSED`, `GET /api/conversations/counts`, o índice de [V15__abas_do_atendimento.sql](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/resources/db/migration/V15__abas_do_atendimento.sql) e [conversation-list.tsx](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/frontend/src/features/inbox/components/conversation-list.tsx).
+- Encerrar e reabrir: `PATCH /api/conversations/{id}/close` e `/reopen`, e [conversation-actions.tsx](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/frontend/src/features/inbox/components/conversation-actions.tsx).
 - [Message](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/messaging/Message.java) e [MessageEnums](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/messaging/MessageEnums.java): tipos de mensagem e regras de status.
 - [ConversationDtos](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/messaging/ConversationDtos.java): validações do envio.
 - [WhatsAppWebhookService](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/messaging/whatsapp/WhatsAppWebhookService.java): mensagem recebida, vínculo com lead e status de entrega.
@@ -224,4 +249,4 @@ Os perfis e a matriz completa por módulo estão em [Equipe, perfis e acesso](./
 - Telas: [features/inbox](https://github.com/jonasmarquesdev/vaultra-crm-platform/tree/development/frontend/src/features/inbox) e [whatsapp-settings-form.tsx](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/frontend/src/features/settings/components/whatsapp-settings-form.tsx).
 - Testes: [WhatsAppIT](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/test/java/com/vaultra/crm/integration/WhatsAppIT.java) e [MessageStatusTest](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/test/java/com/vaultra/crm/messaging/MessageStatusTest.java).
 - Contador do menu: [NavigationController](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/navigation/NavigationController.java) (`GET /api/navigation/counts`), [app-sidebar.tsx](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/frontend/src/features/shell/components/app-sidebar.tsx) e [NavigationIT](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/test/java/com/vaultra/crm/integration/NavigationIT.java).
-- Códigos de erro (para devs): `OUTSIDE_SERVICE_WINDOW`, `WHATSAPP_NOT_CONFIGURED`, `LEAD_WITHOUT_PHONE`, `PHONE_NUMBER_IN_USE`, `ACCESS_TOKEN_REQUIRED`.
+- Códigos de erro (para devs): `OUTSIDE_SERVICE_WINDOW`, `WHATSAPP_NOT_CONFIGURED`, `CONVERSATION_HAS_UNREAD_MESSAGES`, `LEAD_WITHOUT_PHONE`, `PHONE_NUMBER_IN_USE`, `ACCESS_TOKEN_REQUIRED`.
