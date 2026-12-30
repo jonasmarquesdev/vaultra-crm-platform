@@ -65,3 +65,22 @@ export function ConversationPresence({ colleagues, compact }: { colleagues: Conv
     </div>
   );
 }
+
+/** Fica no fim do histórico, do lado das mensagens da equipe, onde a resposta vai aparecer. */
+export function TypingIndicator({ colleagues }: { colleagues: ConversationViewer[] }) {
+  if (colleagues.length === 0) {
+    return null;
+  }
+  return (
+    <div className="flex flex-col items-end gap-1">
+      <span className="pt-1 text-right text-xs font-medium text-muted-foreground">
+        {formatList(colleagues.map((person) => person.name))} {colleagues.length > 1 ? "estão" : "está"} digitando
+      </span>
+      <div aria-hidden className="flex items-center gap-1 rounded-2xl rounded-br-sm bg-accent px-3 py-3">
+        {["", "[animation-delay:200ms]", "[animation-delay:400ms]"].map((delay) => (
+          <span key={delay} className={cn("size-1.5 rounded-full bg-accent-foreground motion-safe:animate-pulse", delay)} />
+        ))}
+      </div>
+    </div>
+  );
+}

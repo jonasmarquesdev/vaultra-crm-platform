@@ -30,7 +30,7 @@ import {
 import { useConversationPresence } from "../use-conversation-presence";
 import { ConversationActions } from "./conversation-actions";
 import { ConversationAssignee } from "./conversation-assignee";
-import { ConversationPresence } from "./conversation-presence";
+import { ConversationPresence, TypingIndicator } from "./conversation-presence";
 import { MessageComposer } from "./message-composer";
 
 function StatusIcon({ message }: { message: Message }) {
@@ -111,17 +111,30 @@ function MessageHistory({ messages }: { messages: Message[] }) {
   });
 }
 
+/** Distância do fim do histórico em que a pessoa ainda está acompanhando a conversa. Inclui o balão "digitando". */
+const NEAR_BOTTOM_PX = 160;
+
 export function ConversationPane({ conversation }: { conversation: ConversationSummary | null }) {
   const queryClient = useQueryClient();
   const conversationId = conversation?.id ?? null;
   const { data: messages, isPending } = useMessages(conversationId);
   const bottomRef = useRef<HTMLDivElement>(null);
   const lastMessageId = messages?.at(-1)?.id;
-  const colleagues = useConversationPresence(conversationId);
+  const { colleagues, onTypingChange } = useConversationPresence(conversationId);
+  const typing = colleagues.filter((colleague) => colleague.typing);
+  const someoneTyping = typing.length > 0;
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ block: "end" });
   }, [conversationId, lastMessageId]);
+
+  // Mostra quem começou a digitar, a menos que a pessoa esteja lendo mensagens antigas.
+  useEffect(() => {
+    const history = bottomRef.current?.parentElement;
+    if (someoneTyping && history && history.scrollHeight - history.scrollTop - history.clientHeight < NEAR_BOTTOM_PX) {
+      bottomRef.current?.scrollIntoView({ block: "end" });
+    }
+  }, [someoneTyping]);
 
   const { mutate: markRead } = useMutation({
     mutationFn: (id: string) => markConversationAsRead(id),
@@ -217,11 +230,12 @@ export function ConversationPane({ conversation }: { conversation: ConversationS
               </div>
             )}
             {messages && <MessageHistory messages={messages} />}
+            <TypingIndicator colleagues={typing} />
           </>
         )}
         <div ref={bottomRef} />
       </div>
-      <MessageComposer conversation={conversation} />
+      <MessageComposer conversation={conversation} onTypingChange={onTypingChange} />
     </div>
   );
 }

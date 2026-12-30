@@ -109,10 +109,10 @@ export function markConversationAsRead(conversationId: string): Promise<void> {
 const TAB_ID = Math.random().toString(36).slice(2);
 
 /** Abre a conversa nesta aba ou renova o aviso. Devolve quem está nela. */
-export function announcePresence(conversationId: string): Promise<ConversationViewers> {
+export function announcePresence(conversationId: string, typing: boolean): Promise<ConversationViewers> {
   return api<ConversationViewers>(`/conversations/${conversationId}/presence`, {
     method: "PUT",
-    body: { tabId: TAB_ID },
+    body: { tabId: TAB_ID, typing },
   });
 }
 

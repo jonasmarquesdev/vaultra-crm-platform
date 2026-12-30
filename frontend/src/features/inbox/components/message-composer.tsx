@@ -73,7 +73,7 @@ function TextComposer({ conversationId }: { conversationId: string }) {
             onKeyDown={(event) => {
               if (event.key === "Enter" && !event.shiftKey) {
                 event.preventDefault();
-                void submit();
+                event.currentTarget.form?.requestSubmit();
               }
             }}
           />
@@ -152,10 +152,20 @@ function TemplateComposer({ conversationId }: { conversationId: string }) {
   );
 }
 
-export function MessageComposer({ conversation }: { conversation: ConversationSummary }) {
+type MessageComposerProps = {
+  conversation: ConversationSummary;
+  /** Começou ou parou de escrever. Pode repetir o mesmo valor a cada tecla. */
+  onTypingChange: (typing: boolean) => void;
+};
+
+export function MessageComposer({ conversation, onTypingChange }: MessageComposerProps) {
   // Em tela baixa, a área de envio rola em vez de passar do painel e esconder o botão.
   return (
-    <div className="overflow-y-auto border-t p-3">
+    <div
+      className="overflow-y-auto border-t p-3"
+      onInput={(event) => onTypingChange((event.target as HTMLInputElement).value.trim() !== "")}
+      onSubmit={() => onTypingChange(false)}
+    >
       {conversation.status === "CLOSED" && (
         <p className="mb-2 text-xs text-muted-foreground">
           Conversa encerrada. Ao enviar mensagem, ela reabre.
