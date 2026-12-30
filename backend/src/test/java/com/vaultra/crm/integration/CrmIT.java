@@ -56,6 +56,32 @@ class CrmIT extends IntegrationTest {
     }
 
     @Test
+    void profissaoECidadeDoLeadSaoOpcionaisEACidadePedeOEstado() {
+        Session admin = registerActiveTenant();
+
+        Response created = api.post("/api/leads", Map.of("name", "Patrícia Lemos", "source", "WHATSAPP",
+                "occupation", " Arquiteta ", "city", " Recife ", "state", "PE"), admin.accessToken());
+        assertThat(created.status()).as(created.toString()).isEqualTo(201);
+        assertThat(created.text("occupation")).isEqualTo("Arquiteta");
+        assertThat(created.text("city")).isEqualTo("Recife");
+        assertThat(created.text("state")).isEqualTo("PE");
+
+        String path = "/api/leads/" + created.text("id");
+        assertThat(api.put(path, Map.of("name", "Patrícia Lemos", "source", "WHATSAPP", "city", "Recife"),
+                admin.accessToken()).text("code")).isEqualTo("INCOMPLETE_LOCATION");
+        assertThat(api.put(path, Map.of("name", "Patrícia Lemos", "source", "WHATSAPP", "city", "Recife", "state", "XX"),
+                admin.accessToken()).status()).isEqualTo(400);
+        assertThat(api.get(path, admin.accessToken()).text("occupation")).isEqualTo("Arquiteta");
+
+        Response cleared = api.put(path, Map.of("name", "Patrícia Lemos", "source", "WHATSAPP", "occupation", " "),
+                admin.accessToken());
+        assertThat(cleared.status()).isEqualTo(200);
+        assertThat(cleared.body().path("occupation").isNull()).isTrue();
+        assertThat(cleared.body().path("city").isNull()).isTrue();
+        assertThat(cleared.body().path("state").isNull()).isTrue();
+    }
+
+    @Test
     void listagemDeLeadsEhPaginadaEOrdenada() {
         Session admin = registerActiveTenant();
         for (int i = 1; i <= 5; i++) {

@@ -1,6 +1,8 @@
 package com.vaultra.crm.lead;
 
 import com.vaultra.crm.catalog.CatalogItem;
+import com.vaultra.crm.common.Location;
+import com.vaultra.crm.common.Uf;
 import com.vaultra.crm.common.domain.TenantScopedEntity;
 import com.vaultra.crm.user.User;
 import jakarta.persistence.Column;
@@ -34,6 +36,17 @@ public class Lead extends TenantScopedEntity {
 
     @Column(length = 254)
     private String email;
+
+    /** Profissão ou, no caso de empresa, o ramo. */
+    @Column(length = 80)
+    private String occupation;
+
+    @Column(length = 80)
+    private String city;
+
+    @Enumerated(EnumType.STRING)
+    @Column(length = 2)
+    private Uf state;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
@@ -102,6 +115,27 @@ public class Lead extends TenantScopedEntity {
 
     public void setEmail(String email) {
         this.email = email;
+    }
+
+    public String getOccupation() {
+        return occupation;
+    }
+
+    public void setOccupation(String occupation) {
+        this.occupation = occupation;
+    }
+
+    public String getCity() {
+        return city;
+    }
+
+    public Uf getState() {
+        return state;
+    }
+
+    public void setLocation(Location location) {
+        this.city = location.city();
+        this.state = location.state();
     }
 
     public LeadSource getSource() {

@@ -1,6 +1,7 @@
 package com.vaultra.crm.lead;
 
 import com.vaultra.crm.catalog.CatalogDtos.CatalogRef;
+import com.vaultra.crm.common.Uf;
 import com.vaultra.crm.common.web.UserRef;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
@@ -26,6 +27,9 @@ public final class LeadDtos {
             @NotBlank @Size(max = 160) String name,
             @Size(max = 32) String phone,
             @Email @Size(max = 254) String email,
+            @Size(max = 80) String occupation,
+            @Size(max = 80) String city,
+            Uf state,
             @NotNull LeadSource source,
             LeadStatus status,
             @Size(max = 5000) String notes,
@@ -42,6 +46,9 @@ public final class LeadDtos {
             String name,
             String phone,
             String email,
+            String occupation,
+            String city,
+            Uf state,
             LeadSource source,
             LeadStatus status,
             String notes,
@@ -56,9 +63,10 @@ public final class LeadDtos {
 
         public static LeadResponse of(Lead lead) {
             return new LeadResponse(lead.getId(), lead.getName(), lead.getPhone(), lead.getEmail(),
-                    lead.getSource(), lead.getStatus(), lead.getNotes(), UserRef.of(lead.getOwner()),
-                    CatalogRef.of(lead.getInterest()), lead.getClientType(), lead.getEstimatedValue(),
-                    lead.getTimeframe(), lead.getCreatedAt(), lead.getUpdatedAt());
+                    lead.getOccupation(), lead.getCity(), lead.getState(), lead.getSource(), lead.getStatus(),
+                    lead.getNotes(), UserRef.of(lead.getOwner()), CatalogRef.of(lead.getInterest()),
+                    lead.getClientType(), lead.getEstimatedValue(), lead.getTimeframe(), lead.getCreatedAt(),
+                    lead.getUpdatedAt());
         }
     }
 

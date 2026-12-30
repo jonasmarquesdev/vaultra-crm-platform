@@ -2,6 +2,7 @@ package com.vaultra.crm.lead;
 
 import com.vaultra.crm.catalog.CatalogItem;
 import com.vaultra.crm.catalog.CatalogService;
+import com.vaultra.crm.common.Location;
 import com.vaultra.crm.common.PhoneNumbers;
 import com.vaultra.crm.common.exception.BusinessException;
 import com.vaultra.crm.common.exception.NotFoundException;
@@ -161,6 +162,8 @@ public class LeadService {
     private void apply(AuthenticatedUser user, Lead lead, LeadRequest request) {
         lead.setPhone(PhoneNumbers.normalize(request.phone()));
         lead.setEmail(blankToNull(request.email()));
+        lead.setOccupation(blankToNull(request.occupation()));
+        lead.setLocation(new Location(request.city(), request.state()));
         lead.setNotes(blankToNull(request.notes()));
         lead.setInterest(resolveInterest(user, lead, request.interestId()));
         lead.setClientType(request.clientType());
