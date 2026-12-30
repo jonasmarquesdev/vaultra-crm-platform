@@ -181,6 +181,10 @@ manda a regra 3. Sem nome, mostra o ícone `User`; quando não há pessoa nenhum
 sempre `muted`. A cor só identifica, nunca indica status. O avatar é decorativo quando o nome aparece ao lado. Sozinho
 num botão, como o do menu do usuário no topo, o botão leva o nome no `aria-label` e no `title`.
 
+Um ponto `success` no canto inferior direito diz que a pessoa está presente, como em "Na conversa", no Atendimento.
+Avatares em grupo ficam lado a lado, sem sobrepor, para as iniciais e o ponto aparecerem inteiros. O último lugar conta
+os que não couberam ("+2").
+
 ## Tipografia
 
 **Geist** para tudo e **Geist Mono** só para identificadores técnicos, carregadas via `next/font` em

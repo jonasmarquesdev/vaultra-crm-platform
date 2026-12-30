@@ -50,6 +50,12 @@ flowchart LR
   [notificações](../regras-de-negocio/notificacoes.md). O que chega à empresa inteira não leva dado que alguém dela não
   possa ver: `lead.updated`, `interaction.updated` e `follow-up.updated` levam só ids, e a tela busca o resto na API,
   que aplica a visibilidade de cada perfil.
+- **Presença na conversa**: como o SSE só vai do servidor para o cliente, a aba avisa por REST
+  (`PUT /api/conversations/{id}/presence`) ao abrir a conversa, a cada 20 s enquanto está visível e ao começar ou parar
+  de digitar. A lista fica em memória (`PresenceBoard`), e a aba que passa 50 s sem avisar sai dela: é o que cobre
+  navegador fechado à força e queda de rede. O evento `conversation.presence` vai só para quem está na mesma conversa. A
+  mesma lista chega pela resposta do REST e pelo SSE, sem ordem garantida, então leva uma `version` crescente e a tela
+  fica com a maior. O banco só é consultado quando a aba abre a conversa, e não a cada aviso.
 
 ## 2. Multi-tenancy
 
@@ -254,6 +260,7 @@ backend/src/main/java/com/vaultra/crm/
 ├── followup/      tarefas e lembretes (hoje/atrasados/próximos)
 ├── lead/          CRUD e busca de leads
 ├── messaging/     conversas e mensagens
+│   ├── presence/  quem está com a conversa aberta e quem está digitando (em memória)
 │   └── whatsapp/  canal por empresa, gateway da Cloud API, webhook, assinatura HMAC
 ├── navigation/    contadores do menu (follow-ups atrasados, conversas não lidas)
 ├── notification/  sino: destinatários, leitura e limpeza após 90 dias
@@ -297,7 +304,8 @@ um Postgres gerenciado com instância sempre ligada elimina o *cold start*.
 
 - O `RealtimeHub` mantém conexões **em memória**, então só funciona com uma instância da API. Para escalar,
   use Postgres `LISTEN/NOTIFY` ou Redis Pub/Sub. O `FollowUpReminders` também guarda o próximo prazo em memória: com
-  mais de uma instância, uma tarefa criada em outra poderia avisar com atraso.
+  mais de uma instância, uma tarefa criada em outra poderia avisar com atraso. E o `PresenceBoard` só conhece quem está
+  ligado à mesma instância.
 - O papel do usuário fica no JWT. Mudanças de perfil ou desativação valem a partir do próximo refresh (≤ 15 min).
 - As etapas do funil são criadas com o padrão do MVP. Ainda não há endpoint para renomear ou reordenar.
 - Mensagens de mídia (imagem, áudio, documento) são registradas, mas o conteúdo não é baixado.

@@ -45,6 +45,20 @@ O responsável diz quem cuida do contato e recebe os avisos da conversa. Ele nã
 - Se o lead for excluído, a conversa mantém o responsável que tinha. A partir daí, a troca vale só para ela.
 - Em tela estreita, o topo mostra só o avatar do responsável.
 
+## Quem está na conversa e quem está digitando
+
+Como todos podem responder todas as conversas, a tela mostra quando um colega já está com a mesma conversa aberta, para duas pessoas não responderem ao mesmo tempo sem saber.
+
+- **Na conversa.** O topo da conversa mostra o avatar, com um ponto verde, de cada colega que está com ela aberta. Passar o mouse mostra o nome. Você não aparece para si mesmo.
+- Vale para todos os perfis. É só um aviso: estar na conversa não faz da pessoa a responsável nem impede os outros de responder.
+- O painel largo mostra até três colegas e o texto "Na conversa". Quando não cabem todos, o último lugar mostra quantos faltam ("+2"). Em tela estreita, aparecem menos avatares.
+- O colega some na hora quando abre outra conversa, sai do Atendimento ou fecha a aba.
+- Com a aba do navegador escondida ou minimizada, ou se a internet cair, ele some em até um minuto. Ao voltar para a aba, aparece de novo.
+- Quem está com a mesma conversa em duas abas ou aparelhos aparece uma vez só, e continua aparecendo enquanto uma delas estiver aberta.
+- **Digitando.** Quando um colega escreve, "Arthur Ribeiro está digitando" aparece no fim do histórico, do lado das mensagens da empresa. Some quando ele envia, apaga o texto ou fica 4 segundos sem digitar.
+- Se a pessoa estiver lendo mensagens antigas, o aviso de digitação não move o histórico.
+- O cliente não vê nada disso, e nada fica guardado: não há registro de quem abriu a conversa nem de quando.
+
 ## Abas, encerrar e reabrir
 
 | Aba | O que mostra |
@@ -202,6 +216,7 @@ flowchart TD
 | Ver todas as conversas da empresa | Sim | Sim | Sim |
 | Responder com texto ou template | Sim | Sim | Sim |
 | Abrir conversa (zera as não lidas) | Sim | Sim | Sim |
+| Ver quem está na conversa e quem está digitando | Sim | Sim | Sim |
 | Assumir a conversa e o lead, respondendo primeiro | Sim | Sim | Sim |
 | Trocar o responsável pela conversa | Sim | Não | Não |
 | Encerrar e reabrir qualquer conversa | Sim | Sim | Sim |
@@ -220,6 +235,8 @@ Os perfis e a matriz completa por módulo estão em [Equipe, perfis e acesso](./
 - Conversa e lead não podem ter responsáveis diferentes (por exemplo, um atendente na conversa e um vendedor no lead).
 - Não fica registrado quem encerrou ou reabriu a conversa, nem quando.
 - A conversa não é encerrada sozinha por falta de resposta.
+- A tela não mostra quando o **contato** está digitando: a API oficial do WhatsApp não informa isso.
+- Só dá para saber quem está na conversa aberta. Não há uma lista de quem está online no CRM.
 - O contador de não lidas é único para a equipe. Não existe "não lida" por usuário nem "marcar como não lida".
 - Uma mensagem que falhou não pode ser reenviada. É preciso escrever de novo.
 - Só um número de WhatsApp por empresa.
@@ -241,12 +258,13 @@ Os perfis e a matriz completa por módulo estão em [Equipe, perfis e acesso](./
 - Responsável: coluna `assignee_id` em [V14__responsavel_pela_conversa.sql](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/resources/db/migration/V14__responsavel_pela_conversa.sql), `PUT /api/conversations/{id}/assignee` e [conversation-assignee.tsx](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/frontend/src/features/inbox/components/conversation-assignee.tsx).
 - Abas: `GET /api/conversations?filter=OPEN|MINE|CLOSED`, `GET /api/conversations/counts`, o índice de [V15__abas_do_atendimento.sql](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/resources/db/migration/V15__abas_do_atendimento.sql) e [conversation-list.tsx](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/frontend/src/features/inbox/components/conversation-list.tsx).
 - Encerrar e reabrir: `PATCH /api/conversations/{id}/close` e `/reopen`, e [conversation-actions.tsx](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/frontend/src/features/inbox/components/conversation-actions.tsx).
+- Presença e digitação: pacote [presence](https://github.com/jonasmarquesdev/vaultra-crm-platform/tree/development/backend/src/main/java/com/vaultra/crm/messaging/presence) (`PUT /api/conversations/{id}/presence`, `DELETE .../presence/{tabId}` e o evento `conversation.presence`), [use-conversation-presence.ts](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/frontend/src/features/inbox/use-conversation-presence.ts) e [conversation-presence.tsx](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/frontend/src/features/inbox/components/conversation-presence.tsx).
 - [Message](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/messaging/Message.java) e [MessageEnums](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/messaging/MessageEnums.java): tipos de mensagem e regras de status.
 - [ConversationDtos](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/messaging/ConversationDtos.java): validações do envio.
 - [WhatsAppWebhookService](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/messaging/whatsapp/WhatsAppWebhookService.java): mensagem recebida, vínculo com lead e status de entrega.
 - [WhatsAppSettingsController](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/messaging/whatsapp/WhatsAppSettingsController.java): configuração do número.
 - [WhatsAppCloudApiGateway](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/messaging/whatsapp/WhatsAppCloudApiGateway.java): envio pela Cloud API da Meta.
 - Telas: [features/inbox](https://github.com/jonasmarquesdev/vaultra-crm-platform/tree/development/frontend/src/features/inbox) e [whatsapp-settings-form.tsx](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/frontend/src/features/settings/components/whatsapp-settings-form.tsx).
-- Testes: [WhatsAppIT](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/test/java/com/vaultra/crm/integration/WhatsAppIT.java) e [MessageStatusTest](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/test/java/com/vaultra/crm/messaging/MessageStatusTest.java).
+- Testes: [WhatsAppIT](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/test/java/com/vaultra/crm/integration/WhatsAppIT.java), [RealtimeIT](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/test/java/com/vaultra/crm/integration/RealtimeIT.java), [PresenceBoardTest](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/test/java/com/vaultra/crm/messaging/presence/PresenceBoardTest.java) e [MessageStatusTest](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/test/java/com/vaultra/crm/messaging/MessageStatusTest.java).
 - Contador do menu: [NavigationController](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/navigation/NavigationController.java) (`GET /api/navigation/counts`), [app-sidebar.tsx](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/frontend/src/features/shell/components/app-sidebar.tsx) e [NavigationIT](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/test/java/com/vaultra/crm/integration/NavigationIT.java).
 - Códigos de erro (para devs): `OUTSIDE_SERVICE_WINDOW`, `WHATSAPP_NOT_CONFIGURED`, `CONVERSATION_HAS_UNREAD_MESSAGES`, `LEAD_WITHOUT_PHONE`, `PHONE_NUMBER_IN_USE`, `ACCESS_TOKEN_REQUIRED`.
