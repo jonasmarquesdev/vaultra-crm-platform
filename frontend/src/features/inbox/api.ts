@@ -6,6 +6,7 @@ import type {
   ConversationCounts,
   ConversationFilter,
   ConversationSummary,
+  ConversationViewers,
   Message,
   Page,
   SendMessageRequest,
@@ -102,6 +103,24 @@ export function reopenConversation(conversationId: string): Promise<Conversation
 
 export function markConversationAsRead(conversationId: string): Promise<void> {
   return api<void>(`/conversations/${conversationId}/read`, { method: "POST" });
+}
+
+/** Separa, para a API, as abas e os aparelhos da mesma pessoa. Dura enquanto a página estiver aberta. */
+const TAB_ID = Math.random().toString(36).slice(2);
+
+/** Abre a conversa nesta aba ou renova o aviso. Devolve quem está nela. */
+export function announcePresence(conversationId: string): Promise<ConversationViewers> {
+  return api<ConversationViewers>(`/conversations/${conversationId}/presence`, {
+    method: "PUT",
+    body: { tabId: TAB_ID },
+  });
+}
+
+/** Se a chamada falhar, a API esquece a aba sozinha. */
+export function leaveConversation(conversationId: string): void {
+  api<void>(`/conversations/${conversationId}/presence/${TAB_ID}`, { method: "DELETE", keepalive: true }).catch(
+    () => undefined,
+  );
 }
 
 // ---- Atualização do cache (compartilhada entre SSE e mutações) ----

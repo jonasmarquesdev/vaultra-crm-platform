@@ -8,6 +8,7 @@ const compactCurrency = new Intl.NumberFormat("pt-BR", {
   maximumFractionDigits: 1,
 });
 const integer = new Intl.NumberFormat("pt-BR");
+const list = new Intl.ListFormat("pt-BR");
 const percent = new Intl.NumberFormat("pt-BR", { style: "percent", maximumFractionDigits: 1 });
 const date = new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeZone: DISPLAY_TIME_ZONE });
 const dateTime = new Intl.DateTimeFormat("pt-BR", {
@@ -34,6 +35,11 @@ export function formatNumber(value: number | null | undefined): string {
 export function formatCount(value: number | null | undefined, singular: string, plural: string): string {
   const count = value ?? 0;
   return `${integer.format(count)} ${count === 1 ? singular : plural}`;
+}
+
+/** "Ana", "Ana e Bruno", "Ana, Bruno e Caio". */
+export function formatList(items: string[]): string {
+  return list.format(items);
 }
 
 const moneyInput = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 2 });

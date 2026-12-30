@@ -265,6 +265,12 @@ export type ConversationSummary = {
   canSendFreeText: boolean;
 };
 
+/** Pessoa da equipe com a conversa aberta na tela. */
+export type ConversationViewer = { id: string; name: string; typing: boolean };
+
+/** version cresce a cada mudança: entre duas listas, vale a de versão maior. */
+export type ConversationViewers = { conversationId: string; version: number; viewers: ConversationViewer[] };
+
 export type Message = {
   id: string;
   conversationId: string;

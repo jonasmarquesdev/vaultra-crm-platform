@@ -31,6 +31,8 @@ export type RequestOptions = {
   body?: unknown;
   query?: Record<string, QueryValue>;
   signal?: AbortSignal;
+  /** Termina a chamada mesmo que a página seja fechada. */
+  keepalive?: boolean;
 };
 
 export function buildQuery(query?: Record<string, QueryValue>): string {
@@ -67,6 +69,7 @@ export async function request<T>(url: string, options: RequestOptions = {}): Pro
     body: options.body === undefined ? undefined : JSON.stringify(options.body),
     cache: "no-store",
     signal: options.signal,
+    keepalive: options.keepalive,
   });
 
   if (!response.ok) {

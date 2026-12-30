@@ -27,8 +27,10 @@ import {
   markConversationAsRead,
   useMessages,
 } from "../api";
+import { useConversationPresence } from "../use-conversation-presence";
 import { ConversationActions } from "./conversation-actions";
 import { ConversationAssignee } from "./conversation-assignee";
+import { ConversationPresence } from "./conversation-presence";
 import { MessageComposer } from "./message-composer";
 
 function StatusIcon({ message }: { message: Message }) {
@@ -115,6 +117,7 @@ export function ConversationPane({ conversation }: { conversation: ConversationS
   const { data: messages, isPending } = useMessages(conversationId);
   const bottomRef = useRef<HTMLDivElement>(null);
   const lastMessageId = messages?.at(-1)?.id;
+  const colleagues = useConversationPresence(conversationId);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ block: "end" });
@@ -166,7 +169,7 @@ export function ConversationPane({ conversation }: { conversation: ConversationS
   return (
     <div className="@container flex min-h-0 flex-col">
       <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-b px-4 py-3">
-        <div className="flex min-w-0 flex-1 basis-28 items-center gap-3 @md:basis-48">
+        <div className="flex min-w-0 flex-1 basis-28 items-center gap-3 @md:basis-44">
           <PersonAvatar
             className="size-10 @max-md:hidden"
             name={conversation.contactName}
@@ -189,6 +192,7 @@ export function ConversationPane({ conversation }: { conversation: ConversationS
               Encerrada
             </Badge>
           )}
+          <ConversationPresence colleagues={colleagues} compact={conversation.status === "CLOSED"} />
           <ConversationAssignee key={conversation.id} conversation={conversation} />
           <ConversationActions key={`${conversation.id}-actions`} conversation={conversation} />
         </div>

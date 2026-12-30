@@ -12,7 +12,7 @@ import {
   type ReactNode,
 } from "react";
 
-import type { AppNotification, ConversationSummary, Message } from "@/types/api";
+import type { AppNotification, ConversationSummary, ConversationViewers, Message } from "@/types/api";
 
 export type RealtimeStatus = "connecting" | "open" | "closed";
 
@@ -21,6 +21,8 @@ export type RealtimeEvents = {
   "message.created": Message;
   "message.status": Message;
   "conversation.updated": ConversationSummary;
+  /** Só chega a quem está com a conversa aberta. */
+  "conversation.presence": ConversationViewers;
   "interaction.updated": { id: string; leadId: string };
   "follow-up.updated": { id: string; leadId: string | null };
   /** Lead cadastrado, alterado ou excluído. Só o id, porque chega também a quem não pode ver o lead. */
@@ -51,6 +53,7 @@ const EVENT_NAMES: readonly RealtimeEventName[] = [
   "message.created",
   "message.status",
   "conversation.updated",
+  "conversation.presence",
   "interaction.updated",
   "follow-up.updated",
   "lead.updated",
