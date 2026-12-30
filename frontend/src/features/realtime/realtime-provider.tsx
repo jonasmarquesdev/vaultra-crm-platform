@@ -117,10 +117,25 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
       };
     };
 
-    open();
-    return () => {
+    const close = () => {
       clearTimeout(reopenTimer);
       source.close();
+    };
+    // Ao sair, o navegador guarda a página para o botão Voltar. Com a conexão aberta, bastam seis guardadas para não
+    // sobrar nenhuma para as chamadas da página seguinte.
+    const reopen = (event: PageTransitionEvent) => {
+      if (event.persisted) {
+        open();
+      }
+    };
+
+    open();
+    window.addEventListener("pagehide", close);
+    window.addEventListener("pageshow", reopen);
+    return () => {
+      window.removeEventListener("pagehide", close);
+      window.removeEventListener("pageshow", reopen);
+      close();
     };
   }, []);
 
