@@ -115,14 +115,14 @@ Foram lidos no código e ainda não foram reproduzidos na tela: estão em
   troca "Lida" por "Falhou" na tela.
 - **Sugestão:** aceitar `FAILED` só antes de `DELIVERED`.
 
-### 12. Envio que falhou conta como último contato com o cliente
+### 12. Envio que falhou conta como último contato
 
 - **Onde:** `ConversationService.prepare` em
   [ConversationService.java](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/messaging/ConversationService.java)
-  e a consulta de
-  [CustomerService.java](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/customer/CustomerService.java).
+  e a função `app_lead_last_contact`, em
+  [V17__ultimo_contato_do_lead.sql](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/resources/db/migration/V17__ultimo_contato_do_lead.sql).
 - **O que acontece:** `registerOutbound` atualiza `last_message_at` antes do envio à Meta, e a data fica mesmo se
-  o envio falhar. O pós-venda usa essa data como último contato, então mostra um contato que não aconteceu.
+  o envio falhar. Leads e Clientes usam essa data como último contato, então mostram um contato que não aconteceu.
 - **Sugestão:** atualizar a conversa só depois que a Meta aceitar o envio.
 
 ### 13. Admin rebaixado mantém o poder por até 15 minutos

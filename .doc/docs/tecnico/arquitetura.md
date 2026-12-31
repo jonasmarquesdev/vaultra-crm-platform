@@ -46,6 +46,8 @@ flowchart LR
   atravessa proxies HTTP comuns e reconecta sozinho. Os envios continuam por REST. Cada aba abre **uma** conexão,
   no `RealtimeProvider`, e as telas assinam os eventos dela. Em HTTP/1.1 o navegador aceita 6 conexões por domínio
   somando as abas, então a partir da sexta aba as outras chamadas ficam presas; em produção, sirva a web por HTTP/2.
+  A aba fecha a conexão ao sair da página (`pagehide`) e reabre se ela voltar da memória do navegador (`pageshow`). Sem
+  isso, cada página guardada para o botão Voltar seguraria uma das 6 conexões.
   Um evento vai para a empresa inteira ou só para uma pessoa (`RealtimeEvent.toUser`), como nas
   [notificações](../regras-de-negocio/notificacoes.md). O que chega à empresa inteira não leva dado que alguém dela não
   possa ver: `lead.updated`, `interaction.updated` e `follow-up.updated` levam só ids, e a tela busca o resto na API,
@@ -235,7 +237,7 @@ erDiagram
 | `memberships` | tenant_id, user_id (únicos em conjunto), role, job_title (cargo, só informativo), active, last_login_at |
 | `refresh_tokens` | tenant_id, user_id, token_hash, expires_at, revoked_at |
 | `pipeline_stages` | tenant_id, name, position, type (`OPEN`/`WON`/`LOST`) |
-| `leads` | tenant_id, owner_id, name, phone (somente dígitos), email, source, status, notes |
+| `leads` | tenant_id, owner_id, name, phone (somente dígitos), email, occupation, city e state (UF, sempre juntos), source, status, notes |
 | `deals` | tenant_id, lead_id, stage_id, owner_id, title, value, expected_close_date, closed_at |
 | `follow_ups` | tenant_id, assignee_id, lead_id, deal_id, title, description, due_at, status, completed_at, reminded_due_at (prazo já avisado) |
 | `whatsapp_channels` | tenant_id (único), phone_number_id (único), access_token_encrypted, active |
@@ -243,6 +245,13 @@ erDiagram
 | `messages` | tenant_id, conversation_id, direction, type, body, external_id (`wamid`, único), status, sent_by_id, occurred_at |
 | `notifications` | tenant_id, recipient_id, type, subject, detail, amount, lead_id, deal_id, follow_up_id, conversation_id, occurred_at, read_at |
 | `stripe_events` | id do evento (PK), type, processed_at |
+
+O **último contato** com o lead não é coluna: a função `app_lead_last_contact`
+([V17](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/resources/db/migration/V17__ultimo_contato_do_lead.sql))
+o calcula a partir de interações, conversas e negócios ganhos. Leads e Clientes usam a mesma função, que roda com as
+permissões de quem chama, então o RLS continua valendo. Ordenar a lista de leads por ele calcula a função para cada lead
+que passa nos filtros: cerca de 35 µs por lead na máquina de desenvolvimento, ou 0,7 s com 20 mil. Acima disso, vale
+guardar a data no lead.
 
 Fonte da verdade: [`V1__schema_inicial.sql`](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/resources/db/migration/V1__schema_inicial.sql).
 Toda alteração de schema entra como uma nova migration (`V2__...`). O Hibernate roda com `ddl-auto: validate`.

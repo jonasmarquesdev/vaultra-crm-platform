@@ -13,7 +13,7 @@ A tela Clientes acompanha quem já fechou negócio: há quanto tempo a equipe n�
 - Cliente é um **lead** que atende a pelo menos uma destas condições:
   - tem status Cliente (`CUSTOMER`); ou
   - tem ao menos uma oportunidade numa etapa do tipo Ganho (`WON`).
-- Não existe cadastro separado de cliente. Nome, telefone, e-mail, responsável, interesse e demais dados são os do lead. "Editar cadastro" abre o lead. Regras do lead em [Leads](./leads.md).
+- Não existe cadastro separado de cliente. Nome, telefone, e-mail, profissão, cidade, responsável, interesse e demais dados são os do lead. "Editar cadastro" abre o lead. Regras do lead em [Leads](./leads.md).
 - Como uma oportunidade ganha transforma o lead em cliente está em [Funil e oportunidades](./funil-e-oportunidades.md).
 - Um lead marcado como Cliente sem nenhuma oportunidade ganha também aparece na lista, sem data de "Cliente desde".
 
@@ -37,6 +37,7 @@ A tela Clientes acompanha quem já fechou negócio: há quanto tempo a equipe n�
   - a data ("Quando") da última interação registrada no histórico do cliente;
   - a última mensagem, recebida ou enviada, de qualquer conversa do WhatsApp vinculada ao lead;
   - a data de "Cliente desde" (o fechamento conta como contato).
+- A lista de leads mostra o último contato com o mesmo cálculo (ver [Leads](./leads.md#último-contato)).
 - Se nada disso existir, a tela mostra "Nenhum contato registrado" e os dias sem contato passam a contar a partir do cadastro do lead.
 - **Dias sem contato** = períodos completos de 24 horas entre o último contato (ou o cadastro) e agora. Não são dias do calendário: um contato às 23h de ontem ainda aparece como "Hoje" às 8h.
 - A tela mostra "Hoje" para 0 dias, "Ontem" para 1 dia e "Há N dias" a partir de 2.
@@ -89,7 +90,7 @@ Os quatro cartões e a lista "Próximos prazos" ficam no topo da tela.
 
 ## Ficha do cliente
 
-Clicar no nome abre a ficha, com os dados do lead, os botões "Abrir conversa" (WhatsApp, ver [Atendimento pelo WhatsApp](./atendimento-whatsapp.md)) e "Editar cadastro", e duas abas: Histórico e Tarefas. O telefone aparece mascarado, com um botão para mostrar (ver [Leads](./leads.md#telefone-mascarado)).
+Clicar no nome abre a ficha, com os dados do lead, os botões "Abrir conversa" (WhatsApp, ver [Atendimento pelo WhatsApp](./atendimento-whatsapp.md)) e "Editar cadastro", e duas abas: Histórico e Tarefas. A profissão (ou o ramo, para pessoa jurídica) e a cidade aparecem quando informadas. O telefone aparece mascarado, com um botão para mostrar (ver [Leads](./leads.md#telefone-mascarado)).
 
 ### Interações registradas
 
@@ -169,6 +170,7 @@ Vendedor e atendente seguem as mesmas regras. Perfis em [Equipe, perfis e acesso
 ## Onde está no código
 
 - Definição de cliente, lista, ordenações e indicadores de retenção: [CustomerService.java](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/customer/CustomerService.java)
+- Cálculo do último contato: função `app_lead_last_contact`, em [V17__ultimo_contato_do_lead.sql](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/resources/db/migration/V17__ultimo_contato_do_lead.sql)
 - Endpoints `GET /api/customers` e `GET /api/customers/summary`, limites de dias: [CustomerController.java](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/customer/CustomerController.java)
 - Campos da lista e do resumo: [CustomerDtos.java](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/customer/CustomerDtos.java)
 - Registro, exclusão e linha do tempo: [InteractionService.java](https://github.com/jonasmarquesdev/vaultra-crm-platform/blob/development/backend/src/main/java/com/vaultra/crm/interaction/InteractionService.java)
