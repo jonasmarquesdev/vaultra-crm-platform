@@ -128,45 +128,66 @@ public class DashboardService {
                 team, interestMetrics(base, ownerFilter != null, days != null));
     }
 
+    /**
+     * Do maior valor ganho para o menor. A última linha, sem pessoa, junta o que não é de nenhum membro ativo, e só vem
+     * quando tem algo.
+     */
     private List<TeamMemberMetric> teamMetrics(Map<String, Object> params, boolean byInterest, boolean inPeriod) {
         String lead = (byInterest ? " and l.interest_id = :interest" : "")
                 + (inPeriod ? " and l.created_at >= :since" : "");
         String won = "s.type = 'WON'" + (inPeriod ? " and " + CLOSED_IN_PERIOD : "");
-        String deal = !byInterest ? ""
-                : " and exists (select 1 from leads li where li.id = d.lead_id and li.interest_id = :interest)";
-        String followUp = !byInterest ? ""
-                : " and exists (select 1 from leads li where li.id = f.lead_id and li.interest_id = :interest)";
+        String deal = byInterest
+                ? " and exists (select 1 from leads li where li.id = d.lead_id and li.interest_id = :interest)" : "";
+        String followUp = byInterest
+                ? " and exists (select 1 from leads li where li.id = f.lead_id and li.interest_id = :interest)" : "";
         return jdbc.sql("""
-                        select u.id, u.name, m.role,
-                          (select count(*) from leads l where l.tenant_id = m.tenant_id and l.owner_id = u.id %1$s) as leads,
-                          (select count(*) from deals d join pipeline_stages s on s.id = d.stage_id
-                             where d.tenant_id = m.tenant_id and d.owner_id = u.id and s.type = 'OPEN' %2$s) as open_deals,
-                          (select count(*) from deals d join pipeline_stages s on s.id = d.stage_id
-                             where d.tenant_id = m.tenant_id and d.owner_id = u.id and %4$s %2$s) as won_deals,
-                          (select coalesce(sum(d.value), 0) from deals d join pipeline_stages s on s.id = d.stage_id
-                             where d.tenant_id = m.tenant_id and d.owner_id = u.id and %4$s %2$s) as won_value,
-                          (select count(*) from follow_ups f
-                             where f.tenant_id = m.tenant_id and f.assignee_id = u.id and f.status = 'PENDING' %3$s)
-                             as pending_follow_ups,
-                          (select count(*) from follow_ups f
-                             where f.tenant_id = m.tenant_id and f.assignee_id = u.id and f.status = 'PENDING'
-                               and f.due_at < :now %3$s) as overdue_follow_ups
-                        from memberships m
-                        join users u on u.id = m.user_id
-                        where m.tenant_id = :tenant and m.active = true
-                        order by u.name
-                        """.formatted(lead, deal, followUp, won))
+                        with lead_totals as (
+                            select l.owner_id as user_id, count(*) as leads
+                            from leads l where l.tenant_id = :tenant %1$s
+                            group by l.owner_id),
+                        deal_totals as (
+                            select d.owner_id as user_id, count(*) filter (where s.type = 'OPEN') as open_deals,
+                                   count(*) filter (where %2$s) as won_deals, sum(d.value) filter (where %2$s) as won_value
+                            from deals d join pipeline_stages s on s.id = d.stage_id
+                            where d.tenant_id = :tenant %3$s
+                            group by d.owner_id),
+                        follow_up_totals as (
+                            select f.assignee_id as user_id, count(*) as pending,
+                                   count(*) filter (where f.due_at < :now) as overdue
+                            from follow_ups f where f.tenant_id = :tenant and f.status = 'PENDING' %4$s
+                            group by f.assignee_id),
+                        totals as (
+                            select user_id, leads, 0 as open_deals, 0 as won_deals, 0 as won_value, 0 as pending,
+                                   0 as overdue
+                            from lead_totals
+                            union all select user_id, 0, open_deals, won_deals, won_value, 0, 0 from deal_totals
+                            union all select user_id, 0, 0, 0, 0, pending, overdue from follow_up_totals),
+                        members as (
+                            select m.user_id, u.name, m.role, m.job_title
+                            from memberships m join users u on u.id = m.user_id
+                            where m.tenant_id = :tenant and m.active = true)
+                        select m.user_id, m.name, m.role, m.job_title,
+                               coalesce(sum(t.leads), 0) as leads, coalesce(sum(t.open_deals), 0) as open_deals,
+                               coalesce(sum(t.won_deals), 0) as won_deals, coalesce(sum(t.won_value), 0) as won_value,
+                               coalesce(sum(t.pending), 0) as pending, coalesce(sum(t.overdue), 0) as overdue
+                        from members m full join totals t on t.user_id = m.user_id
+                        group by m.user_id, m.name, m.role, m.job_title
+                        having m.user_id is not null
+                            or sum(t.leads) + sum(t.open_deals) + sum(t.won_deals) + sum(t.pending) > 0
+                        order by m.user_id is null, won_value desc, won_deals desc, m.name
+                        """.formatted(lead, won, deal, followUp))
                 .params(params)
                 .query((rs, rowNum) -> new TeamMemberMetric(
-                        rs.getObject("id", UUID.class),
+                        rs.getObject("user_id", UUID.class),
                         rs.getString("name"),
-                        Role.valueOf(rs.getString("role")),
+                        rs.getString("role") == null ? null : Role.valueOf(rs.getString("role")),
+                        rs.getString("job_title"),
                         rs.getLong("leads"),
                         rs.getLong("open_deals"),
                         rs.getLong("won_deals"),
                         rs.getBigDecimal("won_value"),
-                        rs.getLong("pending_follow_ups"),
-                        rs.getLong("overdue_follow_ups")))
+                        rs.getLong("pending"),
+                        rs.getLong("overdue")))
                 .list();
     }
 

@@ -55,11 +55,16 @@ public final class DashboardDtos {
                               BigDecimal value) {
     }
 
-    /** @param leads leads novos no período. */
+    /**
+     * @param userId nulo, como {@code name} e {@code role}, na última linha: o que não tem responsável ou é de quem saiu
+     *               da equipe. Com ela, a soma das linhas é igual aos totais da empresa.
+     * @param leads  leads novos no período.
+     */
     public record TeamMemberMetric(
             UUID userId,
             String name,
             Role role,
+            String jobTitle,
             long leads,
             long openDeals,
             long wonDeals,

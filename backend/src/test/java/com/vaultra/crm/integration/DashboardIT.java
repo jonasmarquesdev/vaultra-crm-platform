@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.vaultra.crm.integration.support.Api.Response;
 import com.vaultra.crm.integration.support.IntegrationTest;
 import com.vaultra.crm.integration.support.Session;
+import com.vaultra.crm.user.Role;
 import org.junit.jupiter.api.Test;
 
 import java.sql.Timestamp;
@@ -17,7 +18,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Período do dashboard.
+ * Período do dashboard e desempenho da equipe.
  */
 class DashboardIT extends IntegrationTest {
 
@@ -108,6 +109,64 @@ class DashboardIT extends IntegrationTest {
         assertThat(all.path("wonDeals").asLong()).isEqualTo(2);
     }
 
+    @Test
+    void equipeVemDoMaiorValorGanhoParaOMenorESomaOsTotaisDaEmpresa() {
+        Session admin = registerActiveTenant();
+        Session first = createMember(admin, Role.VENDEDOR);
+        Session second = createMember(admin, Role.ATENDENTE);
+        Session gone = createMember(admin, Role.VENDEDOR);
+        api.patch("/api/team/" + first.userId(), Map.of("jobTitle", "Consultora sênior"), admin.accessToken());
+        createDeal(first, createLead(first, "Do primeiro", null), WON, 900, 2);
+        UUID doSegundo = createLead(second, "Do segundo", null);
+        createDeal(second, doSegundo, WON, 300, 2);
+        createDeal(second, doSegundo, WON, 5000, 60);
+        createDeal(second, doSegundo, OPEN, 10, null);
+        UUID deQuemSaiu = createLead(gone, "De quem saiu", null);
+        createDeal(gone, deQuemSaiu, WON, 7000, 2);
+        createFollowUp(gone, deQuemSaiu, daysAgo(1));
+        api.patch("/api/team/" + gone.userId(), Map.of("active", false), admin.accessToken());
+        UUID semResponsavel = createLead(admin, "Sem responsável", null);
+        jdbc.sql("update leads set owner_id = null where id = :id").param("id", semResponsavel).update();
+
+        JsonNode body = dashboard(admin, "?days=30");
+        JsonNode team = body.path("team");
+
+        assertThat(team.size()).isEqualTo(4);
+        assertThat(team.get(0).path("userId").asText()).isEqualTo(first.userId().toString());
+        assertThat(team.get(0).path("jobTitle").asText()).isEqualTo("Consultora sênior");
+        assertThat(team.get(0).path("wonValue").decimalValue()).isEqualByComparingTo("900");
+        assertThat(team.get(1).path("userId").asText()).isEqualTo(second.userId().toString());
+        assertThat(team.get(1).path("jobTitle").isNull()).isTrue();
+        assertThat(team.get(1).path("wonDeals").asLong()).isEqualTo(1);
+        assertThat(team.get(1).path("openDeals").asLong()).isEqualTo(1);
+        assertThat(team.get(2).path("userId").asText()).isEqualTo(admin.userId().toString());
+        // A linha sem pessoa fica por último, mesmo com o maior valor.
+        JsonNode others = team.get(3);
+        assertThat(others.path("userId").isNull()).isTrue();
+        assertThat(others.path("name").isNull()).isTrue();
+        assertThat(others.path("role").isNull()).isTrue();
+        assertThat(others.path("leads").asLong()).isEqualTo(2);
+        assertThat(others.path("pendingFollowUps").asLong()).isEqualTo(1);
+        assertThat(others.path("overdueFollowUps").asLong()).isEqualTo(1);
+        assertTeamSumsTo(body);
+
+        assertTeamSumsTo(dashboard(admin, ""));
+        assertThat(dashboard(admin, "").path("team").get(0).path("userId").asText())
+                .isEqualTo(second.userId().toString());
+        assertThat(dashboard(first, "?days=30").path("team").size()).isZero();
+    }
+
+    @Test
+    void equipeSemNadaForaDelaNaoTemALinhaSemPessoa() {
+        Session admin = registerActiveTenant();
+        createDeal(admin, createLead(admin, "Lead", null), WON, 100, 1);
+
+        JsonNode team = dashboard(admin, "?days=30").path("team");
+
+        assertThat(team.size()).isEqualTo(1);
+        assertThat(team.get(0).path("userId").asText()).isEqualTo(admin.userId().toString());
+    }
+
     // ---------------------------------------------------------------- apoio
 
     private JsonNode dashboard(Session session, String query) {
@@ -120,6 +179,23 @@ class DashboardIT extends IntegrationTest {
         assertThat(body.path("wonDeals").asLong()).isEqualTo(won);
         assertThat(body.path("wonValue").decimalValue()).isEqualByComparingTo(wonValue);
         assertThat(body.path("lostDeals").asLong()).isEqualTo(lost);
+    }
+
+    private static void assertTeamSumsTo(JsonNode body) {
+        long leads = 0;
+        long openDeals = 0;
+        long wonDeals = 0;
+        double wonValue = 0;
+        for (JsonNode member : body.path("team")) {
+            leads += member.path("leads").asLong();
+            openDeals += member.path("openDeals").asLong();
+            wonDeals += member.path("wonDeals").asLong();
+            wonValue += member.path("wonValue").asDouble();
+        }
+        assertThat(leads).isEqualTo(body.path("newLeads").asLong());
+        assertThat(openDeals).isEqualTo(body.path("openDeals").asLong());
+        assertThat(wonDeals).isEqualTo(body.path("wonDeals").asLong());
+        assertThat(wonValue).isEqualTo(body.path("wonValue").asDouble());
     }
 
     /** @param closedDaysAgo quando a oportunidade fechou; nulo para as que estão em aberto. */
