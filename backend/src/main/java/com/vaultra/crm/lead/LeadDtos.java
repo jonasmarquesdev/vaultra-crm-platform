@@ -76,7 +76,7 @@ public final class LeadDtos {
      * Totais de leads que a pessoa vê, sem filtro nem busca.
      *
      * @param total         todos.
-     * @param newLast30Days cadastrados nos últimos 30 dias.
+     * @param newLast30Days cadastrados nos últimos 30 dias de calendário, contando hoje.
      */
     public record LeadSummary(long total, long newLast30Days) {
     }

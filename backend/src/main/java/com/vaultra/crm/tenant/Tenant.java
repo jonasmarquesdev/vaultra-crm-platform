@@ -11,6 +11,7 @@ import jakarta.persistence.Table;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 
@@ -69,6 +70,12 @@ public class Tenant extends BaseEntity {
 
     public ZoneId zoneId() {
         return ZoneId.of(timezone);
+    }
+
+    /** Começo dos últimos {@code days} dias, no fuso da empresa: hoje inteiro e os dias anteriores, desde 00:00. */
+    public Instant startOfLastDays(int days) {
+        ZoneId zone = zoneId();
+        return LocalDate.now(zone).minusDays(days - 1L).atStartOfDay(zone).toInstant();
     }
 
     public void applySubscription(String subscriptionId, SubscriptionStatus status, int seatLimit, Instant currentPeriodEnd) {

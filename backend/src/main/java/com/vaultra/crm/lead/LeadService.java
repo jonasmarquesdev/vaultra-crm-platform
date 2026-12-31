@@ -17,6 +17,8 @@ import com.vaultra.crm.notification.NotificationService;
 import com.vaultra.crm.notification.NotificationType;
 import com.vaultra.crm.realtime.RealtimeEvent;
 import com.vaultra.crm.security.AuthenticatedUser;
+import com.vaultra.crm.tenant.Tenant;
+import com.vaultra.crm.tenant.TenantRepository;
 import com.vaultra.crm.user.MembershipRepository;
 import com.vaultra.crm.user.User;
 import org.springframework.context.ApplicationEventPublisher;
@@ -29,7 +31,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -40,21 +41,23 @@ import java.util.stream.Collectors;
 @Service
 public class LeadService {
 
-    private static final Duration NEW_LEAD_PERIOD = Duration.ofDays(30);
+    private static final int NEW_LEAD_DAYS = 30;
     /** O campo da resposta, que não é uma coluna do lead. */
     private static final String SORT_BY_LAST_CONTACT = "lastContactAt";
 
     private final LeadRepository leadRepository;
     private final MembershipRepository membershipRepository;
+    private final TenantRepository tenantRepository;
     private final CatalogService catalogService;
     private final NotificationService notificationService;
     private final ApplicationEventPublisher events;
 
     public LeadService(LeadRepository leadRepository, MembershipRepository membershipRepository,
-                       CatalogService catalogService, NotificationService notificationService,
-                       ApplicationEventPublisher events) {
+                       TenantRepository tenantRepository, CatalogService catalogService,
+                       NotificationService notificationService, ApplicationEventPublisher events) {
         this.leadRepository = leadRepository;
         this.membershipRepository = membershipRepository;
+        this.tenantRepository = tenantRepository;
         this.catalogService = catalogService;
         this.notificationService = notificationService;
         this.events = events;
@@ -85,9 +88,9 @@ public class LeadService {
     @Transactional(readOnly = true)
     public LeadSummary summary(AuthenticatedUser user) {
         Specification<Lead> visible = LeadSpecifications.visibleTo(user);
-        Instant since = Instant.now().minus(NEW_LEAD_PERIOD);
-        return new LeadSummary(leadRepository.count(visible),
-                leadRepository.count(visible.and(LeadSpecifications.createdSince(since))));
+        Tenant tenant = tenantRepository.findById(user.tenantId()).orElseThrow(() -> new NotFoundException("Empresa"));
+        return new LeadSummary(leadRepository.count(visible), leadRepository.count(
+                visible.and(LeadSpecifications.createdSince(tenant.startOfLastDays(NEW_LEAD_DAYS)))));
     }
 
     @Transactional(readOnly = true)
