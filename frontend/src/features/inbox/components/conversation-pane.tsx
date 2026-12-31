@@ -30,6 +30,7 @@ import {
 import { useConversationPresence } from "../use-conversation-presence";
 import { ConversationActions } from "./conversation-actions";
 import { ConversationAssignee } from "./conversation-assignee";
+import { ConversationLead } from "./conversation-lead";
 import { ConversationPresence, TypingIndicator } from "./conversation-presence";
 import { MessageComposer } from "./message-composer";
 
@@ -192,6 +193,7 @@ export function ConversationPane({ conversation }: { conversation: ConversationS
             <p className="truncate font-medium">
               {conversation.contactName ?? <MaskedPhone value={conversation.contactPhone} />}
             </p>
+            <ConversationLead conversation={conversation} />
             <PhoneNumber
               key={conversation.id}
               value={conversation.contactPhone}
