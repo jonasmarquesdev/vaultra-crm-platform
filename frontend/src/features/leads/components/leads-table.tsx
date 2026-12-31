@@ -33,7 +33,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { formatCount, formatDate } from "@/lib/format";
+import { formatCount, formatDate, formatDateTime, formatElapsed } from "@/lib/format";
 import { formatCity } from "@/lib/location";
 import { cn } from "@/lib/utils";
 import type { Lead } from "@/types/api";
@@ -107,6 +107,17 @@ const columns = helper.columns([
   helper.accessor("status", {
     header: "Status",
     cell: (info) => <LeadStatusBadge status={info.getValue()} />,
+  }),
+  helper.accessor("lastContactAt", {
+    header: "Último contato",
+    cell: (info) => {
+      const lastContactAt = info.getValue();
+      return lastContactAt ? (
+        <span title={formatDateTime(lastContactAt)}>{formatElapsed(lastContactAt)}</span>
+      ) : (
+        <span className="text-muted-foreground">Nenhum contato</span>
+      );
+    },
   }),
   helper.accessor("createdAt", {
     header: "Criado em",

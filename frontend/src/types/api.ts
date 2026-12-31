@@ -153,6 +153,8 @@ export type Lead = CityState & {
   /** Patrimônio ou valor estimado. */
   estimatedValue: number | null;
   timeframe: LeadTimeframe | null;
+  /** Última interação, mensagem do WhatsApp ou negócio ganho. Nulo se nunca houve contato. */
+  lastContactAt: string | null;
   createdAt: string;
   updatedAt: string;
 };

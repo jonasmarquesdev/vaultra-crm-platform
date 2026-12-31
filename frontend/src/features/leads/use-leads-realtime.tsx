@@ -10,7 +10,8 @@ import { useRealtimeEvent, useRealtimeRefresh } from "@/features/realtime/realti
 
 import { getLead, leadKeys } from "./api";
 
-const UPDATED = ["lead.updated"] as const;
+/** Interações e mensagens mudam o último contato. */
+const UPDATED = ["lead.updated", "interaction.updated", "message.created"] as const;
 const RECEIVED = ["lead.received"] as const;
 
 /**

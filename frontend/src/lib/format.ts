@@ -140,6 +140,11 @@ export function formatDaysAgo(value: string): string {
   return days === 1 ? "ontem" : `há ${formatNumber(days)} dias`;
 }
 
+/** Há quanto tempo: "há 2 horas" nas últimas 24 horas e, antes disso, "ontem" ou "há 12 dias". */
+export function formatElapsed(value: string): string {
+  return Date.now() - Date.parse(value) < 86_400_000 ? formatRelative(value) : formatDaysAgo(value);
+}
+
 /** Se uma data "pura" (yyyy-MM-dd) já passou. A de hoje ainda não passou. */
 export function isPastDay(value: string): boolean {
   return value < todayKey();
