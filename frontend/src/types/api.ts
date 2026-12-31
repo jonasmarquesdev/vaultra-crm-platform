@@ -12,13 +12,13 @@ export type LeadSummary = { total: number; newLast30Days: number };
 export type LeadRef = { id: string; name: string };
 export type DealRef = { id: string; title: string };
 
-/** Cidade e estado da empresa: os dois preenchidos ou os dois nulos. */
-export type CompanyLocation = {
+/** Cidade e estado: os dois preenchidos ou os dois nulos. */
+export type CityState = {
   city: string | null;
   state: Uf | null;
 };
 
-export type TenantSummary = CompanyLocation & {
+export type TenantSummary = CityState & {
   id: string;
   name: string;
   subscriptionStatus: SubscriptionStatus;
@@ -29,7 +29,7 @@ export type TenantSummary = CompanyLocation & {
 };
 
 /** Empresa em que a pessoa pode entrar, com o perfil que ela tem lá. */
-export type ActiveTenant = CompanyLocation & {
+export type ActiveTenant = CityState & {
   id: string;
   name: string;
   role: Role;

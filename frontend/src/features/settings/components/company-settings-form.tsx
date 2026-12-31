@@ -6,41 +6,34 @@ import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
 
 import { PageHeader } from "@/components/page-header";
+import { StateSelect } from "@/components/state-select";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { meQueryKey } from "@/features/auth/api";
 import { useSession } from "@/features/auth/session-context";
 import { errorMessage } from "@/lib/api-client";
 import { applyServerErrors } from "@/lib/forms";
-import { UF_NAMES, UFS } from "@/lib/location";
+import { fromCityStateValues, toCityStateValues } from "@/lib/location-schema";
 import type { MeResponse } from "@/types/api";
 
 import { saveCompany } from "../api";
-import {
-  COMPANY_FORM_FIELDS,
-  NO_STATE,
-  companyFormSchema,
-  companyToFormValues,
-  toCompanyRequest,
-  type CompanyFormValues,
-} from "../schemas";
+import { COMPANY_FORM_FIELDS, companyFormSchema, type CompanyFormValues } from "../schemas";
 
 export function CompanySettingsForm() {
   const queryClient = useQueryClient();
   const { me } = useSession();
   const form = useForm<CompanyFormValues>({
     resolver: zodResolver(companyFormSchema),
-    defaultValues: companyToFormValues(me.tenant),
+    defaultValues: toCityStateValues(me.tenant),
   });
 
   const mutation = useMutation({
-    mutationFn: (values: CompanyFormValues) => saveCompany(toCompanyRequest(values)),
+    mutationFn: (values: CompanyFormValues) => saveCompany(fromCityStateValues(values)),
     onSuccess: (saved) => {
       toast.success("Dados da empresa salvos");
-      form.reset(companyToFormValues(saved));
+      form.reset(toCityStateValues(saved));
       queryClient.setQueryData<MeResponse>(
         meQueryKey,
         (current) => current && { ...current, tenant: { ...current.tenant, ...saved } },
@@ -91,19 +84,12 @@ export function CompanySettingsForm() {
               render={({ field, fieldState }) => (
                 <Field data-invalid={fieldState.invalid}>
                   <FieldLabel htmlFor="company-state">Estado</FieldLabel>
-                  <Select value={field.value} onValueChange={field.onChange}>
-                    <SelectTrigger id="company-state" className="w-full" aria-invalid={fieldState.invalid}>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value={NO_STATE}>Não informado</SelectItem>
-                      {UFS.map((uf) => (
-                        <SelectItem key={uf} value={uf}>
-                          {UF_NAMES[uf]}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <StateSelect
+                    id="company-state"
+                    value={field.value}
+                    onValueChange={field.onChange}
+                    invalid={fieldState.invalid}
+                  />
                   <FieldError errors={[fieldState.error]} />
                 </Field>
               )}
