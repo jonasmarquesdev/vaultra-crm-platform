@@ -1,12 +1,11 @@
 package com.vaultra.crm.customer;
 
-import com.vaultra.crm.common.exception.BusinessException;
 import com.vaultra.crm.common.web.PageResponse;
+import com.vaultra.crm.common.web.PeriodDays;
 import com.vaultra.crm.customer.CustomerDtos.CustomerSort;
 import com.vaultra.crm.customer.CustomerDtos.CustomerSummary;
 import com.vaultra.crm.customer.CustomerDtos.RetentionSummary;
 import com.vaultra.crm.security.AuthenticatedUser;
-import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -21,8 +20,6 @@ import java.util.UUID;
 @RestController
 @RequestMapping("/api/customers")
 public class CustomerController {
-
-    private static final int MAX_DAYS = 3650;
 
     private final CustomerService customerService;
 
@@ -44,7 +41,7 @@ public class CustomerController {
                                               @RequestParam(defaultValue = "0") int page,
                                               @RequestParam(defaultValue = "20") int size) {
         if (inactiveDays != null) {
-            checkDays("inactiveDays", inactiveDays);
+            PeriodDays.check("inactiveDays", inactiveDays);
         }
         return customerService.list(user, search, interestId, inactiveDays, sort, page, size);
     }
@@ -54,15 +51,8 @@ public class CustomerController {
     public RetentionSummary summary(AuthenticatedUser user,
                                     @RequestParam(defaultValue = "60") int inactiveDays,
                                     @RequestParam(defaultValue = "30") int dueSoonDays) {
-        checkDays("inactiveDays", inactiveDays);
-        checkDays("dueSoonDays", dueSoonDays);
+        PeriodDays.check("inactiveDays", inactiveDays);
+        PeriodDays.check("dueSoonDays", dueSoonDays);
         return customerService.summary(user, inactiveDays, dueSoonDays);
-    }
-
-    private static void checkDays(String name, int value) {
-        if (value < 1 || value > MAX_DAYS) {
-            throw new BusinessException("INVALID_PERIOD", name + " deve estar entre 1 e " + MAX_DAYS + " dias",
-                    HttpStatus.BAD_REQUEST);
-        }
     }
 }
