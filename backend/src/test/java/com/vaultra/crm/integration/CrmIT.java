@@ -245,7 +245,7 @@ class CrmIT extends IntegrationTest {
         JsonNode body = dashboard.body();
         assertThat(dashboard.status()).isEqualTo(200);
         assertThat(body.path("totalLeads").asLong()).isEqualTo(2);
-        assertThat(body.path("newLeadsLast30Days").asLong()).isEqualTo(2);
+        assertThat(body.path("newLeads").asLong()).isEqualTo(2);
         assertThat(body.path("openDeals").asLong()).isEqualTo(1);
         assertThat(body.path("pipelineValue").decimalValue()).isEqualByComparingTo("3000");
         assertThat(body.path("wonDeals").asLong()).isEqualTo(1);

@@ -1,5 +1,6 @@
 package com.vaultra.crm.dashboard;
 
+import com.vaultra.crm.common.web.PeriodDays;
 import com.vaultra.crm.dashboard.DashboardDtos.DashboardResponse;
 import com.vaultra.crm.security.AuthenticatedUser;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -19,9 +20,19 @@ public class DashboardController {
         this.dashboardService = dashboardService;
     }
 
-    /** {@code interestId} (opcional) restringe os indicadores aos leads com esse interesse do catálogo. */
+    /**
+     * Exemplo: {@code GET /api/dashboard?days=30&interestId=<uuid>}.
+     *
+     * @param days       período dos leads novos e dos fechamentos, em dias de calendário contando hoje. Sem ele, vale
+     *                   todo o histórico.
+     * @param interestId se informado, só o que é de leads com esse interesse do catálogo.
+     */
     @GetMapping
-    public DashboardResponse summary(AuthenticatedUser user, @RequestParam(required = false) UUID interestId) {
-        return dashboardService.summary(user, interestId);
+    public DashboardResponse summary(AuthenticatedUser user, @RequestParam(required = false) Integer days,
+                                     @RequestParam(required = false) UUID interestId) {
+        if (days != null) {
+            PeriodDays.check("days", days);
+        }
+        return dashboardService.summary(user, days, interestId);
     }
 }

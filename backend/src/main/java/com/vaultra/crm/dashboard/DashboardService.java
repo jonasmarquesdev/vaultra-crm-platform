@@ -7,6 +7,7 @@ import com.vaultra.crm.dashboard.DashboardDtos.StageMetric;
 import com.vaultra.crm.dashboard.DashboardDtos.TeamMemberMetric;
 import com.vaultra.crm.pipeline.StageType;
 import com.vaultra.crm.security.AuthenticatedUser;
+import com.vaultra.crm.tenant.Tenant;
 import com.vaultra.crm.tenant.TenantRepository;
 import com.vaultra.crm.user.Role;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -15,7 +16,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.sql.Timestamp;
-import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -31,9 +31,14 @@ import java.util.UUID;
  * <p>
  * O filtro opcional de interesse restringe leads, oportunidades e follow-ups aos ligados a leads com aquele
  * interesse do catálogo. A quebra por interesse ({@code byInterest}) ignora esse filtro: ela é a comparação.
+ * <p>
+ * O período conta os leads pela data de cadastro e as oportunidades ganhas e perdidas pela data de fechamento.
  */
 @Service
 public class DashboardService {
+
+    /** Como em Clientes, sem data de fechamento vale a última alteração. */
+    private static final String CLOSED_IN_PERIOD = "coalesce(d.closed_at, d.updated_at) >= :since";
 
     private final JdbcClient jdbc;
     private final TenantRepository tenantRepository;
@@ -44,12 +49,13 @@ public class DashboardService {
     }
 
     @Transactional(readOnly = true)
-    public DashboardResponse summary(AuthenticatedUser user, UUID interestId) {
+    public DashboardResponse summary(AuthenticatedUser user, Integer days, UUID interestId) {
         UUID tenantId = user.tenantId();
         UUID ownerFilter = user.isAdmin() ? null : user.userId();
-        ZoneId zone = tenantRepository.findById(tenantId).orElseThrow(() -> new NotFoundException("Empresa")).zoneId();
+        Tenant tenant = tenantRepository.findById(tenantId).orElseThrow(() -> new NotFoundException("Empresa"));
+        ZoneId zone = tenant.zoneId();
         Instant now = Instant.now();
-        Instant startOfToday = LocalDate.now(zone).atStartOfDay(zone).toInstant();
+        Instant startOfToday = tenant.startOfLastDays(1);
         Instant startOfTomorrow = LocalDate.now(zone).plusDays(1).atStartOfDay(zone).toInstant();
 
         String leadOwner = ownerFilter == null ? "" : " and (owner_id = :owner or owner_id is null)";
@@ -70,11 +76,15 @@ public class DashboardService {
         if (interestId != null) {
             base.put("interest", interestId);
         }
+        if (days != null) {
+            base.put("since", Timestamp.from(tenant.startOfLastDays(days)));
+        }
 
         long totalLeads = count("select count(*) from leads where tenant_id = :tenant" + leadOwner + leadInterest, base);
-        long newLeads = count("select count(*) from leads where tenant_id = :tenant and created_at >= :since"
-                        + leadOwner + leadInterest,
-                with(base, "since", Timestamp.from(now.minus(Duration.ofDays(30)))));
+        long newLeads = days == null ? totalLeads
+                : count("select count(*) from leads where tenant_id = :tenant and created_at >= :since" + leadOwner
+                        + leadInterest, base);
+        String stagePeriod = days == null ? "" : " and (s.type = 'OPEN' or " + CLOSED_IN_PERIOD + ")";
 
         List<StageMetric> stages = jdbc.sql("""
                         select s.id, s.name, s.type, s.position, count(d.id) as total, coalesce(sum(d.value), 0) as amount
@@ -83,7 +93,7 @@ public class DashboardService {
                         where s.tenant_id = :tenant
                         group by s.id, s.name, s.type, s.position
                         order by s.position
-                        """.formatted(dealOwner + dealInterest))
+                        """.formatted(dealOwner + dealInterest + stagePeriod))
                 .params(base)
                 .query((rs, rowNum) -> new StageMetric(
                         rs.getObject("id", UUID.class),
@@ -110,34 +120,31 @@ public class DashboardService {
                         + followUpOwner + followUpInterest,
                 with(base, "now", Timestamp.from(now)));
 
-        List<TeamMemberMetric> team = user.isAdmin() ? teamMetrics(tenantId, interestId, now) : List.of();
+        List<TeamMemberMetric> team = user.isAdmin()
+                ? teamMetrics(with(base, "now", Timestamp.from(now)), interestId != null, days != null) : List.of();
 
-        return new DashboardResponse(totalLeads, newLeads, openDeals, sumValue(stages, StageType.OPEN), wonDeals,
+        return new DashboardResponse(days, totalLeads, newLeads, openDeals, sumValue(stages, StageType.OPEN), wonDeals,
                 sumValue(stages, StageType.WON), lostDeals, conversionRate, followUpsToday, followUpsOverdue, stages,
-                team, interestMetrics(tenantId, ownerFilter));
+                team, interestMetrics(base, ownerFilter != null, days != null));
     }
 
-    private List<TeamMemberMetric> teamMetrics(UUID tenantId, UUID interestId, Instant now) {
-        String lead = interestId == null ? "" : " and l.interest_id = :interest";
-        String deal = interestId == null ? ""
+    private List<TeamMemberMetric> teamMetrics(Map<String, Object> params, boolean byInterest, boolean inPeriod) {
+        String lead = (byInterest ? " and l.interest_id = :interest" : "")
+                + (inPeriod ? " and l.created_at >= :since" : "");
+        String won = "s.type = 'WON'" + (inPeriod ? " and " + CLOSED_IN_PERIOD : "");
+        String deal = !byInterest ? ""
                 : " and exists (select 1 from leads li where li.id = d.lead_id and li.interest_id = :interest)";
-        String followUp = interestId == null ? ""
+        String followUp = !byInterest ? ""
                 : " and exists (select 1 from leads li where li.id = f.lead_id and li.interest_id = :interest)";
-        Map<String, Object> params = new HashMap<>();
-        params.put("tenant", tenantId);
-        params.put("now", Timestamp.from(now));
-        if (interestId != null) {
-            params.put("interest", interestId);
-        }
         return jdbc.sql("""
                         select u.id, u.name, m.role,
                           (select count(*) from leads l where l.tenant_id = m.tenant_id and l.owner_id = u.id %1$s) as leads,
                           (select count(*) from deals d join pipeline_stages s on s.id = d.stage_id
                              where d.tenant_id = m.tenant_id and d.owner_id = u.id and s.type = 'OPEN' %2$s) as open_deals,
                           (select count(*) from deals d join pipeline_stages s on s.id = d.stage_id
-                             where d.tenant_id = m.tenant_id and d.owner_id = u.id and s.type = 'WON' %2$s) as won_deals,
+                             where d.tenant_id = m.tenant_id and d.owner_id = u.id and %4$s %2$s) as won_deals,
                           (select coalesce(sum(d.value), 0) from deals d join pipeline_stages s on s.id = d.stage_id
-                             where d.tenant_id = m.tenant_id and d.owner_id = u.id and s.type = 'WON' %2$s) as won_value,
+                             where d.tenant_id = m.tenant_id and d.owner_id = u.id and %4$s %2$s) as won_value,
                           (select count(*) from follow_ups f
                              where f.tenant_id = m.tenant_id and f.assignee_id = u.id and f.status = 'PENDING' %3$s)
                              as pending_follow_ups,
@@ -148,7 +155,7 @@ public class DashboardService {
                         join users u on u.id = m.user_id
                         where m.tenant_id = :tenant and m.active = true
                         order by u.name
-                        """.formatted(lead, deal, followUp))
+                        """.formatted(lead, deal, followUp, won))
                 .params(params)
                 .query((rs, rowNum) -> new TeamMemberMetric(
                         rs.getObject("id", UUID.class),
@@ -164,20 +171,17 @@ public class DashboardService {
     }
 
     /**
-     * Leads e oportunidades ganhas por interesse, na ordem do catálogo. Itens ativos aparecem mesmo zerados
+     * Leads novos e oportunidades ganhas no período por interesse, na ordem do catálogo. Itens ativos aparecem mesmo zerados
      * (mostra o que ninguém procura); inativos e "Sem interesse" só quando têm dados.
      */
-    private List<InterestMetric> interestMetrics(UUID tenantId, UUID ownerFilter) {
-        Map<String, Object> params = new HashMap<>();
-        params.put("tenant", tenantId);
-        if (ownerFilter != null) {
-            params.put("owner", ownerFilter);
-        }
-        String leadOwner = ownerFilter == null ? "" : " and (l.owner_id = :owner or l.owner_id is null)";
-        String dealOwner = ownerFilter == null ? "" : " and d.owner_id = :owner";
+    private List<InterestMetric> interestMetrics(Map<String, Object> params, boolean ownOnly, boolean inPeriod) {
+        String leadFilter = (ownOnly ? " and (l.owner_id = :owner or l.owner_id is null)" : "")
+                + (inPeriod ? " and l.created_at >= :since" : "");
+        String dealFilter = (ownOnly ? " and d.owner_id = :owner" : "")
+                + (inPeriod ? " and " + CLOSED_IN_PERIOD : "");
 
         Map<UUID, Long> leadsByInterest = new HashMap<>();
-        jdbc.sql("select l.interest_id, count(*) as total from leads l where l.tenant_id = :tenant" + leadOwner
+        jdbc.sql("select l.interest_id, count(*) as total from leads l where l.tenant_id = :tenant" + leadFilter
                         + " group by l.interest_id")
                 .params(params)
                 .query(rs -> {
@@ -193,7 +197,7 @@ public class DashboardService {
                         join leads l on l.id = d.lead_id
                         where d.tenant_id = :tenant and s.type = 'WON' %s
                         group by l.interest_id
-                        """.formatted(dealOwner))
+                        """.formatted(dealFilter))
                 .params(params)
                 .query(rs -> {
                     UUID interest = rs.getObject("interest_id", UUID.class);
@@ -203,7 +207,7 @@ public class DashboardService {
 
         List<InterestMetric> metrics = new ArrayList<>();
         jdbc.sql("select id, name, active from catalog_items where tenant_id = :tenant order by position, name")
-                .param("tenant", tenantId)
+                .params(params)
                 .query(rs -> {
                     UUID id = rs.getObject("id", UUID.class);
                     InterestMetric metric = metricFor(id, rs.getString("name"), rs.getBoolean("active"),

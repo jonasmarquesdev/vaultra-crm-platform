@@ -16,12 +16,18 @@ public final class DashboardDtos {
      * Indicadores comerciais. Para ADMIN_EMPRESA cobrem toda a empresa e incluem {@code team};
      * para os demais perfis cobrem apenas os dados do próprio usuário e {@code team} vem vazio.
      * {@code byInterest} não é afetado pelo filtro de interesse (é a comparação entre eles).
+     * <p>
+     * O período vale para o que acontece no tempo: leads novos e oportunidades ganhas e perdidas. O total de leads, o que
+     * está em aberto e os follow-ups são a situação de agora.
      *
+     * @param days           período pedido; nulo para todo o histórico.
+     * @param newLeads       cadastrados no período (no histórico inteiro, todos).
      * @param conversionRate oportunidades ganhas ÷ oportunidades encerradas (ganhas + perdidas), de 0 a 1.
      */
     public record DashboardResponse(
+            Integer days,
             long totalLeads,
-            long newLeadsLast30Days,
+            long newLeads,
             long openDeals,
             BigDecimal pipelineValue,
             long wonDeals,
@@ -37,7 +43,7 @@ public final class DashboardDtos {
     }
 
     /**
-     * Leads e vendas ganhas por item do catálogo de interesses.
+     * Leads novos e vendas ganhas no período por item do catálogo de interesses.
      *
      * @param interestId nulo na linha "Sem interesse" (leads sem interesse informado).
      */
@@ -49,6 +55,7 @@ public final class DashboardDtos {
                               BigDecimal value) {
     }
 
+    /** @param leads leads novos no período. */
     public record TeamMemberMetric(
             UUID userId,
             String name,
