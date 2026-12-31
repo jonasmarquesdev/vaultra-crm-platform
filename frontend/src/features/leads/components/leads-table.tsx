@@ -22,7 +22,7 @@ import {
 
 import { PersonAvatar } from "@/components/person-avatar";
 import { PersonLabel } from "@/components/person-label";
-import { PhoneNumber } from "@/components/phone-number";
+import { MaskedPhone } from "@/components/phone-number";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -34,6 +34,8 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatCount, formatDate } from "@/lib/format";
+import { formatCity } from "@/lib/location";
+import { cn } from "@/lib/utils";
 import type { Lead } from "@/types/api";
 
 import { LeadSourceBadge } from "./lead-source-badge";
@@ -49,33 +51,38 @@ export type LeadRowActions = {
   onOpenConversation: (lead: Lead) => void;
 };
 
-/** Colunas ordenáveis no servidor (nomes de propriedades da entidade JPA). */
+/** O que ajuda a reconhecer a pessoa. Sem profissão nem cidade, como em quem chega pelo WhatsApp, o contato dela. */
+function LeadDetails({ lead }: { lead: Lead }) {
+  const profile = [lead.occupation, formatCity(lead.city, lead.state)].filter(Boolean).join(" · ");
+  const details = profile || (lead.phone ? <MaskedPhone value={lead.phone} /> : lead.email);
+  return (
+    details && (
+      <p className="truncate text-xs text-muted-foreground" title={profile || undefined}>
+        {details}
+      </p>
+    )
+  );
+}
+
+/** Colunas ordenáveis no servidor (campos da resposta da API). */
 const columns = helper.columns([
   helper.accessor("name", {
     header: "Nome",
     cell: ({ row }) => (
-      <span className="flex items-center gap-3 font-medium whitespace-nowrap">
-        <PersonAvatar name={row.original.name} seed={row.original.id} />
-        {row.original.name}
-      </span>
+      <div className="flex items-center gap-3">
+        <PersonAvatar className="size-9" name={row.original.name} seed={row.original.id} />
+        <div className="max-w-50 min-w-0">
+          <p className="truncate font-medium" title={row.original.name}>
+            {row.original.name}
+          </p>
+          <LeadDetails lead={row.original} />
+        </div>
+      </div>
     ),
-  }),
-  helper.accessor("phone", {
-    header: "Telefone",
-    enableSorting: false,
-    cell: (info) => <PhoneNumber value={info.getValue()} />,
-  }),
-  helper.accessor("email", {
-    header: "E-mail",
-    cell: (info) => info.getValue() ?? "—",
   }),
   helper.accessor("source", {
     header: "Origem",
     cell: (info) => <LeadSourceBadge source={info.getValue()} />,
-  }),
-  helper.accessor("status", {
-    header: "Status",
-    cell: (info) => <LeadStatusBadge status={info.getValue()} />,
   }),
   helper.accessor((lead) => lead.interest, {
     id: "interest",
@@ -84,7 +91,9 @@ const columns = helper.columns([
     cell: (info) => {
       const interest = info.getValue();
       return interest ? (
-        <span className={interest.active ? undefined : "text-muted-foreground"}>{interest.name}</span>
+        <span className={cn("block max-w-44 min-w-28 whitespace-normal", !interest.active && "text-muted-foreground")}>
+          {interest.name}
+        </span>
       ) : (
         <span className="text-muted-foreground">—</span>
       );
@@ -94,6 +103,10 @@ const columns = helper.columns([
     header: "Responsável",
     enableSorting: false,
     cell: (info) => <PersonLabel person={info.getValue()} emptyLabel="Sem responsável" />,
+  }),
+  helper.accessor("status", {
+    header: "Status",
+    cell: (info) => <LeadStatusBadge status={info.getValue()} />,
   }),
   helper.accessor("createdAt", {
     header: "Criado em",

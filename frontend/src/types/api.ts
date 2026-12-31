@@ -137,11 +137,13 @@ export type LeadSource = "WHATSAPP" | "WEBSITE" | "REFERRAL" | "SOCIAL_MEDIA" | 
 export type ClientType = "PF" | "PJ";
 export type LeadTimeframe = "IMMEDIATE" | "UP_TO_3_MONTHS" | "UP_TO_12_MONTHS" | "NO_RUSH";
 
-export type Lead = {
+export type Lead = CityState & {
   id: string;
   name: string;
   phone: string | null;
   email: string | null;
+  /** Profissão ou, no caso de empresa, o ramo. */
+  occupation: string | null;
   source: LeadSource;
   status: LeadStatus;
   notes: string | null;
@@ -159,6 +161,9 @@ export type LeadRequest = {
   name: string;
   phone?: string | null;
   email?: string | null;
+  occupation?: string | null;
+  city?: string | null;
+  state?: Uf | null;
   source: LeadSource;
   status?: LeadStatus;
   notes?: string | null;

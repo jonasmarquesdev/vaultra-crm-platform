@@ -6,6 +6,7 @@ import { useEffect, useRef } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
 
+import { StateSelect } from "@/components/state-select";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel, FieldSeparator } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -150,6 +151,51 @@ export function LeadFormSheet({ open, onOpenChange, lead }: LeadFormSheetProps) 
                   <Field data-invalid={fieldState.invalid}>
                     <FieldLabel htmlFor="lead-email">E-mail</FieldLabel>
                     <Input {...field} id="lead-email" type="email" aria-invalid={fieldState.invalid} />
+                    <FieldError errors={[fieldState.error]} />
+                  </Field>
+                )}
+              />
+            </div>
+            <Controller
+              control={form.control}
+              name="occupation"
+              render={({ field, fieldState }) => (
+                <Field data-invalid={fieldState.invalid}>
+                  <FieldLabel htmlFor="lead-occupation">Profissão ou ramo</FieldLabel>
+                  <Input
+                    {...field}
+                    id="lead-occupation"
+                    placeholder="ex.: Arquiteta ou Clínica médica"
+                    aria-invalid={fieldState.invalid}
+                  />
+                  <FieldError errors={[fieldState.error]} />
+                </Field>
+              )}
+            />
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Controller
+                control={form.control}
+                name="city"
+                render={({ field, fieldState }) => (
+                  <Field data-invalid={fieldState.invalid}>
+                    <FieldLabel htmlFor="lead-city">Cidade</FieldLabel>
+                    <Input {...field} id="lead-city" aria-invalid={fieldState.invalid} />
+                    <FieldError errors={[fieldState.error]} />
+                  </Field>
+                )}
+              />
+              <Controller
+                control={form.control}
+                name="state"
+                render={({ field, fieldState }) => (
+                  <Field data-invalid={fieldState.invalid}>
+                    <FieldLabel htmlFor="lead-state">Estado</FieldLabel>
+                    <StateSelect
+                      id="lead-state"
+                      value={field.value}
+                      onValueChange={field.onChange}
+                      invalid={fieldState.invalid}
+                    />
                     <FieldError errors={[fieldState.error]} />
                   </Field>
                 )}

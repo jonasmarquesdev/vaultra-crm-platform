@@ -17,6 +17,7 @@ import { useLead } from "@/features/leads/api";
 import { errorMessage } from "@/lib/api-client";
 import { formatCurrency } from "@/lib/format";
 import { clientTypeLabels, leadTimeframeLabels } from "@/lib/labels";
+import { formatCity } from "@/lib/location";
 import type { Lead, LeadRef } from "@/types/api";
 
 import { CustomerTasks } from "./customer-tasks";
@@ -39,6 +40,8 @@ function CustomerDetails({ lead }: { lead: Lead }) {
           <PhoneNumber key={lead.id} value={lead.phone} />
         </Detail>
         <Detail label="E-mail">{lead.email ?? "—"}</Detail>
+        <Detail label={lead.clientType === "PJ" ? "Ramo" : "Profissão"}>{lead.occupation ?? "—"}</Detail>
+        <Detail label="Cidade">{formatCity(lead.city, lead.state) ?? "—"}</Detail>
         <Detail label="Responsável">{lead.owner?.name ?? "Sem responsável"}</Detail>
         <Detail label="Tipo de cliente">{lead.clientType ? clientTypeLabels[lead.clientType] : "—"}</Detail>
         <Detail label="Patrimônio / valor estimado">
