@@ -74,6 +74,8 @@ app:
     refresh-token-ttl: ${JWT_REFRESH_TOKEN_TTL:30d}
   cors:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:3000}
+  # Endereço da API visto de fora, sem barra no fim. Vai no código do formulário que as empresas colam no site.
+  public-api-url: ${PUBLIC_API_URL:http://localhost:8080}
   billing:
     enforce-subscription: ${BILLING_ENFORCE_SUBSCRIPTION:true}
     default-seats: ${BILLING_DEFAULT_SEATS:3}

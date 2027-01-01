@@ -36,8 +36,8 @@ public class TenantDeletionService {
      * falhar pela chave estrangeira, e o teste TenantDeletionIT confere.
      */
     private static final List<String> TABLES = List.of("notifications", "messages", "conversations", "interactions",
-            "follow_ups", "deals", "leads", "catalog_items", "pipeline_stages", "whatsapp_channels", "refresh_tokens",
-            "memberships");
+            "follow_ups", "deals", "leads", "catalog_items", "pipeline_stages", "whatsapp_channels", "site_forms",
+            "refresh_tokens", "memberships");
 
     private final TenantRepository tenantRepository;
     private final MembershipRepository membershipRepository;

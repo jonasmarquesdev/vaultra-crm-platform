@@ -21,6 +21,7 @@ public final class TestProperties {
                 new AppProperties.Billing(true, 3, "America/Sao_Paulo"),
                 new AppProperties.Stripe(null, null, null, "http://s", "http://c", "http://p"),
                 new AppProperties.WhatsApp("https://graph.facebook.com", "v23.0", "verify", WHATSAPP_APP_SECRET),
-                new AppProperties.Encryption(Base64.getEncoder().encodeToString(new byte[32])));
+                new AppProperties.Encryption(Base64.getEncoder().encodeToString(new byte[32])),
+                "http://localhost:8080");
     }
 }

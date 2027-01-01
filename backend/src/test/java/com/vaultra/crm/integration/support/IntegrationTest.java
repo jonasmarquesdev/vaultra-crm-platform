@@ -51,6 +51,7 @@ public abstract class IntegrationTest {
                 "chave-jwt-de-teste-com-mais-de-256-bits-para-hs256".getBytes(StandardCharsets.UTF_8)));
         registry.add("app.encryption.key", () -> Base64.getEncoder().encodeToString(
                 "chave-aes-de-teste-com-32-bytes!".getBytes(StandardCharsets.UTF_8)));
+        registry.add("app.public-api-url", () -> "https://api.teste.com/");
         // Explícitos para não herdar valores de um backend/.env local.
         registry.add("app.billing.enforce-subscription", () -> "true");
         registry.add("app.billing.default-seats", () -> "3");

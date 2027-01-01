@@ -12,6 +12,8 @@ import java.util.List;
 
 /**
  * Configurações da aplicação (prefixo {@code app}). Valores sensíveis vêm de variáveis de ambiente.
+ *
+ * @param publicApiUrl endereço da API visto de fora. Vai no código do formulário que as empresas colam no site.
  */
 @Validated
 @ConfigurationProperties(prefix = "app")
@@ -21,7 +23,8 @@ public record AppProperties(
         @Valid @NotNull Billing billing,
         @Valid @NotNull Stripe stripe,
         @Valid @NotNull WhatsApp whatsapp,
-        @Valid @NotNull Encryption encryption
+        @Valid @NotNull Encryption encryption,
+        @NotBlank String publicApiUrl
 ) {
 
     public record Jwt(

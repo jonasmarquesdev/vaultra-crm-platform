@@ -222,6 +222,8 @@ class TenantDeletionIT extends IntegrationTest {
         String phoneNumberId = uniqueId("pn");
         configureWhatsApp(admin, phoneNumberId);
         receiveMessage(phoneNumberId);
+        api.put("/api/settings/site-form", Map.of("domains", List.of("exemplo.com.br"), "active", true),
+                admin.accessToken());
         return admin;
     }
 
