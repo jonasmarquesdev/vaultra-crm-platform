@@ -24,11 +24,13 @@ type Kpi = {
 };
 
 function buildKpis(data: DashboardResponse): Kpi[] {
+  const hasClosings = data.wonDeals + data.lostDeals > 0;
   return [
     {
       label: "Leads",
       value: formatNumber(data.totalLeads),
-      hint: `${formatCount(data.newLeadsLast30Days, "novo", "novos")} em 30 dias`,
+      hint:
+        data.days === null ? "Total da base" : `${formatCount(data.newLeads, "novo", "novos")} em ${data.days} dias`,
       icon: UserRoundSearchIcon,
     },
     {
@@ -45,10 +47,13 @@ function buildKpis(data: DashboardResponse): Kpi[] {
     },
     {
       label: "Taxa de conversão",
-      value: formatPercent(data.conversionRate),
-      hint: `${formatCount(data.wonDeals, "ganho", "ganhos")} × ${formatCount(data.lostDeals, "perdido", "perdidos")}`,
+      // Sem nada fechado não há taxa: 0% pareceria que tudo foi perdido.
+      value: hasClosings ? formatPercent(data.conversionRate) : "—",
+      hint: hasClosings
+        ? `${formatCount(data.wonDeals, "ganho", "ganhos")} × ${formatCount(data.lostDeals, "perdido", "perdidos")}`
+        : "Nenhum negócio encerrado",
       icon: PercentIcon,
-      progress: data.conversionRate,
+      progress: hasClosings ? data.conversionRate : undefined,
     },
     {
       label: "Follow-ups hoje",
@@ -71,9 +76,9 @@ export function KpiCards({ data }: { data: DashboardResponse }) {
       {buildKpis(data).map((kpi) => (
         <Card key={kpi.label} className="gap-2">
           <CardHeader>
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center justify-between gap-1">
               <CardDescription>{kpi.label}</CardDescription>
-              <kpi.icon className="size-4 text-muted-foreground" />
+              <kpi.icon className="size-4 shrink-0 text-muted-foreground" />
             </div>
             <div className="flex items-center gap-3">
               <CardTitle className="text-2xl tabular-nums">{kpi.value}</CardTitle>

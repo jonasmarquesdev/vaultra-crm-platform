@@ -358,6 +358,7 @@ export type TeamMemberMetric = {
   userId: string;
   name: string;
   role: Role;
+  /** Leads novos no período. */
   leads: number;
   openDeals: number;
   wonDeals: number;
@@ -367,8 +368,10 @@ export type TeamMemberMetric = {
 };
 
 export type DashboardResponse = {
+  /** Período dos leads novos e dos fechamentos. Nulo é todo o histórico. */
+  days: number | null;
   totalLeads: number;
-  newLeadsLast30Days: number;
+  newLeads: number;
   openDeals: number;
   pipelineValue: number;
   wonDeals: number;

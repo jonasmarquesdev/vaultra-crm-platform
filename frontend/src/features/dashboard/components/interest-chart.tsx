@@ -8,6 +8,8 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import { formatCount, formatCurrency, formatNumber } from "@/lib/format";
 import type { DashboardResponse } from "@/types/api";
 
+import { inPeriod } from "../period";
+
 const config = {
   leads: { label: "Leads", color: "var(--chart-1)" },
 } satisfies ChartConfig;
@@ -15,8 +17,8 @@ const config = {
 type Row = { name: string; leads: number; wonDeals: number; wonValue: number };
 
 const ROW_HEIGHT = 36;
-/** Espaço depois da maior barra, para o "52 · 5 ganhas". */
-const LABEL_WIDTH = 128;
+/** Espaço depois da maior barra, para o "248 · 20 ganhas". */
+const LABEL_WIDTH = 112;
 /** Em "style" e com "px": é assim que o recharts mede o texto para quebrar a linha. */
 const TICK = { style: { fontSize: "12px" }, lineHeight: "1.15em" };
 
@@ -36,12 +38,18 @@ export function InterestChart({ data }: { data: DashboardResponse }) {
     <Card>
       <CardHeader>
         <CardTitle>Leads por interesse</CardTitle>
-        <CardDescription>O que os leads procuram, com as vendas ganhas de cada interesse.</CardDescription>
+        <CardDescription>
+          {data.days === null
+            ? "O que os leads procuram, com as vendas ganhas de cada interesse."
+            : `Leads novos e vendas ganhas ${inPeriod(data.days)}.`}
+        </CardDescription>
       </CardHeader>
       <CardContent>
         {!hasData ? (
-          <p className="flex h-60 items-center justify-center text-sm text-muted-foreground">
-            Nenhum lead com interesse informado ainda.
+          <p className="flex h-60 items-center justify-center text-center text-sm text-muted-foreground">
+            {data.days === null
+              ? "Nenhum lead com interesse informado ainda."
+              : `Nenhum lead novo e nenhuma venda ganha ${inPeriod(data.days)}.`}
           </p>
         ) : (
           <ChartContainer

@@ -26,6 +26,8 @@ import {
 import { formatCompactCurrency, formatCount, formatCurrency, formatPercent } from "@/lib/format";
 import type { DashboardResponse, StageType } from "@/types/api";
 
+import { inPeriod } from "../period";
+
 // Séries fixas da identidade: em aberto = chart-1, ganhos = chart-2 (ouro), perdidos = chart-3 (perda não é erro).
 const STAGE_COLORS: Record<StageType, string> = {
   OPEN: "var(--chart-1)",
@@ -63,6 +65,7 @@ function StageTick({ x, y, width, visibleTicksCount, payload }: XAxisTickContent
 const stageAxis = { dataKey: "name", tickLine: false, axisLine: false, tickMargin: 8, interval: 0, height: 44 } as const;
 
 export function StageCharts({ data }: { data: DashboardResponse }) {
+  const period = data.days === null ? "" : ` Ganho e perdido contam o que fechou ${inPeriod(data.days)}.`;
   const stages = data.dealsByStage.map((stage) => ({
     name: stage.stageName,
     type: stage.type,
@@ -75,7 +78,7 @@ export function StageCharts({ data }: { data: DashboardResponse }) {
       <Card>
         <CardHeader>
           <CardTitle>Oportunidades por etapa</CardTitle>
-          <CardDescription>Quantidade de oportunidades em cada etapa do funil.</CardDescription>
+          <CardDescription>Quantidade em cada etapa do funil.{period}</CardDescription>
         </CardHeader>
         <CardContent>
           <ChartContainer config={stagesConfig} className="aspect-auto h-72 w-full">
@@ -101,7 +104,7 @@ export function StageCharts({ data }: { data: DashboardResponse }) {
       <Card>
         <CardHeader>
           <CardTitle>Valor por etapa</CardTitle>
-          <CardDescription>Soma do valor estimado das oportunidades.</CardDescription>
+          <CardDescription>Soma do valor das oportunidades.{period}</CardDescription>
         </CardHeader>
         <CardContent>
           <ChartContainer config={stagesConfig} className="aspect-auto h-72 w-full">
@@ -142,12 +145,14 @@ export function OutcomeChart({ data, className }: { data: DashboardResponse; cla
     <Card className={className}>
       <CardHeader>
         <CardTitle>Resultado dos fechamentos</CardTitle>
-        <CardDescription>Oportunidades encerradas: ganhas × perdidas.</CardDescription>
+        <CardDescription>Oportunidades ganhas × perdidas {inPeriod(data.days)}.</CardDescription>
       </CardHeader>
       <CardContent>
         {closed === 0 ? (
-          <p className="flex h-60 items-center justify-center text-sm text-muted-foreground">
-            Nenhuma oportunidade encerrada ainda.
+          <p className="flex h-60 items-center justify-center text-center text-sm text-muted-foreground">
+            {data.days === null
+              ? "Nenhuma oportunidade encerrada ainda."
+              : `Nenhuma oportunidade encerrada ${inPeriod(data.days)}.`}
           </p>
         ) : (
           <ChartContainer config={outcomeConfig} className="mx-auto aspect-square h-60">
