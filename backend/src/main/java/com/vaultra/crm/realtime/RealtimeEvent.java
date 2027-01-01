@@ -26,7 +26,7 @@ public record RealtimeEvent(UUID tenantId, UUID recipientId, String name, Object
      * leads dos colegas. Cada tela busca o que mostrar na API, que respeita a visibilidade.
      */
     public static final String LEAD_UPDATED = "lead.updated";
-    /** Lead que nasceu sozinho, de uma mensagem de número novo. Sai junto com o {@link #LEAD_UPDATED}. */
+    /** Lead que nasceu sozinho, de uma mensagem de número novo ou do formulário do site. Sai junto com o {@link #LEAD_UPDATED}. */
     public static final String LEAD_RECEIVED = "lead.received";
     /** Notificação nova no sino. Só para o destinatário. */
     public static final String NOTIFICATION_CREATED = "notification.created";

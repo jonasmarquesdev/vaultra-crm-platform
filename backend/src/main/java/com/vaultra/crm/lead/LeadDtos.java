@@ -85,7 +85,7 @@ public final class LeadDtos {
     public record LeadChange(UUID id) {
     }
 
-    /** Evento SSE {@code lead.received}. */
+    /** Evento SSE {@code lead.received}. {@code conversationId} é nulo no lead que veio do formulário do site. */
     public record LeadReceived(UUID id, UUID conversationId) {
     }
 

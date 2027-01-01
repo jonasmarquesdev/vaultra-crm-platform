@@ -8,6 +8,7 @@ import com.vaultra.crm.common.exception.BusinessException;
 import com.vaultra.crm.common.exception.NotFoundException;
 import com.vaultra.crm.common.web.PageResponse;
 import com.vaultra.crm.lead.LeadDtos.LeadChange;
+import com.vaultra.crm.lead.LeadDtos.LeadReceived;
 import com.vaultra.crm.lead.LeadDtos.LeadRequest;
 import com.vaultra.crm.lead.LeadDtos.LeadResponse;
 import com.vaultra.crm.lead.LeadDtos.LeadSummary;
@@ -29,6 +30,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
@@ -103,7 +105,7 @@ public class LeadService {
         Lead lead = new Lead(user.tenantId(), request.name().trim(), request.source());
         apply(user, lead, request);
         if (request.ownerId() == null) {
-            // Cadastro manual: o responsável padrão é quem criou (leads sem responsável vêm do WhatsApp).
+            // Cadastro manual: o responsável padrão é quem criou (leads sem responsável vêm do WhatsApp ou do site).
             lead.setOwner(resolveOwner(user, null, user.userId()));
         }
         leadRepository.save(lead);
@@ -133,6 +135,18 @@ public class LeadService {
         lead.setOwner(owner);
         events.publishEvent(new LeadOwnerChanged(lead));
         publishChange(lead);
+    }
+
+    /**
+     * Avisa as telas abertas de um lead que chegou sozinho, sem ninguém da equipe cadastrar.
+     *
+     * @param conversationId conversa em que ele escreveu; nulo se veio do formulário do site
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void publishReceived(Lead lead, UUID conversationId) {
+        publishChange(lead);
+        events.publishEvent(new RealtimeEvent(lead.getTenantId(), RealtimeEvent.LEAD_RECEIVED,
+                new LeadReceived(lead.getId(), conversationId)));
     }
 
     /** Usado pelo funil quando uma oportunidade do lead é ganha. */

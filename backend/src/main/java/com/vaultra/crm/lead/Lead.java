@@ -59,7 +59,7 @@ public class Lead extends TenantScopedEntity {
     @Column(columnDefinition = "text")
     private String notes;
 
-    /** Responsável. Leads sem responsável (ex.: recém-chegados pelo WhatsApp) ficam visíveis para toda a equipe. */
+    /** Responsável. Leads sem responsável (recém-chegados pelo WhatsApp ou pelo site) ficam visíveis para toda a equipe. */
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "owner_id")
     private User owner;

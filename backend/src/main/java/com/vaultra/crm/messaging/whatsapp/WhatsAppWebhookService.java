@@ -1,9 +1,8 @@
 package com.vaultra.crm.messaging.whatsapp;
 
 import com.vaultra.crm.lead.Lead;
-import com.vaultra.crm.lead.LeadDtos.LeadChange;
-import com.vaultra.crm.lead.LeadDtos.LeadReceived;
 import com.vaultra.crm.lead.LeadRepository;
+import com.vaultra.crm.lead.LeadService;
 import com.vaultra.crm.lead.LeadSource;
 import com.vaultra.crm.messaging.Conversation;
 import com.vaultra.crm.messaging.ConversationDtos.ConversationSummary;
@@ -46,6 +45,7 @@ public class WhatsAppWebhookService {
     private final ConversationRepository conversationRepository;
     private final MessageRepository messageRepository;
     private final LeadRepository leadRepository;
+    private final LeadService leadService;
     private final ApplicationEventPublisher events;
     private final TenantLookup tenantLookup;
     private final TenantScope tenantScope;
@@ -54,13 +54,15 @@ public class WhatsAppWebhookService {
 
     public WhatsAppWebhookService(WhatsAppChannelRepository channelRepository,
                                   ConversationRepository conversationRepository, MessageRepository messageRepository,
-                                  LeadRepository leadRepository, ApplicationEventPublisher events,
+                                  LeadRepository leadRepository, LeadService leadService,
+                                  ApplicationEventPublisher events,
                                   TenantLookup tenantLookup, TenantScope tenantScope,
                                   TransactionTemplate transactionTemplate, ConversationNotifier notifier) {
         this.channelRepository = channelRepository;
         this.conversationRepository = conversationRepository;
         this.messageRepository = messageRepository;
         this.leadRepository = leadRepository;
+        this.leadService = leadService;
         this.events = events;
         this.tenantLookup = tenantLookup;
         this.tenantScope = tenantScope;
@@ -132,18 +134,10 @@ public class WhatsAppWebhookService {
         if (existing.isEmpty()) {
             boolean leadCreated = knownLead.isEmpty();
             if (leadCreated) {
-                publishNewLead(conversation);
+                leadService.publishReceived(conversation.getLead(), conversation.getId());
             }
             notifier.contactWrote(conversation, leadCreated);
         }
-    }
-
-    private void publishNewLead(Conversation conversation) {
-        Lead lead = conversation.getLead();
-        events.publishEvent(new RealtimeEvent(lead.getTenantId(), RealtimeEvent.LEAD_UPDATED,
-                new LeadChange(lead.getId())));
-        events.publishEvent(new RealtimeEvent(lead.getTenantId(), RealtimeEvent.LEAD_RECEIVED,
-                new LeadReceived(lead.getId(), conversation.getId())));
     }
 
     private void handleStatus(WhatsAppChannel channel, Status status) {
