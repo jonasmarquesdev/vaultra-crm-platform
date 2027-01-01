@@ -21,6 +21,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Duration;
@@ -76,6 +77,10 @@ public class InteractionService {
     @Transactional
     public TimelineEntry create(AuthenticatedUser user, UUID leadId, InteractionRequest request) {
         Lead lead = leadService.loadAccessible(user, leadId);
+        if (request.type() == InteractionType.WEBSITE) {
+            throw new BusinessException("INTERACTION_TYPE_RESERVED",
+                    "Este tipo é só para o que chega pelo formulário do site");
+        }
         Instant now = Instant.now();
         Instant occurredAt = request.occurredAt() == null ? now : request.occurredAt();
         if (occurredAt.isAfter(now.plus(CLOCK_TOLERANCE))) {
@@ -87,8 +92,15 @@ public class InteractionService {
                 .orElseThrow(() -> new NotFoundException("Usuário"));
         Interaction interaction = interactionRepository.save(new Interaction(user.tenantId(), lead, author,
                 request.type(), request.summary().trim(), occurredAt));
-        publishChange(user, interaction);
+        publishChange(interaction);
         return TimelineEntry.of(interaction);
+    }
+
+    /** O que o próprio lead escreveu no formulário do site. Roda na transação do envio, sem usuário. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void recordFromSite(Lead lead, String summary) {
+        publishChange(interactionRepository.save(new Interaction(lead.getTenantId(), lead, null,
+                InteractionType.WEBSITE, summary, Instant.now())));
     }
 
     /** O autor ou o administrador podem excluir um registro. */
@@ -102,7 +114,7 @@ public class InteractionService {
             throw new BusinessException("FORBIDDEN", "Só o autor ou o administrador podem excluir este registro",
                     HttpStatus.FORBIDDEN);
         }
-        publishChange(user, interaction);
+        publishChange(interaction);
         interactionRepository.delete(interaction);
     }
 
@@ -134,8 +146,8 @@ public class InteractionService {
                 .list();
     }
 
-    private void publishChange(AuthenticatedUser user, Interaction interaction) {
-        events.publishEvent(new RealtimeEvent(user.tenantId(), RealtimeEvent.INTERACTION_UPDATED,
+    private void publishChange(Interaction interaction) {
+        events.publishEvent(new RealtimeEvent(interaction.getTenantId(), RealtimeEvent.INTERACTION_UPDATED,
                 new InteractionChange(interaction.getId(), interaction.getLead().getId())));
     }
 }

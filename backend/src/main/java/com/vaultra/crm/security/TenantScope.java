@@ -15,7 +15,7 @@ import java.util.UUID;
  * (migration V5). Sem empresa definida, as tabelas protegidas aparecem vazias e recusam gravações.
  * <p>
  * Em requisições autenticadas, a empresa vem do JWT e é definida sozinha no início de cada transação
- * ({@link TenantTransactionManager}). Fluxos sem JWT (login, refresh token, webhooks) descobrem a empresa com o
+ * ({@link TenantTransactionManager}). Fluxos sem JWT (login, refresh token, webhooks, formulário do site) descobrem a empresa com o
  * {@link TenantLookup} e chamam {@link #bind(UUID)} antes de ler ou gravar dados dela.
  */
 @Component

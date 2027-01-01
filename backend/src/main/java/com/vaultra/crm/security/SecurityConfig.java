@@ -49,9 +49,13 @@ public class SecurityConfig {
             "/api/auth/logout"
     };
 
+    /** Envios do formulário que cada empresa cola no próprio site. */
+    private static final String SITE_FORM_PREFIX = "/api/site/";
+
     private static final String[] PUBLIC_ENDPOINTS = {
             "/api/auth/catalog-presets",
             "/api/webhooks/**",
+            SITE_FORM_PREFIX + "**",
             "/actuator/health"
     };
 
@@ -79,12 +83,17 @@ public class SecurityConfig {
 
     /**
      * Nos endpoints de sessão o access token é ignorado. Ele é da empresa atual e prenderia a transação a ela
-     * ({@link TenantScope}), mas o login, a troca, a criação e a saída de empresa gravam em outra.
+     * ({@link TenantScope}), mas o login, a troca, a criação e a saída de empresa gravam em outra. O mesmo vale para o
+     * formulário do site, em que a empresa vem da chave.
      */
     private static BearerTokenResolver bearerTokenResolver() {
         DefaultBearerTokenResolver resolver = new DefaultBearerTokenResolver();
         Set<String> sessionEndpoints = Set.of(SESSION_ENDPOINTS);
-        return request -> sessionEndpoints.contains(request.getRequestURI()) ? null : resolver.resolve(request);
+        return request -> {
+            String path = request.getRequestURI();
+            boolean ignored = sessionEndpoints.contains(path) || path.startsWith(SITE_FORM_PREFIX);
+            return ignored ? null : resolver.resolve(request);
+        };
     }
 
     /** O filtro roda só dentro da cadeia do Spring Security; evita que o Boot o registre de novo no servlet. */
@@ -139,7 +148,21 @@ public class SecurityConfig {
         config.setAllowedHeaders(List.of("Authorization", "Content-Type"));
         config.setMaxAge(3600L);
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+        source.registerCorsConfiguration(SITE_FORM_PREFIX + "**", anySite());
         source.registerCorsConfiguration("/api/**", config);
         return source;
+    }
+
+    /**
+     * O formulário é enviado dos sites das empresas. Quem confere o domínio é o {@code SiteFormSubmissionService}, com a
+     * lista de cada uma: recusar aqui esconderia do navegador o motivo da recusa.
+     */
+    private static CorsConfiguration anySite() {
+        CorsConfiguration config = new CorsConfiguration();
+        config.setAllowedOrigins(List.of(CorsConfiguration.ALL));
+        config.setAllowedMethods(List.of("POST"));
+        config.setAllowedHeaders(List.of("Content-Type"));
+        config.setMaxAge(3600L);
+        return config;
     }
 }

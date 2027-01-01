@@ -103,6 +103,32 @@ class RealtimeIT extends IntegrationTest {
         }
     }
 
+    @Test
+    void leadDoSiteChegaAQuemEstaComATelaAbertaSemConversa() throws Exception {
+        Session admin = registerActiveTenant();
+        Session seller = createMember(admin, Role.VENDEDOR);
+        String submitUrl = api.put("/api/settings/site-form", Map.of("domains", List.of("exemplo.com.br"), "active", true),
+                admin.accessToken()).text("submitUrl");
+
+        try (SseConnection screen = SseConnection.open(this, seller)) {
+            assertThat(screen.nextEvent(Duration.ofSeconds(5))).isEqualTo(new SseEvent("ready", "ok"));
+
+            api.postRaw(submitUrl.substring(submitUrl.indexOf("/api/site/")), toJson(Map.of("name", "Rui", "phone", uniquePhone(),
+                            "consent", true)),
+                    Map.of("Content-Type", "application/json", "Origin", "https://exemplo.com.br",
+                            "X-Forwarded-For", "192.0.2.10"));
+
+            SseEvent recorded = screen.nextEvent(Duration.ofSeconds(5));
+            assertThat(recorded.name()).isEqualTo("interaction.updated");
+            String leadId = mapper.readTree(recorded.data()).path("leadId").asText();
+            assertLeadUpdated(screen, UUID.fromString(leadId));
+            SseEvent received = screen.nextEvent(Duration.ofSeconds(5));
+            assertThat(received.name()).isEqualTo("lead.received");
+            assertThat(mapper.readTree(received.data()).path("id").asText()).isEqualTo(leadId);
+            assertThat(mapper.readTree(received.data()).path("conversationId").isNull()).isTrue();
+        }
+    }
+
     /** O vendedor não vê os leads dos colegas: fica sabendo que algo mudou, mas não o quê. */
     @Test
     void mudancaDeLeadChegaATodaAEmpresaSoComOId() throws Exception {

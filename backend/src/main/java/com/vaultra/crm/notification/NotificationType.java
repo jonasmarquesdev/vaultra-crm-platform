@@ -1,8 +1,10 @@
 package com.vaultra.crm.notification;
 
 public enum NotificationType {
-    /** Lead que chegou sozinho (hoje, pelo WhatsApp). */
+    /** Lead que chegou sozinho, pelo WhatsApp (com a conversa) ou pelo formulário do site (sem ela). */
     LEAD_CREATED,
+    /** Quem já é lead enviou o formulário do site. */
+    LEAD_RETURNED,
     /** Outra pessoa definiu o destinatário como responsável pelo lead. */
     LEAD_ASSIGNED,
     /** Chegou a hora marcada na tarefa. */

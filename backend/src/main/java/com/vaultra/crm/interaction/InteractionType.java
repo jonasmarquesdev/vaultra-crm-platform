@@ -1,6 +1,6 @@
 package com.vaultra.crm.interaction;
 
-/** Tipo de interação registrada manualmente no histórico. */
+/** Tipo de interação no histórico. Todos são registrados pela equipe, menos {@link #WEBSITE}. */
 public enum InteractionType {
     MEETING,
     CALL,
@@ -9,5 +9,7 @@ public enum InteractionType {
     EMAIL,
     NOTE,
     /** Atendimento/suporte pós-venda. */
-    SUPPORT
+    SUPPORT,
+    /** Envio do formulário do site, sem autor: quem escreveu foi o lead. Não pode ser registrado à mão. */
+    WEBSITE
 }

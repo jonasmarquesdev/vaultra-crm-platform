@@ -9,7 +9,7 @@ import java.util.UUID;
 
 /**
  * Descobre a empresa dona de um identificador global (e-mail de login, refresh token, customer do Stripe, número
- * do WhatsApp) antes de existir uma empresa na transação. Usa funções SECURITY DEFINER (migrations V5 e V8), que
+ * do WhatsApp, chave do formulário do site) antes de existir uma empresa na transação. Usa funções SECURITY DEFINER (migrations V5, V8 e V18), que
  * devolvem só o {@code tenant_id}: o restante do fluxo chama {@link TenantScope#bind(UUID)} e segue sujeito ao RLS.
  */
 @Component
@@ -36,6 +36,10 @@ public class TenantLookup {
 
     public Optional<UUID> byWhatsAppPhoneNumberId(String phoneNumberId) {
         return lookup("select app_tenant_of_whatsapp_number(:value)", phoneNumberId);
+    }
+
+    public Optional<UUID> bySiteFormKey(String publicKey) {
+        return lookup("select app_tenant_of_site_form(:value)", publicKey);
     }
 
     private Optional<UUID> lookup(String sql, String value) {
