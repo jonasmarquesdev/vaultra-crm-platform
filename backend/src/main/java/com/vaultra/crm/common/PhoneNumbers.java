@@ -6,6 +6,8 @@ package com.vaultra.crm.common;
  */
 public final class PhoneNumbers {
 
+    private static final String BRAZIL = "55";
+
     private PhoneNumbers() {
     }
 
@@ -15,6 +17,27 @@ public final class PhoneNumbers {
         }
         String digits = raw.replaceAll("\\D", "");
         return digits.isEmpty() ? null : digits;
+    }
+
+    /**
+     * Telefone digitado por quem não é da equipe, como o visitante do site. Sem "+", um número com até 11 dígitos é do
+     * Brasil e recebe o 55, como no formulário de lead da tela; o zero antes do DDD é descartado.
+     */
+    public static String normalizeWithCountryCode(String raw) {
+        String digits = normalize(raw);
+        if (digits == null) {
+            return null;
+        }
+        if (raw.trim().startsWith("+")) {
+            return digits;
+        }
+        String number = digits.replaceFirst("^0+", "");
+        return number.length() <= 11 ? BRAZIL + number : number;
+    }
+
+    /** Se dá para ligar: no Brasil, DDI, DDD e número (12 dígitos no fixo); de outro país, de 10 a 15 dígitos. */
+    public static boolean isComplete(String digits) {
+        return digits != null && digits.length() <= 15 && digits.length() >= (digits.startsWith(BRAZIL) ? 12 : 10);
     }
 
     /**
