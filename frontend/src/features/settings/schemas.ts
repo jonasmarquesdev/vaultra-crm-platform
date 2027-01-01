@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import { checkCityState, cityStateFields } from "@/lib/location-schema";
-import type { WhatsAppChannel, WhatsAppChannelRequest } from "@/types/api";
+import type { SiteForm, SiteFormRequest, WhatsAppChannel, WhatsAppChannelRequest } from "@/types/api";
 
 export const companyFormSchema = z.object(cityStateFields).superRefine(checkCityState);
 
@@ -55,4 +55,32 @@ export function toChannelRequest(values: WhatsAppFormValues): WhatsAppChannelReq
     accessToken: values.accessToken || null,
     active: values.active,
   };
+}
+
+const MAX_SITE_DOMAINS = 10;
+
+/** Um domínio por linha; vírgulas e espaços também separam. */
+function splitDomains(text: string): string[] {
+  return text.split(/[\s,;]+/).filter(Boolean);
+}
+
+/** O que é um domínio válido fica com o backend, que também tira o "https://" e o caminho. */
+export const siteFormSchema = z.object({
+  domains: z
+    .string()
+    .refine((text) => splitDomains(text).length > 0, "Informe o domínio do site")
+    .refine((text) => splitDomains(text).length <= MAX_SITE_DOMAINS, `Informe no máximo ${MAX_SITE_DOMAINS} domínios`),
+  active: z.boolean(),
+});
+
+export type SiteFormValues = z.infer<typeof siteFormSchema>;
+
+export const SITE_FORM_FIELDS = ["domains", "active"] as const;
+
+export function siteFormToValues(siteForm: SiteForm | null): SiteFormValues {
+  return { domains: siteForm?.domains.join("\n") ?? "", active: siteForm?.active ?? true };
+}
+
+export function toSiteFormRequest(values: SiteFormValues): SiteFormRequest {
+  return { domains: splitDomains(values.domains), active: values.active };
 }

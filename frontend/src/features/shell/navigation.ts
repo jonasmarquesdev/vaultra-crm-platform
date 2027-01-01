@@ -2,6 +2,7 @@ import {
   Building2Icon,
   CalendarClockIcon,
   CreditCardIcon,
+  GlobeIcon,
   HeartHandshakeIcon,
   KanbanSquareIcon,
   LayoutDashboardIcon,
@@ -60,6 +61,7 @@ export const settingsNavigation: NavItem[] = [
   { title: "Empresa", href: "/configuracoes/empresa", icon: Building2Icon, adminOnly: true },
   { title: "Assinatura", href: "/configuracoes/assinatura", icon: CreditCardIcon, adminOnly: true },
   { title: "WhatsApp", href: "/configuracoes/whatsapp", icon: MessageCircleIcon, adminOnly: true },
+  { title: "Formulário do site", href: "/configuracoes/site", icon: GlobeIcon, adminOnly: true },
   { title: "Serviços", href: "/configuracoes/servicos", icon: TagsIcon, adminOnly: true },
 ];
 

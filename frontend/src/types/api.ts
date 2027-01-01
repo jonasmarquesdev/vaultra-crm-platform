@@ -495,3 +495,12 @@ export type WhatsAppChannelRequest = {
   accessToken?: string | null;
   active?: boolean;
 };
+
+export type SiteForm = {
+  domains: string[];
+  active: boolean;
+  /** Endereço que recebe os envios, com a chave da empresa. Vai no código do formulário. */
+  submitUrl: string;
+};
+
+export type SiteFormRequest = { domains: string[]; active: boolean };
