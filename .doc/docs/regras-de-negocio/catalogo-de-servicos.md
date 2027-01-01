@@ -71,7 +71,7 @@ flowchart TD
 - **Leads**: campo Interesse do formulário (só itens ativos) e filtro por interesse na lista (todos os itens). Regras em [Leads](./leads.md#interesse).
 - **Funil**: o card da oportunidade mostra o interesse do lead, e o quadro tem filtro por interesse (ver [Funil e oportunidades](./funil-e-oportunidades.md)).
 - **Clientes**: filtro por interesse (ver [Clientes e pós-venda](./clientes-e-pos-venda.md)).
-- **Dashboard**: filtro por interesse e comparação de resultados por interesse. Itens ativos aparecem mesmo sem dados; itens desativados aparecem só se tiverem leads ou oportunidades ganhas; leads sem interesse aparecem numa linha própria. Detalhes em [Dashboard](./dashboard.md).
+- **Dashboard**: filtro por interesse e comparação de resultados por interesse no período escolhido. Itens ativos aparecem mesmo sem dados; itens desativados aparecem só se tiverem leads ou oportunidades ganhas; leads sem interesse aparecem numa linha própria. Detalhes em [Dashboard](./dashboard.md).
 
 ## Quem pode fazer o quê
 

@@ -175,6 +175,7 @@ Matriz por módulo. Nas linhas abaixo, "enxerga" quer dizer o que o perfil conse
   - é um texto livre e opcional, com até 60 caracteres. Não muda o que a pessoa pode ver ou fazer;
   - só o Administrador define e altera, inclusive o próprio, pelo lápis ao lado do cargo na lista. Salvar vazio remove o cargo;
   - aparece no rodapé da barra lateral de cada pessoa, sob o nome dela. Sem cargo, o rodapé mostra o perfil;
+  - aparece também na tabela Desempenho da equipe do [Dashboard](./dashboard.md#desempenho-por-membro), com a mesma regra;
   - vale por empresa: quem participa de várias pode ter um cargo em cada uma;
   - para os outros membros, a mudança aparece quando a tela é recarregada.
 - O administrador não pode alterar o próprio perfil ("Você não pode alterar o próprio perfil") nem desativar a própria conta ("Você não pode desativar a própria conta"). Na tela, esses controles ficam desabilitados na linha "Você".

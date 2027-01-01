@@ -168,7 +168,7 @@ A coluna "Último contato" da lista mostra quando a empresa e o lead se falaram 
 
 ## Busca, filtros e ordenação
 
-- O topo da tela mostra quantos leads a pessoa vê e quantos deles foram cadastrados nos últimos 30 × 24 horas ("248 leads · 37 novos nos últimos 30 dias"). Para vendedor e atendente, diz também "seus ou sem responsável". Esses números não seguem a busca nem os filtros; a contagem do resultado fica abaixo da lista.
+- O topo da tela mostra quantos leads a pessoa vê e quantos deles foram cadastrados nos últimos 30 dias de calendário, contando hoje, como no [Dashboard](./dashboard.md#período) ("248 leads · 37 novos nos últimos 30 dias"). Para vendedor e atendente, diz também "seus ou sem responsável". Esses números não seguem a busca nem os filtros; a contagem do resultado fica abaixo da lista.
 - A busca procura por nome, e-mail, telefone ou nome do interesse, em qualquer parte do texto.
 - A busca não diferencia maiúsculas, mas diferencia acentos: "joao" não encontra "João" pelo nome.
 - No telefone, a busca usa só os dígitos digitados: "98888-7777" encontra o lead com telefone `5511988887777`. Se o termo tiver letras, o telefone não é comparado.
