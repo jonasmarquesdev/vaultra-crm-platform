@@ -354,10 +354,12 @@ export type StageMetric = {
   value: number;
 };
 
+/** Os três primeiros campos são nulos na linha do que não tem responsável ou é de quem saiu da equipe. */
 export type TeamMemberMetric = {
-  userId: string;
-  name: string;
-  role: Role;
+  userId: string | null;
+  name: string | null;
+  role: Role | null;
+  jobTitle: string | null;
   /** Leads novos no período. */
   leads: number;
   openDeals: number;
@@ -381,6 +383,7 @@ export type DashboardResponse = {
   followUpsToday: number;
   followUpsOverdue: number;
   dealsByStage: StageMetric[];
+  /** Do maior valor ganho para o menor. */
   team: TeamMemberMetric[];
   /** Não é afetado pelo filtro de interesse (é a comparação entre eles). */
   byInterest: InterestMetric[];

@@ -81,7 +81,7 @@ export function DashboardView() {
           <KpiCards data={data} />
           <div className={cn("grid gap-4", showTeam && "@5xl:grid-cols-[minmax(0,1fr)_minmax(min-content,1fr)]")}>
             <InterestChart data={data} />
-            {showTeam && <TeamPerformance team={data.team} />}
+            {showTeam && <TeamPerformance data={data} />}
           </div>
           <div className="grid gap-4 @3xl:grid-cols-2 @5xl:grid-cols-[minmax(0,5fr)_minmax(0,5fr)_minmax(0,4fr)]">
             <StageCharts data={data} />
